@@ -1,0 +1,59 @@
+{
+  "country": "ph",
+  "name": "Philippines",
+  "checked": "2026-12-30",
+  "networks": [
+    {
+      "id": "dito",
+      "name": "DITO",
+      "codes": ["515-66"],
+      "brands": [
+        { "name": "DITO", "kind": "sim", "also": ["DITO Telecommunity", "Mislatel"], "source": "https://dito.ph/" },
+        { "name": "DITO Home WoWFi", "kind": "wifi", "also": ["WoWFi", "DITO Home", "DITO One", "DITO Gaming Modem"], "source": "https://dito.ph/wowfi" }
+      ],
+      "generations": ["4g", "5g"],
+      "source": "https://dito.ph/"
+    },
+    {
+      "id": "globe",
+      "name": "Globe",
+      "codes": ["515-02"],
+      "brands": [
+        { "name": "Globe", "kind": "sim", "also": ["Globe Prepaid", "Globe Postpaid", "Globe Platinum", "Globe Telecom", "GlobeOne", "GPlan"], "source": "https://play.google.com/store/apps/details?id=ph.com.globe.globeonesuperapp" },
+        { "name": "Globe Home Prepaid WiFi", "kind": "wifi", "also": ["Globe At Home Prepaid WiFi", "Globe At Home 5G WiFi", "Home Prepaid WiFi", "MyFi", "Globe Tattoo"], "source": "https://play.google.com/store/apps/details?id=ph.com.globe.globeonesuperapp" },
+        { "name": "GOMO", "kind": "sim", "also": ["GOMO PH"], "source": "https://www.yugatech.com/internet-telecoms/what-you-need-to-know-about-gomo-ph/" },
+        { "name": "TM", "kind": "sim", "also": ["Touch Mobile", "TM Tambayan"], "source": "https://play.google.com/store/apps/details?id=ph.com.globe.globeonesuperapp" }
+      ],
+      "generations": ["2g", "4g", "5g"],
+      "source": "https://play.google.com/store/apps/details?id=ph.com.globe.globeonesuperapp"
+    },
+    {
+      "id": "smart",
+      "name": "Smart",
+      "codes": ["515-03", "515-05"],
+      "brands": [
+        { "name": "KiQ", "kind": "sim", "also": [], "source": "https://kiq.com.ph/tnc" },
+        { "name": "PLDT Home WiFi", "kind": "wifi", "also": ["PLDT Home WiFi 5G+", "PLDT Prepaid WiFi"], "source": "https://www.pldthome.com/support-homewifi" },
+        { "name": "Smart", "kind": "sim", "also": ["Smart Prepaid", "Smart Postpaid", "Smart Signature", "Smart Infinity"], "source": "https://smart.com.ph/corporate" },
+        { "name": "Smart Home WiFi", "kind": "wifi", "also": ["Smart Bro", "Smart Bro Home WiFi", "Smart 5G Max Home WiFi", "Smart Pocket WiFi"], "source": "https://smart.com.ph/homewifi" },
+        { "name": "Sun", "kind": "sim", "also": ["Sun Cellular", "Sun Broadband"], "was": true, "source": "https://unbox.ph/news/sun-cellular-no-more-all-subscribers-to-be-migrated-to-smart-this-month/" },
+        { "name": "TNT", "kind": "sim", "also": ["Talk 'N Text"], "source": "https://tntph.com/terms-and-conditions" }
+      ],
+      "generations": ["2g", "4g", "5g"],
+      "source": "https://tntph.com/terms-and-conditions"
+    }
+  ],
+  "ended": [
+    { "name": "ABS-CBNmobile", "also": ["ABS-CBN Mobile"], "until": "2018-11", "source": "https://www.philstar.com/business/2018/10/16/1860537/financially-unsustainable-abs-cbnmobile-services-end-nov-30" },
+    { "name": "Cherry Prepaid", "also": ["Cherry Mobile Prepaid"], "until": "2023-03", "source": "https://walastech.com/news/cherry-prepaid-to-cease-operations-in-march-2023/" }
+  ],
+  "satellite": ["515-01"],
+  "notes": [
+    "515-05 was Sun. Its last customers moved to Smart in April 2022, so it counts as Smart.",
+    "Since 1 July 2026 Globe sells satellite service to phones for Globe and TM, with Starlink (https://www.gmanetwork.com/news/money/companies/993315/globe-officially-launches-starlink-satellite-to-mobile-service/story/). Wikipedia lists 515-01 as its code, which we could not confirm. Readings with it are never counted as signal from the ground.",
+    "The regulator ordered 3G to be switched off by 31 December 2026 (Memorandum Circular 003-09-2025). We found no proof that every site is off.",
+    "No independent virtual operator was found on 30 December 2026. The MVNO Index lists two for the Philippines: KiQ, on Smart, and Cherry Prepaid, which stopped (https://mvno-index.com/mvno-markets/philippines/).",
+    "That KiQ uses Smart's antennas is stated by the MVNO Index; KiQ's own terms say that Smart runs it. For GOMO we rely on a report that quotes its help page, because the page itself did not load. For TM, Globe's app lists it as a Globe product; no page of Globe's that we could open says whose antennas it uses.",
+    "Globe's website refuses scripts (403), so its pages were not read."
+  ]
+}

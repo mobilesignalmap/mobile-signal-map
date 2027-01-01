@@ -1,0 +1,11 @@
+{
+  "name": "mobile-signal-map-server",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}

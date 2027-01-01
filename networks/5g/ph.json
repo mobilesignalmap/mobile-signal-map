@@ -1,0 +1,165 @@
+{
+  "about": "What each network says about its own 5G, in the same way for all three. That is theirs, and not ours to license. A source with \"since\" is a list that tools/fiveg.js reads: \"names\" is how many names it had on the day under \"read\", so that we notice a change. The news stands here, from articles that were opened on that day: only cities, towns and provinces that are named without doubt, and only where the words are about 5G. To withdraw a source, remove its entry and run node tools/fiveg.js.",
+  "read": "2026-12-30",
+  "sources": [
+    {
+      "id": "dito-list", "network": "dito", "kind": "list", "title": "5G Network Coverage", "url": "https://dito.ph/network-coverage/5g",
+      "since": "2025-03", "names": 660,
+      "note": "The copies of 27 March and 19 May 2025 in Common Crawl have the same 660 names as the page on 30 December 2026."
+    },
+    {
+      "id": "dito-2022-06", "network": "dito", "kind": "news", "who": "ministry", "publisher": "Bangsamoro Ministry of Transportation and Communications",
+      "title": "DITO 5G Now in Bangsamoro Government Center", "url": "https://motc.bangsamoro.gov.ph/dito-5g-now-in-bangsamoro-government-center/",
+      "date": "2022-06-22",
+      "towns": [["Maguindanao del Norte", "Cotabato City"]],
+      "note": "The ministry says it, not DITO."
+    },
+    {
+      "id": "tm-list", "network": "globe", "kind": "streets", "who": "tm", "title": "TM 5G Locations", "url": "https://www.tmtambayan.ph/5g",
+      "since": "2024-04", "names": 104,
+      "note": "TM is a brand of Globe. The copies of 21 April 2024 in Common Crawl have the same towns and streets as the six pages on 30 December 2026."
+    },
+    {
+      "id": "globe-2021-02", "network": "globe", "kind": "news", "publisher": "Manila Bulletin",
+      "title": "Smart triples 5G sites to over 1,400", "url": "https://mb.com.ph/2021/02/27/smart-triples-5g-sites-to-over-1400/",
+      "date": "2021-02-27",
+      "provinces": ["Aklan", "Bulacan", "Cebu", "Davao del Sur", "Iloilo", "Laguna", "Misamis Oriental", "Negros Occidental", "Rizal"]
+    },
+    {
+      "id": "globe-2026-03-cdo", "network": "globe", "kind": "news", "publisher": "BusinessWorld",
+      "title": "Globe expands 5G, RE use in Misamis Oriental", "url": "https://www.bworldonline.com/corporate/2026/03/23/737856/globe-expands-5g-re-use-in-misamis-oriental/",
+      "date": "2026-03-23",
+      "towns": [["Misamis Oriental", "Cagayan de Oro"], ["Misamis Oriental", "Gingoog"]]
+    },
+    {
+      "id": "globe-2026-03-rizal", "network": "globe", "kind": "news", "publisher": "Context.ph",
+      "title": "Globe expands 5G network across Rizal province", "url": "https://context.ph/2026/03/26/globe-expands-5g-network-across-rizal-province/",
+      "date": "2026-03-26",
+      "towns": [["Rizal", "Antipolo"], ["Rizal", "Cainta"], ["Rizal", "Taytay"], ["Rizal", "San Mateo"], ["Rizal", "Binangonan"]]
+    },
+    {
+      "id": "globe-2026-04", "network": "globe", "kind": "news", "publisher": "Manila Bulletin",
+      "title": "Globe Expands 5G and LTE to Empower Communities in Camarines Sur", "url": "https://mb.com.ph/2026/04/16/globe-expands-5g-and-lte-to-empower-communities-in-camarines-sur",
+      "date": "2026-04-16",
+      "towns": [["Camarines Sur", "Naga City"]],
+      "note": "The other towns in the article got LTE."
+    },
+    {
+      "id": "globe-2026-06-bago", "network": "globe", "kind": "news", "publisher": "The POST",
+      "title": "Globe expands 5G connectivity in Bago City with 400 sites serving the province", "url": "https://thepost.net.ph/society/globe-expands-5g-connectivity-in-bago-city-with-400-sites-serving-the-province/",
+      "date": "2026-06-09",
+      "towns": [["Negros Occidental", "Bago"]]
+    },
+    {
+      "id": "globe-2026-06-aklan", "network": "globe", "kind": "news", "publisher": "Daily Tribune",
+      "title": "Globe fortifies connectivity in Aklan, Antique", "url": "https://tribune.net.ph/2026/06/14/globe-fortifies-connectivity-in-aklan-antique",
+      "date": "2026-06-14",
+      "towns": [["Aklan", "Malay"], ["Antique", "San Jose"]]
+    },
+    {
+      "id": "globe-2026-06-dumaguete", "network": "globe", "kind": "news", "publisher": "GizGuide",
+      "title": "Globe ramps up 5G sites in Dumaguete City", "url": "https://www.gizguide.com/2026/06/globe-improves-5g-sites-dumaguete.html",
+      "date": "2026-06-25",
+      "towns": [["Negros Oriental", "Dumaguete"]]
+    },
+    {
+      "id": "globe-2026-08", "network": "globe", "kind": "news", "publisher": "Province of Bohol",
+      "title": "PGBh Convenes Internet Service Providers Roundtable", "url": "https://boholinvest.bohol.gov.ph/2026/08/26/pgbh-convenes-internet-service-providers-roundtable/",
+      "date": "2026-08-26",
+      "towns": [["Bohol", "Baclayon"], ["Bohol", "Dauis"], ["Bohol", "Loboc"], ["Bohol", "Panglao"], ["Bohol", "Tagbilaran"]],
+      "note": "What Globe and Smart reported at a meeting of the province on 5 August 2026."
+    },
+    {
+      "id": "globe-2026-10-bulacan", "network": "globe", "kind": "news", "publisher": "LionhearTV",
+      "title": "Globe Boosts 5G Connectivity, Backs Bulacan's Continued Growth", "url": "https://www.lionheartv.net/2026/10/globe-boosts-5g-connectivity-backs-bulacans-continued-growth/",
+      "date": "2026-10-23",
+      "provinces": ["Bulacan"],
+      "note": "It names towns with a better network, but does not say that each of them has 5G. Opened on 31 December 2026."
+    },
+    {
+      "id": "globe-2026-10-nueva-ecija", "network": "globe", "kind": "news", "publisher": "GizGuide",
+      "title": "Globe expands 5G coverage, upgrades network across Nueva Ecija", "url": "https://www.gizguide.com/2026/10/globe-network-upgrade-nueva-ecija.html",
+      "date": "2026-10-30",
+      "provinces": ["Nueva Ecija"],
+      "note": "It names towns with a better network, but does not say that each of them has 5G."
+    },
+    {
+      "id": "globe-2026-12", "network": "globe", "kind": "share", "publisher": "Daily Tribune",
+      "title": "NCR's 5G coverage grows — Globe", "url": "https://tribune.net.ph/2026/12/28/ncrs-5g-coverage-grows-globe",
+      "date": "2026-12-28",
+      "provinces": ["Metro Manila"],
+      "note": "The number is for Metro Manila together with key cities in the Visayas and Mindanao, which the article does not name."
+    },
+    {
+      "id": "smart-2021-02", "network": "smart", "kind": "news", "publisher": "MyCebu.ph",
+      "title": "Smart ramps up 5G rollout in Cebu", "url": "https://www.mycebu.ph/article/smart-5g-cebu/",
+      "date": "2021-02-09",
+      "towns": [["Cebu", "Cebu City"], ["Cebu", "Lapu-Lapu"], ["Cebu", "Carcar"], ["Cebu", "Mandaue"], ["Cebu", "Talisay"]]
+    },
+    {
+      "id": "smart-2021-04", "network": "smart", "kind": "news", "publisher": "Developing Telecoms",
+      "title": "Smart expands 5G network to over 2,600 sites across Philippines", "url": "https://developingtelecoms.com/telecom-technology/wireless-networks/11057-smart-expands-5g-network-to-over-2-600-sites-across-philippines.html",
+      "date": "2021-04-30",
+      "provinces": ["Aklan", "Benguet", "Bulacan", "Cavite", "Cebu", "Iloilo", "Laguna", "Misamis Oriental", "Pampanga", "Rizal", "Zamboanga Sibugay"],
+      "note": "It also names Davao, which is not the name of one province."
+    },
+    {
+      "id": "smart-2021-05", "network": "smart", "kind": "news", "publisher": "Inquirer Technology",
+      "title": "Smart's 5G network surpasses 3,000 sites nationwide", "url": "https://technology.inquirer.net/109922/smarts-5g-network-surpasses-3000-sites-nationwide",
+      "date": "2021-05-29",
+      "towns": [["Pampanga", "Angeles City"], ["Benguet", "Baguio City"], ["Cavite", "Cavite City"], ["Cebu", "Cebu City"], ["Davao del Sur", "Davao City"], ["Negros Occidental", "Bacolod"], ["Aklan", "Malay"], ["Misamis Oriental", "Cagayan de Oro"], ["Cebu", "Argao"]],
+      "provinces": ["Batangas", "Laguna", "Pampanga", "Pangasinan"],
+      "note": "Boracay belongs to the town of Malay. Batangas can be the city or the province: both are in the province. Quezon can be Quezon City or the province, so it is left out."
+    },
+    {
+      "id": "smart-2021-06", "network": "smart", "kind": "news", "publisher": "Tech Patrol",
+      "title": "PLDT, Smart roll out more fiber, more cell sites in Palawan, fire up 5G", "url": "https://www.techpatrl.com/smart-5g-palawan/",
+      "date": "2021-06-21",
+      "towns": [["Palawan", "Puerto Princesa"], ["Palawan", "El Nido"], ["Palawan", "Coron"], ["Palawan", "San Vicente"], ["Palawan", "Roxas"], ["Palawan", "Narra"], ["Palawan", "Aborlan"], ["Palawan", "Brooke's Point"], ["Palawan", "Bataraza"], ["Palawan", "Taytay"], ["Palawan", "Sofronio Española"], ["Palawan", "Cuyo"], ["Palawan", "Dr. Jose P. Rizal"], ["Palawan", "Quezon"]]
+    },
+    {
+      "id": "smart-2021-07", "network": "smart", "kind": "news", "publisher": "Manila Bulletin",
+      "title": "PLDT & Smart speeds up Visayas rollout", "url": "https://mb.com.ph/2021/07/16/pldt-smart-speeds-up-visayas-rollout/",
+      "date": "2021-07-16",
+      "towns": [["Leyte", "Tacloban"], ["Leyte", "Ormoc"], ["Leyte", "Baybay"], ["Leyte", "Villaba"], ["Leyte", "Tolosa"], ["Leyte", "Albuera"], ["Leyte", "Tanauan"], ["Samar", "Calbayog"], ["Samar", "Santa Margarita"], ["Eastern Samar", "Borongan"], ["Northern Samar", "Catarman"], ["Northern Samar", "Bobon"]],
+      "note": "It also names Bangkerohan, which is not a town."
+    },
+    {
+      "id": "smart-2022-08", "network": "smart", "kind": "news", "publisher": "Manila Bulletin",
+      "title": "Telcos ramp up 5G rollout in 1st sem", "url": "https://mb.com.ph/2022/8/29/telcos-ramp-up-5g-rollout-in-1st-sem",
+      "date": "2022-08-29",
+      "towns": [["Tarlac", "Tarlac City"], ["Cavite", "Silang"], ["Laguna", "Cabuyao"], ["Laguna", "Lumban"], ["Laguna", "Santa Rosa"], ["Iloilo", "Iloilo City"], ["Iloilo", "Dumangas"], ["Negros Occidental", "Bacolod"], ["Negros Occidental", "Sagay"], ["Cebu", "Cebu City"], ["Cebu", "Lapu-Lapu"], ["Cebu", "Mandaue"], ["Leyte", "Baybay"], ["Leyte", "Ormoc"], ["Leyte", "Palo"], ["Zamboanga del Sur", "Pagadian"], ["Zamboanga del Sur", "Zamboanga City"], ["Misamis Oriental", "Cagayan de Oro"], ["Agusan del Norte", "Butuan"], ["Davao del Sur", "Digos"], ["Davao del Sur", "Davao City"]]
+    },
+    {
+      "id": "smart-2025-09", "network": "smart", "kind": "news", "publisher": "InsiderPH",
+      "title": "Smart rolls out first 5G Standalone network in Iloilo", "url": "https://insiderph.com/smart-rolls-out-first-5g-standalone-network-in-iloilo",
+      "date": "2025-09-15",
+      "towns": [["Iloilo", "Iloilo City"]]
+    },
+    {
+      "id": "smart-2026-08", "network": "smart", "kind": "news", "publisher": "Province of Bohol",
+      "title": "PGBh Convenes Internet Service Providers Roundtable", "url": "https://boholinvest.bohol.gov.ph/2026/08/26/pgbh-convenes-internet-service-providers-roundtable/",
+      "date": "2026-08-26",
+      "provinces": ["Bohol"],
+      "note": "Smart said that most towns of Bohol have 5G. It named none."
+    },
+    {
+      "id": "smart-2026-11-siargao", "network": "smart", "kind": "news", "publisher": "Inquirer Technology",
+      "title": "Siargao now has upgraded 5G Internet coverage", "url": "https://technology.inquirer.net/150190/siargao-now-has-upgraded-5g-internet-coverage",
+      "date": "2026-11-05",
+      "towns": [["Surigao del Norte", "General Luna"]]
+    },
+    {
+      "id": "smart-2026-11", "network": "smart", "kind": "share", "publisher": "Unbox.ph",
+      "title": "Smart advances AI-powered mobile experiences with 5G", "url": "https://unbox.ph/news/smart-5g-updates-2026/",
+      "date": "2026-11-27",
+      "provinces": ["Metro Manila", "Rizal"]
+    }
+  ],
+  "lists": {
+    "dito": "https://dito.ph/network-coverage/5g",
+    "globe": "https://www.tmtambayan.ph/5g",
+    "smart": "https://smart.com.ph/Pages/smart-5g-locations/"
+  },
+  "closed": { "globe": "website", "smart": "list" }
+}

@@ -1,0 +1,14 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question or an idea
+    url: https://github.com/mobilesignalmap/mobile-signal-map/discussions
+    about: You need no plan and no finished thought.
+  - name: The name of a town outside of the Philippines is wrong
+    url: https://www.geonames.org
+    about: The names and places of towns come from GeoNames, where everybody can correct them. We take a new list from there with new data.
+  - name: A street is wrong or missing
+    url: https://www.openstreetmap.org
+    about: The streets come from OpenStreetMap, where everybody can correct them.
+  - name: A problem with security or privacy
+    url: https://github.com/mobilesignalmap/mobile-signal-map/security/policy
+    about: Please do not write it in public. This page says how to tell us.

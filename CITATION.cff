@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "To cite the map or its tables, take this. The data comes from several sources, and each wants its own credit: see docs/data.md, How to credit."
+type: dataset
+title: "Mobile Signal Map: estimated 4G signal, measured mobile speed and 5G, for every barangay of the Philippines and the towns of the world"
+authors:
+  - given-names: Prince
+    family-names: Wagan
+version: tables-2026-12
+date-released: 2027-01-01
+repository-code: "https://github.com/mobilesignalmap/mobile-signal-map"

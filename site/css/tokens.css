@@ -1,0 +1,51 @@
+/* The look of Mobile Signal Map in one place. Colour is data: green, blue, violet and the grey of the land belong to the map, everything else is ink on white.
+   node tools/pictures/colours.js checks that the colours of the map can be told apart, also by colour-blind people. */
+:root {
+  /* Page */
+  --ink: #17212a; /* the logo, words, the button that matters, what is chosen */
+  --grey: #55626d; /* second words, icons */
+  --edge: #b3bdc4; /* the edge of a quiet button */
+  --line: #dfe4e8;
+  --paper: #ffffff; /* the page, the sea, the streets */
+
+  /* Map: nothing known; "mobile internet works here" as dots on it; estimated signal in greens; measured speed in blues, and at home and on other Wi-Fi in violets */
+  --land: #e8eaec;
+  --dots: #6d7a85;
+  --signal-1: #8ed1a9;
+  --signal-2: #1d7f5c;
+  --mobile-1: #add2ee;
+  --mobile-2: #75b0dc;
+  --mobile-3: #3e8bc6;
+  --mobile-4: #1b63ae;
+  --mobile-5: #0a3a80;
+  --home-1: #d3bdf2;
+  --home-2: #b090e2;
+  --home-3: #8a62cc;
+  --home-4: #6138a6;
+  --home-5: #351769;
+
+  /* Type: Public Sans */
+  --text-xs: 12px; /* the steps of a key */
+  --text-s: 13px; /* notes, small headings */
+  --text-m: 15px; /* reading, buttons */
+  --text-l: 17px; /* an answer in one line */
+  --text-xl: 26px; /* the name of a place, a title */
+  --text-2xl: 30px; /* a measured number */
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Corners: colour samples, cards and buttons, sheets and dialogs */
+  --corner-s: 3px;
+  --corner-m: 8px;
+  --corner-l: 16px;
+
+  /* Shadows: what lies on the map, and what lies on everything */
+  --shadow: 0 0 0 1px rgb(23 33 42 / 0.08), 0 2px 6px rgb(23 33 42 / 0.12);
+  --shadow-l: 0 0 0 1px rgb(23 33 42 / 0.08), 0 12px 40px rgb(23 33 42 / 0.24);
+}

@@ -1,0 +1,1055 @@
+{
+  "common": {
+    "name": "Mobile Signal Map",
+    "country": "Philippines",
+    "links": {
+      "map": "Map",
+      "report": "Report your signal",
+      "mine": "My reports",
+      "method": "How this map is made",
+      "privacy": "Privacy",
+      "code": "Source code"
+    }
+  },
+  "map": {
+    "title": "Mobile Signal Map Philippines: DITO, Globe and Smart",
+    "loading": "Loading the map",
+    "home": "Mobile Signal Map Philippines, show the whole country",
+    "map": "Map of mobile signal and speed",
+    "search": {
+      "label": "Search a place, a SIM or an internet company",
+      "hint": "Place or SIM",
+      "clear": "Clear the search",
+      "none": "We did not find this name. For a place, try the city or town.",
+      "failed": "The list of names did not load. Try again.",
+      "area": "Area in {place}",
+      "whole": "See all of it on the map",
+      "region": "Region of {country}",
+      "loading": "Loading the names",
+      "wifi": "Wi-Fi speeds on the map",
+      "wifiWhose": "All internet companies together",
+      "fiveg": "Open a place to see what we know about 5G.",
+      "ways": {
+        "philippines": {
+          "name": "Philippines",
+          "more": "Every barangay, 5G and home internet"
+        },
+        "world": {
+          "name": "The rest of the world",
+          "more": "Towns, measured speeds and networks"
+        }
+      }
+    },
+    "welcome": {
+      "title": "How good is the signal in your barangay?",
+      "titleOf": "How good is the signal in {place}?",
+      "titleThere": "How good is the signal at this place?",
+      "speed": {
+        "name": "Speed",
+        "text": "Real tests. Darker is faster.",
+        "more": "All networks together, 4G and 5G."
+      },
+      "signal": {
+        "name": "{names}",
+        "text": "Estimated 4G signal. Darker is better.",
+        "more": "TM, GOMO: tap Globe. TNT: tap Smart."
+      },
+      "none": {
+        "name": "Grey",
+        "text": "We do not know. There may be signal."
+      },
+      "tap": "Tap a place for 5G and home internet.",
+      "locate": "Use my location",
+      "look": "Look around the map",
+      "see": "See {place}",
+      "shared": "See the shared place",
+      "note": "Free, no sign-up. Location only if you allow it."
+    },
+    "networks": "What the map shows",
+    "speedChoice": "Speed",
+    "locate": {
+      "button": "My location",
+      "busy": "Looking for your location",
+      "refused": "Your browser did not share your location. Search a place or tap the map."
+    },
+    "area": "This is {name}. Tap your place on the map for more.",
+    "areaAbroad": "{name}: tap your place on the map for more.",
+    "noMap": {
+      "area": "{name}: search your barangay.",
+      "areaAbroad": "{name}: search your town."
+    },
+    "zoom": {
+      "in": "Closer",
+      "out": "Farther"
+    },
+    "close": "Close",
+    "again": "Try again",
+    "level": [
+      "Not enough records",
+      "4G likely",
+      "Good signal likely"
+    ],
+    "mast": "Mast recorded near here",
+    "legend": {
+      "title": "{network}, estimated 4G signal",
+      "loading": "Loading the map of {network}",
+      "mast": "{network} mast recorded near here",
+      "works": "Mobile internet works, network not known",
+      "grey": "Grey: we do not know, it can be just as good.",
+      "few": "Our records miss most {network} masts.",
+      "source": "Masts recorded until {until}.",
+      "sourceOld": "Masts recorded until {until}, many before 2020.",
+      "speed": "Measured speed in Mbps",
+      "on": {
+        "mobile": "on mobile internet",
+        "home": "at home and on other Wi-Fi"
+      },
+      "sets": {
+        "mobile": "Mobile internet",
+        "home": "Home and other Wi-Fi"
+      },
+      "noTests": "Too few tests",
+      "speedNote": {
+        "mobile": "{months}, all networks together.",
+        "home": "{months}, all companies together. Phones on Wi-Fi in homes, offices and shops.",
+        "far": "Go closer for more detail.",
+        "close": "Small squares: few tests, colour taken from around."
+      }
+    },
+    "kinds": {
+      "barangay": "Barangay in {town}, {province}",
+      "city": "City in {province}",
+      "town": "Town in {province}"
+    },
+    "sea": "Open sea",
+    "water": "On the water",
+    "nameless": "No name for this place",
+    "nearest": "Nearest town: {town}, {km} km",
+    "abroad": {
+      "back": "Back to the Philippines",
+      "region": "Back to your region",
+      "home": "Mobile Signal Map, show your part of the world"
+    },
+    "reports": {
+      "title": "What was reported here",
+      "add": "Report your signal here",
+      "failed": "What people reported here did not load. Open the place again to retry."
+    },
+    "signal": {
+      "title": "Estimated 4G signal",
+      "waiting": "Reading the records",
+      "noRank": "This does not show which network is stronger here.",
+      "tested": "“Good signal likely” was right in about 2 of 3 tested places in the Philippines.",
+      "few": "Too few phones recorded {network} to say how strong it is.",
+      "gap": "Not enough records: we do not know, it can be just as good.",
+      "fewGap": "Our records miss most {network} masts.",
+      "share": [
+        "Not enough records in {count} of {all} barangays",
+        "4G likely in {count} of {all} barangays",
+        "Good signal likely in {count} of {all} barangays"
+      ],
+      "shareMast": "Mast recorded near {count} of {all} barangays",
+      "nothing": "We do not know the signal here",
+      "nothingWhy": "Too few phones recorded 4G masts near here. That does not mean there is no signal."
+    },
+    "works": {
+      "here": "Mobile internet works here",
+      "hereWhy": "People ran speed tests here between {from} and {to}. The tests do not say which network they used.",
+      "also": "Mobile internet works here, network not known: speed tests from {from} to {to}.",
+      "share": "Mobile internet works in {count} of {all} barangays, network not known: speed tests from {from} to {to}.",
+      "shareTitle": "Mobile internet works in {count} of {all} barangays",
+      "shareWhy": "People ran speed tests there between {from} and {to}. The tests do not say which network they used.",
+      "network": "Too few phones recorded 4G masts near here to say more about one network.",
+      "nearby": "Mobile internet works nearby. People ran speed tests up to 2 km from here, between {from} and {to}.",
+      "nowhere": "Too few phones recorded 4G masts near here. From {from} to {to} we found no speed test of 1 Mbps or more on mobile internet within 2 km. That does not mean there is no signal."
+    },
+    "fiveg": {
+      "title": "5G",
+      "waiting": "Reading what we know about 5G",
+      "failed": "What we know about 5G did not load. Open the place again to retry.",
+      "seen": {
+        "here": "A phone showed 5G here in {month}",
+        "town": "A phone showed 5G in {town} in {month}"
+      },
+      "unnamed": {
+        "here": "A phone showed 5G here in {month}. We do not know on which network.",
+        "town": "A phone showed 5G in {town} in {month}. We do not know on which network."
+      },
+      "list": {
+        "here": "Its list names this barangay",
+        "other": "Its list names other barangays of {town}",
+        "some": "Its list names barangays of {town}, perhaps also this one",
+        "town": "Its list names barangays here",
+        "province": "Its list names barangays in other towns of {province}"
+      },
+      "streets": {
+        "town": "TM, its brand, lists some streets of {town}",
+        "only": "TM, its brand, lists places in {town}, all on {only} Island",
+        "province": "TM, its brand, lists some streets in other towns of {province}"
+      },
+      "news": {
+        "town": "It says it has 5G in parts of {town}",
+        "province": "It says it has 5G in parts of {province}"
+      },
+      "ministry": {
+        "town": "The Bangsamoro government says {network} has 5G in parts of {town}",
+        "province": "The Bangsamoro government says {network} has 5G in parts of {province}"
+      },
+      "share": {
+        "globe-2026-12": "It says 5G reached over 98% of people outdoors in Metro Manila and key cities",
+        "smart-2026-11": "It says 5G reached 99% of people in Metro Manila and Rizal"
+      },
+      "shareIn": {
+        "globe-2026-12": "In September 2026.",
+        "smart-2026-11": "In September 2026."
+      },
+      "source": {
+        "list": "Its list, unchanged since {month}",
+        "streets": "TM’s list, unchanged since {month}",
+        "news": "{publisher}, {month}",
+        "share": "{publisher}, {month}"
+      },
+      "closed": {
+        "list": "{network} does not let us use {link}.",
+        "website": "{network}’s website does not let us read it."
+      },
+      "itsList": "its list",
+      "unknown": "We do not know yet",
+      "nothing": "We do not know yet if any network has 5G here. That does not mean there is none.",
+      "look": "Look for yourself:",
+      "lists": {
+        "dito": "DITO",
+        "globe": "TM for Globe",
+        "smart": "Smart"
+      },
+      "note": "We did not check what the networks say. A place they do not name may still have 5G.",
+      "credit": "Phone tests: RTR-Netztest"
+    },
+    "speed": {
+      "title": {
+        "mobile": "Measured mobile speed",
+        "home": "Measured speed at home and on other Wi-Fi"
+      },
+      "whom": {
+        "mobile": "all networks",
+        "home": "all companies"
+      },
+      "down": "download",
+      "up": "upload",
+      "unit": "Mbps",
+      "steps": {
+        "first": "Under {to}",
+        "middle": "{from} to {to}",
+        "last": "{from} or more"
+      },
+      "fewTests": "A few phones made most of these tests, so this is a rough range.",
+      "fewTestsThere": "A few phones made most of the tests there, so this is a rough range.",
+      "tests": "{tests} tests in and around {place}, {whom}, {months}.",
+      "testsThere": "{tests} tests there, {whom}, {months}.",
+      "near": "Nearest place with enough tests, {km} km from the middle of {barangay}:",
+      "whole": "All of {town}: {down} Mbps download.",
+      "wholeRough": "All of {town}: {down} Mbps download, mostly from a few phones.",
+      "none": "Too few speed tests here, {months}.",
+      "waiting": "Reading the speed tests",
+      "failed": "The speed tests did not load. Open the place again to retry.",
+      "credit": "Speedtest by Ookla"
+    },
+    "provider": {
+      "sim": "{name} uses {network}’s network.",
+      "wifi": "{name} uses {network}’s mobile network.",
+      "was": "{name} is part of {network} now.",
+      "network": "Mobile network",
+      "ended": "{name} stopped in {until}.",
+      "home": "Home internet",
+      "shown": "So the map shows {network}.",
+      "how": {
+        "fibre": "It comes by fibre cable.",
+        "cable": "It comes by cable.",
+        "satellite": "It comes by satellite and needs a dish with a free view of the sky."
+      },
+      "uses": "{name} uses the cables of {uses}.",
+      "wide": "It sells in many parts of the country.",
+      "places": "Where, as far as we know",
+      "noPlaces": "We have no list of its places. Ask the company if it reaches your address.",
+      "closed": "Its website does not let us read where it sells. Ask the company if it reaches your address.",
+      "source": "Source",
+      "checked": "checked in {checked}",
+      "speed": "No open data says how fast {name} is in each place. The map shows what all companies together reach on Wi-Fi.",
+      "show": "Show Wi-Fi speeds on the map",
+      "failed": "The list of companies did not load. Open the place again to retry.",
+      "title": "Home internet companies",
+      "here": "These name {town} on their own page:",
+      "parts": "These sell in parts of {province}, but maybe not here:",
+      "everywhere": "These sell in many parts of the country, but maybe not here:",
+      "more": "Not a full list, checked in {checked}. Ask a company if it reaches your address."
+    },
+    "source": "The signal is estimated from 4G masts that phones recorded until {until}. It is not a measurement, and your phone may do better or worse.",
+    "aboutLink": "About this map",
+    "failed": {
+      "place": "This place did not load.",
+      "offline": "There is no internet. You can still open what you have seen before.",
+      "about": "This text did not load.",
+      "signal": "The signal data did not load.",
+      "speed": "The speed tests did not load.",
+      "companies": "The list of companies did not load.",
+      "map": "The map did not load. You can still search a place.",
+      "webgl": "This browser cannot draw the map. You can still search a place.",
+      "old": "This browser is too old for the map. You can still search a place.",
+      "oldSignal": "This browser is too old to read the signal data.",
+      "reload": "Load the page again"
+    }
+  },
+  "world": {
+    "face": "World",
+    "title": "Mobile Signal Map: mobile signal and internet speed around the world",
+    "search": {
+      "label": "Search a town, a region or a country",
+      "hint": "Town or country",
+      "none": "We did not find this name. The search knows towns with 15,000 people or more. For a smaller one, tap it on the map.",
+      "similar": "We did not find exactly this name, so here are similar ones. The search knows towns with 15,000 people or more. For a smaller one, tap it on the map.",
+      "code": "The search knows names, but no post codes. Type the name of the town.",
+      "network": "Show this network on the map",
+      "elsewhere": "{name} is a mobile network. The networks change with the place: search a town, then choose one at the top."
+    },
+    "welcome": {
+      "title": "How good is the signal where you live?",
+      "titleNear": "How good is the signal near {place}?",
+      "signal": {
+        "name": "Your network",
+        "more": "Choose it at the top, where we have it."
+      },
+      "tap": "Tap a place to see what we know about it.",
+      "philippines": "See every barangay of the Philippines"
+    },
+    "loading": "Loading the networks",
+    "closer": "Go closer for networks",
+    "none": "No network to show here",
+    "leftOut": "We show no networks here",
+    "someLeftOut": "Some countries are left out: see About this map.",
+    "failed": "The networks did not load",
+    "old": "This browser is too old for this map. A newer one can show it.",
+    "farther": "From this far away the map shows only the speed.",
+    "gone": "{network} is not among the networks we can show here, so the map shows the speed.",
+    "grey": {
+      "few": "Too few tests",
+      "stopped": "No tests given out here any more",
+      "never": "No tests from here",
+      "far": "Too few tests, or none given out"
+    },
+    "here": "This place",
+    "near": "Near {town}",
+    "away": "The town is {far} from here.",
+    "sea": "No town is on this spot. Tap a place on land.",
+    "signal": {
+      "war": "No networks shown here",
+      "warWhy": "In this country a war is fought, or masts are targets. So we show no networks. That is our own judgement and says nothing about the signal.",
+      "warWhyDisputed": "A war is fought in this region, or masts are targets. So we show no networks. That is our own judgement and says nothing about the signal.",
+      "withheldWhy": "We show no networks here. That is our own choice for places from which Ookla gives out no speed tests. It does not mean there is no signal.",
+      "unknownWhy": "We do not have enough records of any network here. That does not mean there is no signal.",
+      "nothingWhy": "Phones recorded masts of {names} around here, but none that is surely close to this spot. That does not mean there is no signal.",
+      "fartherWhy": "Phones recorded too few masts around this place. What we know about {names} begins farther away. That does not mean there is no signal here.",
+      "more": "There can be more networks here: our records end in {until}."
+    },
+    "tested": {
+      "number": "“Good signal likely” was right in about {right} of 10 tested places ({country}).",
+      "range": "Only a few phones have tested our estimate here ({country}). In most countries where enough phones tested, “Good signal likely” was right in {low} to {high} of 10 places.",
+      "never": "We say only “4G likely” here ({country}), because “Good signal likely” was wrong too often.",
+      "nobody": "Nobody has tested our estimate here ({country}). In most countries where enough phones tested, “Good signal likely” was right in {low} to {high} of 10 places.",
+      "anywhere": "In most countries where enough phones tested, “Good signal likely” was right in {low} to {high} of 10 places."
+    },
+    "speed": {
+      "next": "Nearest place with enough tests, {far} away:",
+      "marked": "{tests} tests in the marked area, {wide} wide, {whom}, {months}.",
+      "around": "{tests} tests in an area {wide} wide around here, {whom}, {months}.",
+      "there": "{tests} tests in an area {wide} wide there, {whom}, {months}.",
+      "withheld": {
+        "stopped": "Ookla gives out no speed tests from here any more. So we do not know how fast it is.",
+        "never": "Ookla has no speed tests from here. So we do not know how fast it is.",
+        "too": "Ookla gives out no tests on Wi-Fi from here either."
+      }
+    },
+    "fiveg": {
+      "seen": "Phones showed 5G in or near {town}: {names}.",
+      "more": "Other networks may have 5G here too.",
+      "unnamed": "A phone showed 5G in or near {town} in {month}. We do not know on which network.",
+      "nothing": "Since January 2025 no phone has shown 5G in or near {town} in the open tests that we can use. Most countries have few such tests, so there may well be 5G.",
+      "hidden": "We show no networks here, so we say nothing about 5G either. That does not mean there is none."
+    },
+    "companies": "We have these only for the Philippines so far.",
+    "source": "The signal is estimated from the 4G masts that phones recorded. It is not a measurement, and your phone may do better or worse.",
+    "help": "Help with your country"
+  },
+  "answers": {
+    "pretend": "These answers are made up. They are here only to try the website.",
+    "gap": "Not enough reports: we do not know. It does not mean there is no signal.",
+    "labels": {
+      "good": {
+        "word": "Mostly good signal",
+        "big": "Good signal for most phones",
+        "small": "{k} of {n} phones had good signal."
+      },
+      "weak": {
+        "word": "Signal, but not always good",
+        "big": "There is signal, but it is not always good",
+        "small": "{k} of {n} phones did not report good signal."
+      },
+      "calls": {
+        "word": "Mostly no working internet",
+        "big": "Most phones had no working internet",
+        "small": "{k} of {n} phones had only calls and texts, or no signal at all."
+      },
+      "none": {
+        "word": "Mostly no signal",
+        "big": "Most phones had no signal here",
+        "small": "{k} of {n} phones had no signal. Yours may be different."
+      },
+      "mixed": {
+        "word": "Not the same for everyone",
+        "big": "Not the same for everyone",
+        "small": "{k} of {n} phones had no signal. It can change from one street to the next."
+      },
+      "once": {
+        "word": "Mostly no signal, maybe an outage",
+        "big": "Most phones had no signal, all within two weeks",
+        "small": "{k} of {n} phones had no signal. It may have been an outage, so we need reports from another time."
+      },
+      "few": {
+        "big": "Not enough reports yet"
+      }
+    },
+    "sure": {
+      "hint": "Just a hint",
+      "likely": "Likely",
+      "strong": "Many reports agree"
+    },
+    "latest": "Latest report: {month}.",
+    "half": "Some of these reports are older than {fresh} weeks and count half. Without that, the answer could be another one.",
+    "outage": "Phones without signal, all within the same two weeks: {k}. We left them out, because that looks like an outage.",
+    "showed5g": "At least {min} phones showed 5G here.",
+    "numbers": "All the numbers",
+    "inside": "Inside buildings",
+    "outside": "Outside",
+    "phones": "{n} phones reported",
+    "power": "When the power is out",
+    "powerStays": "The signal stays, say {k} of {n} people",
+    "typed": "{people} of these {n} reports were typed by people. The app measured the rest.",
+    "levels": [
+      "No signal",
+      "Only calls and texts",
+      "Weak, slow, or it drops",
+      "Good signal"
+    ],
+    "about": {
+      "title": "What people and phones report",
+      "text": [
+        "People say on this website what works at a place, and phones with our app measure it. A place shows an answer for a network once {min} phones or more have reported on it, with how many of them say so and the month. Each phone counts once, and reports older than {fresh} weeks count half.",
+        "This is something else than the estimate, and never changes it."
+      ],
+      "more": "What we get from you, and how to delete it: [Privacy](privacy.html)."
+    }
+  },
+  "about": {
+    "title": "About this map",
+    "lead": "It shows where mobile networks should have signal, how fast the internet was in real tests, and what we know about 5G. It is free, belongs to no network, and knows most about the Philippines.",
+    "again": "Show the introduction",
+    "parts": [
+      {
+        "picture": "signal",
+        "title": "Estimated 4G signal",
+        "text": [
+          "Until {until}, phones recorded which masts they heard, for the Mozilla Location Service. Nearly half of the masts of Globe and Smart were last heard before 2020. From the distance to the nearest mast of each network we estimate how good its 4G signal should be. Hills, walls, busy hours and newer masts are not in it. It is signal from the ground, not from satellites.",
+          "We compared it with tests on real phones in 694 places in the Philippines, made from 2018 to 2026. Where we say “Good signal likely”, about 2 out of 3 phones had strong or good signal, but not equally often for each network. Where we say “4G likely”, 9 out of 10 were on 4G. In grey places it was about the same, because a phone without a connection cannot send a test. Inside a building the signal can be much weaker.",
+          "The method is the same for every network. It does not show which network is stronger at a place."
+        ]
+      },
+      {
+        "picture": "works",
+        "title": "Mobile internet works here",
+        "text": [
+          "Dots stand where we know too little about the network you chose, but between {from} and {to} somebody ran a speed test on mobile internet and had 1 Mbps or more. “Here” means within about a kilometre. The tests do not say which network they used. So something works there, but perhaps not yours."
+        ]
+      },
+      {
+        "picture": "none",
+        "title": "Grey places",
+        "text": [
+          "Phones recorded no 4G mast near enough, or too rarely to say where it stands. The signal can be just as good: perhaps no recording phone came by, or the mast is newer. That is why this map never says weak.",
+          "Our records miss most DITO masts: they have 815, and a newspaper wrote of 7,347 towers in June 2026. Between 2021 and 2025, phones ran tests on DITO 4G in 87 places where our map is grey."
+        ]
+      },
+      {
+        "picture": "mobile",
+        "title": "Measured mobile speed",
+        "text": [
+          "Averages of Speedtest runs on phones with mobile internet, 4G and 5G, {months}, in squares of about 600 metres. They do not say which network was used, so we never mix them with the estimate. From far away, the squares are about 10 kilometres wide. Where few phones tested, the colour comes from a wider area."
+        ]
+      },
+      {
+        "title": "5G",
+        "text": [
+          "A place shows what we know: a phone showed 5G there, or the network says it has it, with the month and a link. We did not check what the networks say. To use 5G you need a 5G phone.",
+          "Smart does not let us use its list of 5G places, and Globe’s website does not let us read it. So fewer words about a network do not mean less 5G.",
+          "Where we say “We do not know yet”, there may be 5G. We never guess it from fast internet, and it is not on the map: that would show who has a list, not who has 5G."
+        ]
+      },
+      {
+        "id": "home",
+        "picture": "home",
+        "title": "Measured speed at home and on other Wi-Fi",
+        "text": [
+          "Averages of Speedtest runs on phones that were on Wi-Fi, {months}. That is homes, but also offices, schools and shops, and Wi-Fi boxes with a SIM inside. They do not say which company it was. A weak Wi-Fi or a cheap plan makes a fast cable look slow."
+        ]
+      },
+      {
+        "title": "Home internet companies",
+        "text": [
+          "A place shows the companies that name its city or town on their own page, those that sell in parts of its province, and those that sell in many parts of the country. The list is not complete. No open data says how fast one company is in each place, so we show no speed for a company."
+        ]
+      },
+      {
+        "title": "TM, GOMO, TNT and other SIMs",
+        "text": [
+          "TM and GOMO are brands of Globe: tap Globe. TNT and KiQ are brands of Smart: tap Smart. The last Sun numbers moved to Smart in 2022. Or type the name on your SIM into the search. It also finds companies for home internet."
+        ]
+      },
+      {
+        "title": "The rest of the world",
+        "text": [
+          "Zoom out, or search for a town. The map has measured speeds for most of the world, and in many countries also the signal of each network. When it shows another part of the world, this page says what is different there."
+        ]
+      },
+      {
+        "id": "location",
+        "title": "Your location",
+        "text": [
+          "The map asks for it only when you press the button. Your exact position stays on your phone. The service that draws the streets can see which part of the map you open.",
+          "What else we and others can see, and what your browser keeps: [Privacy](privacy.html)."
+        ]
+      }
+    ],
+    "use": {
+      "title": "May I use this?",
+      "lines": [
+        "The estimate, and our lists of networks and companies: yes, for everything, without asking (CC0). [What each file allows](data/ph/LICENSE.txt).",
+        "The speeds, and where mobile internet works: yes, with the credit to Ookla, but not to make money, and what you make from them needs the same licence (CC BY-NC-SA 4.0). [The credit and the licence](data/ookla/LICENSE.txt).",
+        "The code, the words and the logo of this map: yes, with our notice (MIT). [The notice](LICENSE.txt).",
+        "What we did with the data, how often it was right, and what it cannot tell: [How this map is made](method.html)."
+      ],
+      "code": "To read the code, change it or help: [Source code]({code}).",
+      "downloads": "All data as files, for a spreadsheet or a map program: [Downloads]({downloads})."
+    },
+    "credits": "Sources",
+    "list": [
+      "[Masts](https://archive.org/details/MLS_Full_Cell_Export_Final): Mozilla Location Service, final export, March 2024, public domain.",
+      "[Towers of DITO](https://www.philstar.com/headlines/2026/06/15/2535195/dito-targets-p27-billion-revenue-users-breach-20-million-mark): The Philippine Star, 15 June 2026.",
+      "[Tests on real phones](https://www.netztest.at/en/interface): RTR-Netztest, Austrian Regulatory Authority for Broadcasting and Telecommunications, CC BY 4.0. For our comparison, and for 5G. Changed: for 5G only the barangay or town, the network and the month.",
+      "What networks say about 5G: the lists of DITO and TM, and news, read on 30 and 31 December 2026. Each has its link at the place.",
+      "[Speeds](data/ookla/LICENSE.txt): {speeds} CC BY-NC-SA 4.0. Changed: averages, rounded.",
+      "[Where mobile internet works](data/ookla/works/LICENSE.txt): {tests} CC BY-NC-SA 4.0. Changed: only where the squares with 1 Mbps or more are, and those up to 2 km around them.",
+      "[SIM names and internet companies](data/ph/LICENSE.txt): mostly their own pages, read in December 2026.",
+      "[Places](data/ph/LICENSE.txt): NAMRIA and PSA through OCHA, CC BY 3.0 IGO, matched to the official codes by James Faeldon. Changed: simpler borders.",
+      "[Towns outside of the Philippines](data/world/LICENSE.txt): GeoNames, CC BY 4.0. Changed: only places with 1,000 people or more, and no country at disputed places. The land of the world: Natural Earth, public domain.",
+      "[Well-known areas in the search](https://www.openstreetmap.org/copyright): OpenStreetMap, ODbL.",
+      "[Background map](https://openfreemap.org/): OpenFreeMap, OpenMapTiles, OpenStreetMap."
+    ],
+    "world": [
+      {
+        "picture": "signal",
+        "title": "Estimated 4G signal",
+        "text": [
+          "Until {until}, phones recorded which masts they heard, for the Mozilla Location Service. More than 1 in 3 of these masts were last heard before 2020. From the distance to the nearest mast of each network we estimate how good its 4G signal should be. Hills, walls, busy hours and newer masts are not in it. It is signal from the ground, not from satellites.",
+          "We compared it with tests on real phones around the world. Where we say “Good signal likely”, they should have strong or good signal. In most countries where enough phones tested, that was right in {low} to {high} of 10 places. A place shows the number of its own country, if there is one. In these countries it was wrong too often, so there we say only “4G likely”: {only}.",
+          "It does not show which network is stronger. Where two networks were tested in one place and our words for them were different, the better word belonged to the stronger network in fewer than 6 of 10 cases. A coin gets 5."
+        ]
+      },
+      {
+        "title": "Which networks",
+        "text": [
+          "The buttons show the networks that phones recorded around the middle of the map, in alphabetical order, with the name on the phone or the SIM. A network is there only where phones recorded at least 3 of its masts and where they reach a fair part of the land. Networks merge and change their names, so one can be missing or have an old name.",
+          "We show no networks in countries where a war is fought or masts are targets: {left}. We also show none in Russia, Belarus, Iran, Cuba and North Korea, because Ookla gives out no speed tests from there. Both are our own rules, and they say nothing about the signal."
+        ]
+      },
+      {
+        "picture": "none",
+        "title": "Grey places",
+        "text": [
+          "On the map of a network: phones recorded no 4G mast near enough, or too rarely to say where it stands. The signal can be just as good: perhaps no recording phone came by, or the mast is newer. That is why this map never says weak.",
+          "On the map of speeds: too few phones tested. From some countries, such as Russia, Belarus, Iran and Cuba, Ookla gives out no tests any more. The key says so when you zoom in."
+        ]
+      },
+      {
+        "picture": "mobile",
+        "title": "Measured mobile speed",
+        "text": [
+          "Averages of Speedtest runs on phones with mobile internet, 4G and 5G, {months}. They do not say which network was used, so we never mix them with the estimate.",
+          "The speed of a place is that of the smallest square around it in which enough phones tested. It is about 1 to 11 kilometres wide, and the map marks it. When a few phones made most of the tests, we count them as few. A small coloured square on the map means few tests: its colour comes from around it.",
+          "Around the world the colours change at 20, 50, 100 and 200 Mbps. On the map of the Philippines they change at 5, 20, 50 and 100, because the tests there are slower on average."
+        ]
+      },
+      {
+        "title": "5G",
+        "text": [
+          "Outside of the Philippines we know only what phones showed: since January 2025 somebody ran an open speed test in or near the town, and the phone showed 5G. We give the month of the newest test, and the network if the phone told it. To use 5G you need a 5G phone.",
+          "Outside of Europe few people use this test. So where no phone has shown 5G, there may well be some. We never guess it from fast internet, and it is not on the map."
+        ]
+      },
+      {
+        "id": "home"
+      },
+      {
+        "title": "What only the Philippines has here",
+        "text": [
+          "Every barangay, the names on SIM cards, what networks say about their 5G, companies for home internet, and “Mobile internet works here”. Anywhere else, a place gets the name of the nearest town."
+        ]
+      },
+      {
+        "title": "No borders",
+        "text": [
+          "Outside of the Philippines the map has no borders and no names of countries, regions, islands and seas, because some of them are disputed. A town stands with its country, but at most disputed places with its name alone. No rule for this is neutral, and this one is ours. The map of the Philippines has the Philippine names of the sea and the islands, such as West Philippine Sea."
+        ]
+      },
+      {
+        "id": "location"
+      }
+    ]
+  },
+  "report": {
+    "title": "Report your signal: Mobile Signal Map Philippines",
+    "tabs": {
+      "label": "Reports",
+      "form": "New report",
+      "mine": "My reports"
+    },
+    "search": {
+      "label": "Barangay, city or town",
+      "example": "For example: Bagong Abre, Legazpi",
+      "reading": "Looking through the names of all barangays...",
+      "none": "No place with that name. Try fewer letters, or only the city or town.",
+      "found": "Places found: {n}",
+      "more": "Showing {shown} of {n} places. Add the city or town to find yours.",
+      "failed": "We could not load the list of places. Check your internet and try again.",
+      "townsOnly": "We could not load the barangays, so you see only cities and towns.",
+      "old": "(before: {name})",
+      "area": "Area in {place}"
+    },
+    "locate": {
+      "button": "Use my location",
+      "busy": "Looking for your position...",
+      "refused": "Your browser did not share your location. You can type the place instead.",
+      "failed": "Your phone could not find its position. Try near a window or outside, or type the place.",
+      "offline": "We could not load the borders of the barangays near you. Check your internet, or type the place.",
+      "outside": "We found no barangay at your position. We take reports from the Philippines first."
+    },
+    "form": {
+      "title": "What do you get there?",
+      "closed": "Reports are not open yet",
+      "closedWhy": "Before we take reports, one person or group has to be named as responsible for them. That has not happened yet. Until then you can look at the map and read [how it is made](method.html).",
+      "noStorage": "This browser does not let websites keep anything. We need that to count you only once and to let you delete your report later. Please open this page in your normal browser, not in a private window.",
+      "place": "Where?",
+      "change": "Change the place",
+      "there": "I am there now: add my location",
+      "exact": "Your report will also count for the two map hexagons around you.",
+      "tooRough": "Your phone knows its position only to about {m} metres. That is not exact enough for the map, so your report will count for the barangay and the town only.",
+      "handPick": "We have your hexagon, but not the borders of the barangays. Please pick the barangay from the list.",
+      "townOnly": "Only {town} is chosen. Pick a barangay if you can.",
+      "barangay": "Barangay",
+      "barangayNone": "I do not know",
+      "brand": "Which SIM?",
+      "brandHint": "The network the SIM belongs to counts, so TM counts for Globe and TNT for Smart.",
+      "level": "What works?",
+      "levels": [
+        "No signal",
+        "Only calls and texts",
+        "Internet, but slow or it drops",
+        "Internet works well"
+      ],
+      "inside": "Were you inside or outside?",
+      "insideYes": "Inside a building",
+      "insideNo": "Outside",
+      "usual": "Is there usually no signal there?",
+      "usualYes": "Yes, it is usually like this",
+      "usualNo": "No, only this time",
+      "power": "Does the signal stay when the power is out?",
+      "powerYes": "It stays",
+      "powerNo": "It goes too",
+      "skip": "You can skip this.",
+      "unsure": "I do not know",
+      "sends": "What we get from you",
+      "sendsPlace": "The place: {places}",
+      "sendsHexagons": "and two map hexagons, about 0.7 and 36 km²",
+      "sendsRest": "The network, your answers, the week (not the day), and a code that lets us count you once and delete your report when you ask.",
+      "sendsNot": "Not your exact position, your name or your number. Our server sees your internet address, but does not store it.",
+      "sendsPublic": "We publish numbers only where {min} or more phones have reported on the same network. Anyone may use them (CC0). We delete your report after {weeks} weeks, or when you say so under My reports.",
+      "sendsWho": "Responsible: {name}, {email}. More under [Privacy](privacy.html).",
+      "consent": "I am 18 or older, and I agree that you get this report.",
+      "send": "Send the report",
+      "noRoom": "This browser has no room left to keep your report, so we did not send it. Free some space on the phone and press the button again.",
+      "missingPlace": "Please choose a place.",
+      "missingBrand": "Please choose your SIM.",
+      "missingLevel": "Please say what works.",
+      "missingConsent": "Please tick this box if you agree. Without it we cannot take your report.",
+      "thanks": "Thank you",
+      "sent": "Your report for {place} is saved. We work out the answers again every Monday.",
+      "waiting": "Your report for {place} is kept on this phone. We try again each time you open Mobile Signal Map with internet.",
+      "refused": "Our server did not accept your report for {place}. You can delete it under My reports and try again.",
+      "again": "You told us about {network} here before. Your reports from one phone count as one voice. If the earlier one was a mistake, delete it under My reports. Until then it still counts.",
+      "another": "Report another SIM here",
+      "toPlace": "Back to this place on the map",
+      "offlineReady": "You can now fill in this form without internet too, from this phone."
+    },
+    "mine": {
+      "title": "My reports",
+      "none": "No reports from this browser.",
+      "about": "Only this browser knows these reports are yours. If you clear its data, or if the browser clears it by itself, this list is gone and we cannot find your reports any more. They are deleted after {weeks} weeks either way.",
+      "sent": "Sent",
+      "waiting": "Not sent yet",
+      "refused": "Not accepted by our server",
+      "delete": "Delete",
+      "deleteAll": "Delete all my reports",
+      "sure": "Delete this report?",
+      "sureAll": "Delete all reports from this browser?",
+      "yes": "Yes, delete",
+      "no": "No, keep",
+      "deleted": "Deleted here and on our server.",
+      "deleting": "Deleted here. Our server deletes it as soon as you open Mobile Signal Map with internet.",
+      "published": "Numbers that were already published stay public. They do not say which report was yours.",
+      "sendNow": "Try to send now",
+      "sending": "Sending...",
+      "stillWaiting": "That did not work. Your reports are still on this phone, and we try again later.",
+      "noneWaiting": "No report is waiting any more."
+    }
+  },
+  "privacy": {
+    "title": "Privacy: Mobile Signal Map",
+    "heading": "Privacy",
+    "closed": "We do not take reports yet. The parts about reports are for the day we start.",
+    "sections": [
+      {
+        "title": "Looking around",
+        "text": [
+          "You need no account. We use no cookies, no ads and no visitor counters. What you type in the search box stays on your phone.",
+          "To show your part of the world first, the page reads the time zone of your browser. It stays on your phone. But the first files it asks for then belong to that part of the world.",
+          "As on every website, the computer that hands out these pages sees your internet address and which files you open. In the Philippines, one of them is the file of the city or town you look at. Anywhere else, they are files about the area around the place, about 40 to 600 kilometres wide.",
+          "That computer belongs to GitHub, which [stores the internet addresses of visitors for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)."
+        ]
+      },
+      {
+        "title": "Your location",
+        "text": [
+          "We ask for it only when you press the button. Your phone looks for the barangay or the nearest town, shows you on the map, and forgets it when you close the page. The exact position is never sent.",
+          "For this your phone loads files about the towns around you, so the computer that hands out these pages can see which area that is: in the Philippines the towns next to you, anywhere else an area about 40 kilometres wide or more."
+        ]
+      },
+      {
+        "title": "The map",
+        "text": [
+          "The streets and names come from OpenFreeMap. When you open the map, that service receives your internet address and which part of the map you look at. [Their privacy page](https://openfreemap.org/privacy/) says what they keep."
+        ]
+      },
+      {
+        "title": "What a report sends",
+        "text": [
+          "The place: the barangay and the city or town. If you added your location, also two map hexagons, one of about 0.7 km² and one of about 36 km².",
+          "The network, what works, inside or outside, whether it is usual, whether the signal stays when the power is out, that a person typed it, and the week. Not the day. Our app measures instead, and also tells us if the phone showed 5G there. A website cannot see that.",
+          "A code that your browser makes for each place and network. It lets us count you once and delete your report when you ask. The codes alone do not show that they come from one phone. But what your phone sends or deletes in one go arrives together, so at that moment our server could see that it belongs together. It does not write that down.",
+          "We use your report only to show everyone which network works where. We do not get your name, your number, your exact position or the brand of your SIM. Some browsers tell every website the model of the phone. We do not store it."
+        ]
+      },
+      {
+        "title": "Your internet address",
+        "text": [
+          "Our server sees it when a report arrives. We do not store it. To stop somebody who sends more than 60 requests in a minute, the server counts the requests of each address for a short time. To notice when very many reports come from one address, the server counts them under a scrambled form of the address. Nobody can turn that back into the address without a key. The server deletes the key and the count within 48 hours. Until then, whoever runs the server could work out which address sent a report. When there are too many from one address, the extra ones do not count until we have looked at them."
+        ]
+      },
+      {
+        "title": "How long we keep it",
+        "text": [
+          "Your report is deleted {weeks} weeks after the week it is about, or as soon as you delete it under [My reports](report.html#mine). If the server runs at Cloudflare, Cloudflare keeps copies of the whole database for 7 days, or 30 on its paid plan. Deleted reports, and the keys and counts from above, stay in those copies until then."
+        ]
+      },
+      {
+        "title": "What becomes public",
+        "text": [
+          "Numbers for a place and network with {min} phones or more: how many gave each answer, also inside, outside and about power cuts if at least {min} said so, how many without signal said that it is usual there, how many reports were typed, how many are older than {fresh} weeks, whether all reports of no signal came within two weeks, and the month of the newest report. Also that phones showed 5G there, if at least {min} did, but not how many. With fewer phones we publish nothing. Anyone may use the numbers for anything (CC0). Once published, they cannot be called back.",
+          "Somebody who sends made-up reports, compares two weeks, or takes the numbers of small areas away from those of the bigger area around them, can work out what one report said. When the line about 5G appears or goes away between two weeks, somebody can sometimes work out how many phones showed 5G there, also when they were fewer than {min}. The numbers do not say whose a report is, but where few people live, others may guess."
+        ]
+      },
+      {
+        "title": "On this phone",
+        "text": [
+          "Your browser keeps your reports, the secret your codes are made from, what you chose on the map, that you have closed the introduction, and whether you want to begin with the Philippines. It also keeps parts of this website, so it works without internet. Those parts include the places you looked at, and the area around you if you used your location.",
+          "If you clear the browser's data, this is gone. Safari on iPhones may clear it by itself after seven days of use without a visit here. Then we cannot find your reports any more, but they are still deleted after {weeks} weeks."
+        ]
+      },
+      {
+        "title": "Only if you are 18 or older",
+        "text": [
+          "You must be 18 or older to send a report. Everyone may look."
+        ]
+      },
+      {
+        "title": "Your rights",
+        "text": [
+          "You can see and delete your reports under [My reports](report.html#mine), without asking anyone. To correct one, delete it and send a new one. In the Philippines you can also complain to the National Privacy Commission (privacy.gov.ph)."
+        ]
+      }
+    ],
+    "who": {
+      "title": "Who is responsible",
+      "is": "{name}, {email}.",
+      "hosts": "These companies run the computers for us: {hosts}.",
+      "nobody": "Nobody is named yet, so we do not take reports yet."
+    }
+  },
+  "method": {
+    "title": "How this map is made: Mobile Signal Map",
+    "heading": "How this map is made",
+    "lead": "The map says four kinds of things about a place and never mixes them: an estimate of the 4G signal of each network, where mobile internet works, how fast it was in tests, and what is known about 5G. Grey always means that we do not know. It never means that there is no signal.",
+    "sections": [
+      {
+        "title": "Estimated 4G signal",
+        "text": [
+          "**Where the masts are.** Until March 2024, volunteers let their phones note which antennas they heard, and where. Mozilla collected this and gave it away. The list does not say where a mast stands, only where phones heard each antenna, on average. The antennas of one mast share a number and point in different directions, so we take the middle of them, and leave out antennas that are far from the others.",
+          "**Masts we leave out.** If half of the antennas of a mast or more lie farther than 3 km from the point we found, the point says nothing. That is so for 717 of 21,312 masts in the Philippines: 5 of DITO, 461 of Globe and 251 of Smart. And a place only gets an answer if phones recorded an antenna of that network within 3.2 km.",
+          "**How sure we are of the point.** A mast that phones heard a thousand times is easy to place. One they heard once may be 4 km away. So we add this doubt to the distance: 4 km divided by the square root of the number of times, a fifth of how far apart the antennas lie, and 0.35 km for the size of the small hexagons we count in.",
+          "**From distance to strength.** Signal gets weaker with distance along a known curve, the log-distance path loss model. We found its two numbers from official measurements in France: -99 dBm at 1 km, and 17.6 dB less at ten times the distance.",
+          "**From strength to words.** Phones in the Philippines measured 7 dB less than this curve says. So each of our words is one step lower than the curve, by the limits that a standard Android phone uses for its bars:",
+          {
+            "table": [
+              [
+                "We say",
+                "The curve says",
+                "Distance to the mast, with the doubt"
+              ],
+              [
+                "Good signal likely",
+                "strong",
+                "up to about 0.9 km"
+              ],
+              [
+                "4G likely",
+                "good",
+                "up to about 3.2 km"
+              ],
+              [
+                "Not enough records",
+                "fair or less, or no mast",
+                "farther"
+              ]
+            ]
+          },
+          "The steps, the numbers and the words are the same for every network.",
+          {
+            "title": "How often it was right"
+          },
+          "The regulator of Austria has a speed test, [RTR-Netztest](https://www.netztest.at/en/interface), that people use all over the world. Every test is published with its place, and most of those from Android phones also with the network and the strength. iPhones do not tell the strength, so we left them out. We found 1,766 tests on Philippine land that we can use, from 2018 to 2026, with at least 346 models of phones, in 694 places. A place is a small hexagon and a network. With 280 of them we decided how to do it. The other 414 were held back for the test:",
+          {
+            "table": [
+              [
+                "We say",
+                "Places",
+                "Strong or good",
+                "On 4G at all"
+              ],
+              [
+                "Good signal likely",
+                "157",
+                "67% (59 to 74)",
+                "96% (91 to 98)"
+              ],
+              [
+                "4G likely",
+                "127",
+                "45% (37 to 54)",
+                "91% (84 to 95)"
+              ],
+              [
+                "Not enough records",
+                "130",
+                "41% (33 to 49)",
+                "94% (88 to 97)"
+              ]
+            ]
+          },
+          "In brackets is the 95% range: with so few places, the true share can be anywhere in it.",
+          {
+            "list": [
+              "Nobody notes if a phone was inside or outside. Outside, the signal is stronger.",
+              "A phone without any connection cannot send a test. So grey places look better in this table than they are.",
+              "In nearly every place it was one model of phone, and in 6 out of 10 places a single test.",
+              "Somebody in this project had looked at all places before and noticed that our first words were too high. So the second half was not a perfect secret.",
+              "It was not right equally often for each network, so for yours it may be less or more than 2 out of 3. The places were not chosen to compare networks, so we do not do that."
+            ]
+          },
+          "In France, official teams test outside and from cars. There “Good signal likely” was strong or good in 89% of 10,415 places, and “4G likely” in 73% of 13,171.",
+          {
+            "title": "How often it was right in other countries"
+          },
+          "We made the same test with RTR-Netztest in the rest of the world, with tests from April 2022 to September 2024. This is how it was in the middle country, and in brackets where 8 of 10 countries lie:",
+          {
+            "table": [
+              [
+                "We say",
+                "Places",
+                "Strong or good",
+                "On 4G at all"
+              ],
+              [
+                "Good signal likely",
+                "54,222",
+                "76% (60 to 88)",
+                "98% (91 to 99)"
+              ],
+              [
+                "4G likely",
+                "62,204",
+                "57% (43 to 74)",
+                "97% (89 to 99)"
+              ],
+              [
+                "Not enough records",
+                "20,927",
+                "47% (38 to 57)",
+                "95% (85 to 98)"
+              ]
+            ]
+          },
+          {
+            "list": [
+              "**Each country has its own number.** “Good signal likely” was right in 94% of the places in Indonesia, 73% in Germany and 56% in Mexico. The map says the number of a country under the networks, for example “7 of 10”. Where few phones tested, it says how it was in most countries with enough tests: right in 6 to 9 of 10.",
+              "**What 76% has to beat.** If the map said “Good signal likely” everywhere, it would be right 12.5 points less often. Most of that comes from being near any mast. Knowing which network it belongs to adds only 1.5 points.",
+              "**In six countries we never say “Good signal likely”:** Angola, Argentina, Bolivia, the Dominican Republic, Mozambique and Nigeria. Few places were tested there, and it was right in only 32% to 50% of them. The map says “4G likely” instead.",
+              "**A phone without any connection cannot send a test.** Teams of the state of Vermont in the USA drove along the roads and also wrote down where nothing worked. Where we say “4G likely”, there was some 4G in 96% of the places, and internet worked in 88%. We know no open test like this for Africa, Asia or Latin America."
+            ]
+          },
+          "In tenths, for every country with enough tests: in so many of 10 places the signal was strong or good where we say “Good signal likely”.",
+          {
+            "fill": "tested"
+          },
+          {
+            "title": "Why it does not compare networks"
+          },
+          "When our words for two networks differ in one place, the better word should belong to the stronger signal. That is so only a little more often than when you toss a coin: in 56% of 10,053 cases in Austria, 53% of 6,509 in Finland, and 55% of 1,918 in all other countries. In mainland France, where official teams test all networks in the same places, it was 59% of 12,286. A coin has 50%. In the Philippines there are only 13 such cases, too few to say anything.",
+          "A better word only means that phones recorded a mast of this network nearer to the place, or more often.",
+          {
+            "title": "Why it never says weak"
+          },
+          "Volunteers missed many masts, and a mast we do not know can only make the real signal better. In France we tried to say “fair” farther out. The real signal was better than that in 61% of those places.",
+          {
+            "title": "DITO"
+          },
+          "The list has 815 masts of DITO. In June 2026 [a newspaper](https://www.philstar.com/headlines/2026/06/15/2535195/dito-targets-p27-billion-revenue-users-breach-20-million-mark) wrote of 7,347 towers. So a grey map of DITO says something about our list and not about DITO, and we only say that a mast was recorded, not how strong it is. The same rule holds for every network that has records in less than a fifth of the land of the one with the most.",
+          {
+            "title": "What it cannot know"
+          },
+          {
+            "list": [
+              "The list ends in March 2024, and nearly half of the masts of Globe and Smart were last heard before 2020. New masts are missing, and some old ones may be gone.",
+              "Walls, hills, basements, a full network, and which way an antenna points are not in it. We tried hills. With masts placed as roughly as ours it did not help."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Mobile internet works here",
+        "text": [
+          "Ookla publishes in which squares of about 600 metres people ran Speedtest on mobile internet. It leaves out the network. We say “Mobile internet works here” in a square if somebody tested in it, or in one of the eight squares that touch it, between October 2025 and September 2026, and the average there was 1 Mbps or more. Up to 2 km from such a square we say “nearby”, in words only.",
+          "We made the same map for France and looked at the official tests, which also note where there was nothing. This often, any network had 4G there:",
+          {
+            "table": [
+              [
+                "Where",
+                "Here",
+                "Nearby",
+                "2 to 10 km away"
+              ],
+              [
+                "French Guiana",
+                "99.0% of 295",
+                "89.0% of 146",
+                "73.6% of 318"
+              ],
+              [
+                "Guadeloupe, Martinique, Saint Martin",
+                "99.3% of 1,680",
+                "99.0% of 488",
+                "93.1% of 144"
+              ],
+              [
+                "Mainland France",
+                "99.6% of 15,122",
+                "99.3% of 4,008",
+                "95.4% of 783"
+              ]
+            ]
+          },
+          "The teams went to towns and roads, not into the forest. And “works” says nothing about speed or about your own network."
+        ]
+      },
+      {
+        "title": "Measured speeds",
+        "text": [
+          "They come from the same data of Ookla, July to September 2026: averages of all tests in a square, for mobile internet and for Wi-Fi. No network and no company is in it.",
+          {
+            "list": [
+              "**Five phones.** We write down no speed that comes from fewer than 5 phones. From one quarter to the next, half of the squares with one phone changed by 2.3 times or more, and half of those with 5 or 6 phones by 1.6 times or more. A square with fewer phones takes its colour from the bigger square around it and is drawn smaller.",
+              "**A barangay** gets the average of the squares it touches. A square counts by its tests and by how much of it lies inside. So the number of tests is that of the place and what is around it.",
+              "**Fewer than 10 phones** give a range and not one number. When a few phones made most of the tests, we count them as few, even if Ookla counted more.",
+              "**From far away** the squares are about 10 km wide."
+            ]
+          }
+        ]
+      },
+      {
+        "title": "5G",
+        "text": [
+          "There are two kinds of facts, and where we have neither we say that we do not know.",
+          {
+            "list": [
+              "**A phone showed 5G there.** RTR-Netztest has 103 such tests in the Philippines from May 2021 to August 2026: 47 on Smart, 40 on Globe, none on DITO, and 16 on a network that the phone did not tell. We give only the barangay, the network and the newest month.",
+              "**The network says so**, on its own list or in an article with a date. Of all sources we take the one that is most exact for the place, and of two such the newer one. We did not check what they say."
+            ]
+          },
+          "DITO’s list has 660 names. 642 of them can mean only one barangay. In the towns of the other 18 we say “perhaps also this one”. Smart does not let us use its list, and Globe’s website does not let us read it, so their rows say that. From the lists of TM, a brand of Globe, we take only the towns.",
+          "We tried to guess 5G from fast internet. It did not work: of two barangays of one town, the one on DITO’s list was the faster one in 49% of the cases. A coin does as well."
+        ]
+      },
+      {
+        "title": "Around the world",
+        "text": [
+          "Outside of the Philippines the map works in the same way, with the same steps, the same numbers and the same words for every country and every network. This is different:",
+          {
+            "list": [
+              "**Networks.** Our list has a network only when we could look up its codes and the name that its customers know today. Around a place it is shown where phones recorded at least 3 of its masts within about 1,750 km², or 10 where it is not at home, and where its answers cover at least a fifth of the land that those of the widest network there cover. In the countryside all networks have few records, and there our words were right nearly as often as elsewhere. Some records lie in the wrong country, so we use masts only near the countries of their network. And we use none where Ookla has no test any more within about 40 km. That is our own rule.",
+              "**Speeds.** A place gets the smallest square around it that is about a kilometre wide or more and has 10 phones, or else 5, and at most 11 km wide. When there is none, it gets the nearest one within 60 km, and the text says how far that is. A town that you search counts as its middle.",
+              "**No tests.** From some areas Ookla gives out no tests any more. We find them in the data itself: there were many at the end of 2025, and there are none now.",
+              "**5G.** We know only what phones showed in RTR-Netztest since January 2025, with a position better than 1 km, within 5 km of the middle of a town. We give the town, the network if the phone told it, and the newest month, and never how many tests there were."
+            ]
+          },
+          {
+            "title": "Where we show no networks"
+          },
+          "In these countries a war is fought, or masts are targets: {left}. So we show no networks there, and no small squares with fewer than 5 phones. We also show no networks in Russia, Belarus, Iran, Cuba and North Korea, because Ookla gives out no speed tests from there. Both are our own rules, and others may see it differently."
+        ]
+      },
+      {
+        "title": "Sources and licences",
+        "text": [
+          {
+            "list": [
+              "[Mozilla Location Service](https://archive.org/details/MLS_Full_Cell_Export_Final), final export, March 2024. Public domain.",
+              "[RTR-Netztest](https://www.netztest.at/en/interface), Austrian Regulatory Authority for Broadcasting and Telecommunications. CC BY 4.0.",
+              "[Speedtest by Ookla](https://github.com/teamookla/ookla-open-data), Global Fixed and Mobile Network Performance Maps. CC BY-NC-SA 4.0. [Credit in full](data/ookla/LICENSE.txt).",
+              "[Arcep](https://data.arcep.fr/mobile/), measurements in France, 2019 to 2026. Licence Ouverte 2.0.",
+              "[State of Vermont](https://geodata.vermont.gov/), USA, drive test of 2024 and 2025. Open data.",
+              "Places and borders: NAMRIA and PSA, through OCHA. CC BY 3.0 IGO. Matched to the official codes by [James Faeldon](https://github.com/faeldon/philippines-psgc-shapefiles).",
+              "[GeoNames](https://www.geonames.org/), the towns of the world. CC BY 4.0.",
+              "[Natural Earth](https://www.naturalearthdata.com/), the land of the world. Public domain."
+            ]
+          },
+          "What we made from them, and what each file allows: [the estimate, the places and 5G](data/ph/LICENSE.txt), [the world](data/world/LICENSE.txt), [the speeds](data/ookla/LICENSE.txt), and [where mobile internet works](data/ookla/works/LICENSE.txt)."
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+name: A network is wrong or missing
+description: Its name is old, it has closed, or it is not on the map of your country.
+title: "Network: "
+labels: ["network list"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can also correct it yourself: it is one line in a list. docs/add-a-country.md shows how, and you need only a browser.
+  - type: input
+    id: country
+    attributes:
+      label: Which country?
+    validations:
+      required: true
+  - type: input
+    id: shown
+    attributes:
+      label: Which name does the map show?
+      description: Leave it empty when the network is missing.
+  - type: input
+    id: name
+    attributes:
+      label: Which name stands on the phone or the SIM today?
+      description: Leave it empty when the network has closed.
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What happened?
+      options:
+        - It has a new name
+        - It has closed
+        - It joined another network
+        - It is a new network
+        - The name was always wrong
+        - I do not know
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where can everybody see that?
+      description: A link to the page of the network, of the regulator, or of a newspaper.
+    validations:
+      required: true

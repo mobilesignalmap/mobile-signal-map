@@ -1,0 +1,70 @@
+name: Website
+
+# Gets the data, runs the tests with it, builds the website and publishes it on GitHub Pages. docs/launch.md has all the steps.
+#
+# With the repository variable SERVER_URL it runs by itself every week, gets the grouped numbers from that server and
+# checks them. Without it, it runs only when somebody starts it, and makes a website without reports. A copy of this repository has no such variable, so nothing happens
+# there by itself.
+#
+# Everybody can read the logs and files of this job. That is fine, because the server gives out only added-up numbers, for
+# areas where at least 5 phones reported. Never let it read the votes themselves.
+
+on:
+  schedule:
+    - cron: '23 17 * * SUN' # Monday 01:23 in Manila. The server groups the reports at 00:00
+    - cron: '23 1 * * MON' # Monday 09:23 in Manila. A server whose weekly run failed has tried again at 08:10
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: website
+
+jobs:
+  build:
+    if: vars.SERVER_URL != '' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Get the data of the Philippines and of the world, and check it
+        run: npm run get-data
+      - run: npm test
+      - name: Get the grouped numbers
+        if: vars.SERVER_URL != ''
+        run: node tools/results.js "$SERVER_URL"
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+      - name: Stop here if a number breaks a promise
+        run: node tools/release.js reports
+      - run: npm run site
+      - name: Stop here if it is too large for GitHub Pages, which takes 1 GB
+        run: |
+          find build/site -type f | wc -l
+          du -sm build/site
+          test "$(du -sm build/site | cut -f1)" -lt 1000
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: build/site
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

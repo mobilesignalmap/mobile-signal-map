@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How this map is made: Mobile Signal Map</title>
+  <meta name="description" content="Where the data of Mobile Signal Map comes from, what we did with it, how often it was right, and what it cannot tell.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="fonts/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="i18n/method.json" as="fetch" crossorigin>
+  <link rel="preload" href="config.json" as="fetch" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/small.css">
+</head>
+<body>
+  <header id="top"></header>
+  <p id="no-words" hidden>This page did not load. Check your internet and load it again.</p>
+  <main id="main"></main>
+  <footer id="links"></footer>
+  <noscript>This page needs JavaScript to show its words.</noscript>
+  <script type="module" src="js/method.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/pictures/brand.js. Change the drawing there. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M2 12A10 10 0 1 1 22 12A10 10 0 1 1 2 12ZM4.6 12H19.4A7.4 7.4 0 0 0 4.6 12Z" />
+</vector>

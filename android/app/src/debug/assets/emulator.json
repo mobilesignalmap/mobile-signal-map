@@ -1,0 +1,8 @@
+{
+  "country": "us",
+  "name": "Android emulator",
+  "networks": [
+    { "id": "emulator", "name": "Emulator", "codes": ["310-260"] }
+  ],
+  "notes": ["The SIM of the Android emulator has this code. It is only in debug builds, so that every step can be tried without a real SIM. A Mobile Signal Map server refuses this network."]
+}

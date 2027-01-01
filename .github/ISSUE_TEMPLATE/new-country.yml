@@ -1,0 +1,39 @@
+name: A country as complete as the Philippines
+description: You want to add villages with borders, brands, 5G or home internet companies for your country.
+title: "Country: "
+labels: ["country"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every country is on the map already. This is about more than that: docs/add-a-country.md says what the Philippines has and other countries do not, and what is missing for a second one.
+        For a wrong or missing network there is a shorter form.
+        You do not need all the answers to start.
+  - type: input
+    id: country
+    attributes:
+      label: Which country?
+    validations:
+      required: true
+  - type: textarea
+    id: places
+    attributes:
+      label: Is there an open file with the borders of towns or villages?
+      description: Add the link and the licence. Anyone must be allowed to use it, also to make money.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: What else do you know a source for?
+      description: The brands on SIM cards, what networks say about their 5G, companies for home internet. A link for each.
+  - type: dropdown
+    id: help
+    attributes:
+      label: What would you like to do?
+      options:
+        - I will make the files
+        - I can check what somebody else makes
+        - I only want to suggest it
+    validations:
+      required: true

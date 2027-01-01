@@ -1,0 +1,31 @@
+{
+  "name": "mobile-signal-map",
+  "version": "1.0.0",
+  "description": "An open map of estimated 4G signal, measured mobile speed and 5G, around the world and in every barangay of the Philippines.",
+  "keywords": ["mobile signal", "signal strength", "coverage map", "4g", "5g", "internet speed", "speedtest", "open data", "maplibre", "openstreetmap", "philippines"],
+  "homepage": "https://mobilesignalmap.github.io/mobile-signal-map/",
+  "repository": "github:mobilesignalmap/mobile-signal-map",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "start": "node tools/site.js --serve",
+    "get-data": "node tools/get-data.js",
+    "data": "node tools/places.js && node tools/masts.js && node tools/estimate.js && node tools/works.js && node tools/speeds.js && node tools/fiveg.js && node tools/sightings.js",
+    "data:world": "node tools/world/all.js",
+    "site": "node tools/site.js",
+    "vectors": "node tools/vectors.js"
+  },
+  "dependencies": {
+    "h3-js": "4.5.0",
+    "maplibre-gl": "6.23.1"
+  },
+  "devDependencies": {
+    "fontkit": "2.0.4",
+    "puppeteer-core": "26.3.0"
+  }
+}

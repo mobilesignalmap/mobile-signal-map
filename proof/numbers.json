@@ -1,0 +1,81 @@
+{
+ "about": "The numbers that stand in docs/method.md, the README and on the pages, as the scripts in proof/ printed them last. They write this file. Tests: RTR-Netztest (CC BY 4.0), Arcep (Licence Ouverte 2.0) and the State of Vermont (open data). Only sums for whole countries.",
+ "france": {
+  "line": ["99", "17.0"],
+  "table": [
+   ["Good signal likely", "mainland", "10,415", "89%", "1%"],
+   ["Good signal likely", "islands", "714", "92%", "1%"],
+   ["4G likely", "mainland", "13,171", "73%", "2%"],
+   ["4G likely", "islands", "1,346", "76%", "8%"]
+  ],
+  "better than fair": "61%",
+  "years": [
+   ["2020", "91%", "78%"],
+   ["2023", "75%", "60%"],
+   ["2026", "83%", "68%"]
+  ],
+  "two networks": [
+   ["12,286", "59% (58 to 61)"],
+   ["666", "66% (61 to 70)"]
+  ]
+ },
+ "pairs": {
+  "all other countries": ["1,918", "55% (52 to 58)"],
+  "Austria": ["10,053", "56% (55 to 57)"],
+  "Finland": ["6,509", "53% (52 to 55)"],
+  "the same day": "54%",
+  "more than 180 days": "57%",
+  "the same model": "54%",
+  "two models": "56%",
+  "said by other tests in Austria": ["70%", "62%"],
+  "in the Philippines": [13, 9]
+ },
+ "philippines": {
+  "tests": "1,766",
+  "models": 346,
+  "places": [694, 280, 414],
+  "one model of phone": "98%",
+  "a single test": "62%",
+  "table": [
+   ["Good signal likely", "157", "33% (26 to 41)", "67% (59 to 74)", "92% (86 to 95)", "96% (91 to 98)"],
+   ["4G likely", "127", "17% (12 to 25)", "45% (37 to 54)", "83% (76 to 89)", "91% (84 to 95)"],
+   ["Not enough records", "130", "23% (17 to 31)", "41% (33 to 49)", "81% (73 to 87)", "94% (88 to 97)"]
+  ],
+  "strong or good in the first half": ["70%", "44%", "52%"],
+  "networks": [
+   ["DITO", 7, "43% (16 to 75)", 0, "-"],
+   ["Globe", 73, "82% (72 to 89)", 55, "71% (58 to 81)"],
+   ["Smart", 77, "55% (43 to 65)", 44, "68% (53 to 80)"]
+  ]
+ },
+ "records": {
+  "DE": ["96%", "87%"],
+  "TH": ["53%", "11%"]
+ },
+ "vermont": {
+  "table": [
+   ["Good signal likely", "407", "100%", "99%"],
+   ["4G likely", "1,356", "96%", "88%"],
+   ["Not enough records", "3,486", "73%", "55%"]
+  ],
+  "only one of two had internet": ["196", "62% (48 to 75)"]
+ },
+ "world": {
+  "table": [
+   ["Good signal likely", "54,222", "76% (60 to 88)", "98% (91 to 99)"],
+   ["4G likely", "62,204", "57% (43 to 74)", "97% (89 to 99)"],
+   ["Not enough records", "20,927", "47% (38 to 57)", "95% (85 to 98)"]
+  ],
+  "in Austria": "40%",
+  "nearest quarter in Mexico": "61%",
+  "one half of a country and the other": "3.2 points",
+  "one number for all": "9.0 points",
+  "better than \"good\" everywhere": "12.5 points",
+  "better than near any mast": "1.5 points",
+  "few masts around": [
+   ["Good signal likely", "457", "78% (74 to 82)", "81%", "96% (93 to 97)", "97%"],
+   ["4G likely", "2,012", "65% (60 to 69)", "67%", "93% (91 to 95)", "96%"]
+  ],
+  "countries then and now": 14
+ }
+}

@@ -1,0 +1,16 @@
+node_modules/
+/build/
+/data
+/data-*.tar.gz*
+.DS_Store
+.wrangler/
+.dev.vars
+*.sqlite*
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.kotlin/
+*.apk
+*.aab
+*.keystore
+*.jks

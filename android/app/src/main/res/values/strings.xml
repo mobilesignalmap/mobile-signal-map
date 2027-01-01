@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The short name stands under the icon -->
+    <string name="app_name">Signal Map</string>
+    <string name="full_name">Mobile Signal Map</string>
+
+    <!-- Pages. They stand side by side at the bottom, so a long word does not fit -->
+    <string name="page_survey">Survey</string>
+    <string name="page_places">Places</string>
+    <string name="page_share">Sharing</string>
+    <string name="page_more">More</string>
+
+    <!-- What a SIM has at this moment -->
+    <string name="level_none">No signal</string>
+    <string name="level_calls">Only calls and texts</string>
+    <string name="level_weak">Weak signal</string>
+    <string name="level_good">Good signal</string>
+    <string name="emergency">Emergency calls only</string>
+    <string name="roaming">On another network</string>
+    <string name="satellite">On a satellite</string>
+    <string name="not_counted">Not counted now</string>
+    <string name="measured_with">%1$s, %2$d dBm</string>
+    <string name="emergency_why">This counts as no signal on its own network.</string>
+    <string name="roaming_why">It says nothing about the SIM\'s own network, so it does not count.</string>
+    <string name="satellite_why">Signal from satellites does not count.</string>
+
+    <!-- What all measurements in one place add up to. The website says “mostly”, for most phones. This is one phone, so “often”, most of the time -->
+    <string name="answer_none">Often no signal</string>
+    <string name="answer_calls">Often only calls and texts</string>
+    <string name="answer_weak">Signal, but not always good</string>
+    <string name="answer_good">Mostly good signal</string>
+
+    <!-- Why a moment does not count -->
+    <string name="why_airplane">Airplane mode is on. Turn it off to measure.</string>
+    <string name="why_no_permission">The app may not ask which network this SIM uses. Allow “Phone” in the app\'s settings.</string>
+    <string name="why_rough_only">The app gets only your approximate location. Android hides the signal then. Allow the precise location in the app\'s settings.</string>
+    <string name="why_location_off">Location is off. Android hides the signal then, and that looks like no signal. Turn location on.</string>
+    <string name="why_sim_not_ready">This SIM is not ready. Is it locked?</string>
+    <string name="why_radio_off">The phone\'s mobile radio is off.</string>
+    <string name="why_by_hand">You chose the network by hand. Let the phone choose by itself to measure.</string>
+    <string name="why_unknown">The phone does not say whether this SIM is connected.</string>
+    <string name="why_refused">The phone hears the network, but this SIM is not connected to it. If it stays like this, the network probably refuses the SIM. This moment does not count, because there is signal.</string>
+    <string name="why_other_call">There is a call on the other SIM. That can take this SIM off its network.</string>
+    <string name="why_wait">It has to stay like this for a full minute. Seconds to go: %1$d.</string>
+    <string name="why_no_position">Looking for your position. It is faster under open sky.</string>
+    <string name="why_fake_position">Another app makes up the position. Turn that app off to measure.</string>
+    <string name="why_bad_position">The position is not exact enough. It must be right to %1$d\u00A0m.</string>
+    <string name="why_wrong_clock">The phone\'s clock is wrong. Set the date and time to automatic.</string>
+    <string name="why_old_reading">The phone gave no new strength for this moment.</string>
+    <string name="open_setting">Open this setting</string>
+
+    <!-- Survey -->
+    <string name="survey">Survey</string>
+    <string name="survey_title">Where does your SIM have signal?</string>
+    <string name="survey_about">Start a survey and go somewhere. The app notes where your SIM has signal and where it has none.</string>
+    <string name="survey_private">What it measures stays on this phone.</string>
+    <string name="survey_shared">You share what it measures. It is sent after the survey, when there is a connection.</string>
+    <string name="survey_battery">You can turn the screen off. The phone looks for your position all the time, and that uses battery.</string>
+    <string name="survey_start">Start a survey</string>
+    <string name="survey_stop">Stop the survey</string>
+    <string name="survey_running">A survey is running</string>
+    <string name="survey_looking">Asking the phone…</string>
+    <string name="survey_count">Measurements since %2$s: %1$d</string>
+    <string name="survey_position">Your position is right to about %1$d\u00A0m.</string>
+    <string name="survey_cut">The last survey was cut off. The phone restarted, or it closed the app to save battery. What was measured until then is kept.</string>
+    <string name="survey_full">The phone\'s storage is full. A survey stops then, and nothing can be changed or deleted. What was measured before is kept. Make some room and try again.</string>
+    <string name="your_sims">Your SIMs</string>
+    <string name="one_sim">Each SIM measures only its own network.</string>
+    <string name="no_sim">There is no SIM, or it is switched off. Nothing can be measured without one.</string>
+    <string name="battery_saver">Battery saver is on. On this phone it hides your position when the screen is off, and then nothing is measured.</string>
+    <string name="no_notifications">You did not allow notifications, so you do not see that a survey is running. Stop it here when you are done.</string>
+    <string name="where_are_you">Are you inside or outside?</string>
+    <string name="inside">Inside a building</string>
+    <string name="outside">Outside</string>
+    <string name="not_sure">Not sure, or in a vehicle</string>
+    <string name="inside_about">When you leave this place, the answer goes back to “Not sure”. That also happens when the phone needs more than a minute to find you.</string>
+
+    <!-- Permissions -->
+    <string name="ask_title">Android will ask you three things</string>
+    <string name="ask_location">Location, and please choose “Precise”</string>
+    <string name="ask_location_why">The app has to know where it measured. Without the precise location, Android also hides the signal.</string>
+    <string name="ask_phone">Phone</string>
+    <string name="ask_phone_why">To see which network each SIM is on. Android calls this “make and manage phone calls”. The app cannot call, and it does not read your number.</string>
+    <string name="ask_notifications">Notifications</string>
+    <string name="ask_notifications_why">So you can see that a survey is running, and stop it from there.</string>
+    <string name="ask_continue">Continue</string>
+    <string name="ask_missing_rough">You allowed only the approximate location. The app cannot measure with that. Please choose “Precise”.</string>
+    <string name="ask_missing">Without the location and the phone permission, the app cannot measure. You can still look at what is already here.</string>
+    <string name="ask_settings">If Android no longer asks, you can allow it in the app\'s settings.</string>
+    <string name="open_app_settings">Open the app\'s settings</string>
+
+    <!-- Places -->
+    <string name="places_title">What this phone measured</string>
+    <string name="places_none">Nothing yet. Start a survey first.</string>
+    <string name="places_about">Each hexagon is about 0.7 km². Tap one to see it. These are your own measurements, not the public map.</string>
+    <string name="picture">Picture of the hexagons around %1$s. The list below says the same in words.</string>
+    <string name="no_name_yet">Place without a name yet</string>
+    <string name="no_name">Outside all barangays</string>
+    <string name="add_names">Add the names of the barangays</string>
+    <string name="add_names_about">For this the app loads the borders of the towns you were in from %1$s. That website can see which towns the app asks for.</string>
+    <string name="add_names_failed">That did not work. Check your internet and try again.</string>
+    <string name="add_names_none">To show names, the app needs the address of a Mobile Signal Map website. You can type one under More.</string>
+    <string name="days">Last on %2$s. Days measured: %1$d</string>
+    <string name="one_day">On %1$s</string>
+    <string name="unproven">No signal, not counted yet</string>
+    <string name="unproven_why">A SIM that does not work has no signal anywhere. Open this app within 7 days in a place where this SIM has signal. Then we know that the SIM is fine.</string>
+    <string name="uncounted">Measurements on another network or a satellite, which do not count: %1$d</string>
+    <string name="not_measured">Nothing measured here.</string>
+    <string name="never_here">You asked never to measure here.</string>
+    <string name="never_add">Never measure here</string>
+    <string name="never_add_sure">From now on nothing is measured in this hexagon. What was measured here is deleted, also on the server if you shared it.</string>
+    <string name="never_add_yes">Yes, never here</string>
+    <string name="never_remove">Measure here again</string>
+    <string name="place_delete">Delete what was measured here</string>
+    <string name="place_delete_sure">It is deleted on this phone, and also on the server if you shared it.</string>
+    <string name="yes_delete">Yes, delete</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Sharing -->
+    <string name="share_title">Sharing</string>
+    <string name="share_off">Sharing is off. Nothing you measured leaves this phone.</string>
+    <string name="share_why">When 5 phones have shared the same place and network, everybody can read on the website what works there.</string>
+    <string name="share_read">Read what is sent, and decide</string>
+    <string name="share_no_server">Sharing is not possible yet, because this app does not know a server. If you know the address of a Mobile Signal Map website or server, you can type it under More.</string>
+    <string name="share_loading">Asking who runs the server…</string>
+    <string name="share_offline">The website does not answer. The app has to read there who runs the server before you can decide. Try again with internet.</string>
+    <string name="share_closed">Reports are not open yet. First one person or group has to be named as responsible for them.</string>
+    <string name="share_elsewhere">Your earlier reports are still on another server. First go back and choose “Delete what I sent”. When they are gone from there, you can share here.</string>
+    <string name="retry">Try again</string>
+    <string name="consent_title">What is sent</string>
+    <string name="consent_place">The place: the barangay, the city or town, and two map hexagons of about 0.7 and 36 km².</string>
+    <string name="consent_what">Your network, the signal your phone had there, inside or outside if you said so, that the app measured it, and the week. Not the day. If there was no signal, also whether your phone had none there weeks before. If your phone showed 5G there, that too. It tells us that your phone can use 5G.</string>
+    <string name="consent_code">A code that your phone makes for each place and network. With it the server counts you once, and deletes your reports when you ask. The codes alone do not show that they come from one phone.</string>
+    <string name="consent_not">Not your exact position, your name, your number or your phone model.</string>
+    <string name="consent_when_title">When, and who sees it</string>
+    <string name="consent_when">What you measured in the last 52 weeks is sent right away. New measurements follow after each survey, when there is a connection. Each place goes on its own, in random order.</string>
+    <string name="consent_address">As with every website, the server sees your internet address. What your phone sends or deletes in one go comes from the same address, so at that moment the server could see that it belongs together. It does not write down the address or what came together.</string>
+    <string name="consent_count">To notice when very many reports come from one address, the server counts them under a scrambled form of the address, for at most 48 hours. Until then, whoever runs it could work out which address sent a report. If there are too many, the extra ones do not count until somebody has looked at them.</string>
+    <string name="consent_website">Your phone loads the borders of the towns you were in from the website. So the website sees which towns those are.</string>
+    <string name="consent_public">Your reports are used only to show everyone which network works where. Numbers become public only where 5 or more phones have reported on the same network. That phones showed 5G in a place becomes public only when 5 or more did. Anyone may use these numbers (CC0).</string>
+    <string name="consent_keep">The server deletes your reports after 52 weeks, or when you ask here. If it runs at Cloudflare, that company\'s copies keep deleted reports and counts for up to 30 more days. Numbers that are already public stay public.</string>
+    <string name="consent_who">Responsible: %1$s, %2$s.</string>
+    <string name="consent_who_own">You typed the server address yourself: %1$s. The people who run it get your reports.</string>
+    <string name="consent_rights">If something was measured wrongly, delete that place under Places, and the server deletes it too. In the Philippines you can also complain to the National Privacy Commission (privacy.gov.ph).</string>
+    <string name="consent_more">More about privacy, on the website</string>
+    <string name="consent_yes">I am 18 or older, and I agree that this app sends these reports.</string>
+    <string name="consent_missing">Please tick the box above if you agree.</string>
+    <string name="consent_start">Turn on sharing</string>
+    <string name="consent_no">Not now</string>
+    <string name="share_on">Sharing is on. Thank you.</string>
+    <string name="share_sent">Places the server has from you: %1$d</string>
+    <string name="share_waiting">Places waiting to be sent: %1$d</string>
+    <string name="share_refused">Places the server did not accept: %1$d</string>
+    <string name="share_deleting">Reports waiting to be deleted on the server: %1$d</string>
+    <string name="trouble_closed">The server takes no reports now. Yours are kept here and sent later.</string>
+    <string name="trouble_busy">The server was busy. The app tries again by itself.</string>
+    <string name="trouble_no_answer">The server did not answer. The app tries again by itself.</string>
+    <string name="trouble_wrong_answer">Something answered at the server\'s address, but not a Mobile Signal Map server that this app knows. The app tries again later.</string>
+    <string name="share_stop">Stop sharing</string>
+    <string name="share_stop_text">Nothing more is sent. Shall the reports you already sent be deleted on the server too?</string>
+    <string name="share_stop_delete">Stop, and delete them on the server</string>
+    <string name="share_stop_keep">Stop, and leave them there</string>
+    <string name="share_delete">Delete what I sent</string>
+    <string name="share_delete_sure">The reports you sent are deleted on the server as soon as there is a connection.</string>
+
+    <!-- More -->
+    <string name="more_title">More</string>
+    <string name="export_title">Your measurements as a file</string>
+    <string name="export">Save the file</string>
+    <string name="export_about">You get a table (CSV) with every measurement and its exact position. Be careful who you give it to.</string>
+    <string name="export_done">The file is saved.</string>
+    <string name="export_failed">The file could not be saved.</string>
+    <string name="never_title">Places never to measure</string>
+    <string name="never_about">For example around your home. Nothing is measured in these hexagons, not even during a survey.</string>
+    <string name="never_add_here">Add the place where I am now</string>
+    <string name="never_failed">The phone could not find an exact position. Try outside, or tap a hexagon under Places.</string>
+    <string name="never_needs_permission">For this the app needs your precise location. Start a survey once, and Android will ask you.</string>
+    <string name="never_item">Hexagon near %1$s</string>
+    <string name="remove">Remove</string>
+    <string name="delete_title">Delete everything measured</string>
+    <string name="delete_about">Deletes all measurements on this phone. The places never to measure stay.</string>
+    <string name="delete_button">Delete everything</string>
+    <string name="delete_sure">This cannot be undone.</string>
+    <string name="delete_sure_sent">Some of it was sent to the server. If you delete it only on this phone, the app can no longer delete it on the server later.</string>
+    <string name="delete_both">Delete it here and on the server</string>
+    <string name="delete_here">Delete it only on this phone</string>
+    <string name="address_title">Addresses</string>
+    <string name="address_website">Website</string>
+    <string name="address_website_about">The app loads the names and borders of places from here, and reads who runs the server.</string>
+    <string name="address_server">Server</string>
+    <string name="address_server_about">Leave this empty to use the server that the website names.</string>
+    <string name="address_save">Save</string>
+    <string name="address_saved">Saved.</string>
+    <string name="address_wrong">An address starts with https://</string>
+    <string name="address_locked">Your reports are on this server. To change the address, first stop sharing and delete what you sent.</string>
+    <string name="limits_title">What this app cannot tell you</string>
+    <string name="limits_sim">It measures only networks you have a SIM for. Android does not let apps look at the others.</string>
+    <string name="limits_phone">“No signal” means no signal for this phone. Another phone may work there.</string>
+    <string name="limits_refused">A SIM that its network refuses, for example an expired one, has no signal anywhere. The app notices this where the signal is good. Where it is weak, or only 2G or 3G, the app can write down “no signal” by mistake.</string>
+    <string name="limits_reconnect">After a stretch without signal, a phone needs a moment to connect again. On the road, “no signal” can reach into the next hexagon.</string>
+    <string name="limits_wifi">With Wi-Fi calling a phone can call where there is no signal. The app looks only at the mobile network.</string>
+    <string name="limits_5g">Your phone may show 5G where it could use it, but does not. So when 5G comes on top of 4G, the app writes it down only if your phone shows 5G and has also measured a 5G signal. That does not prove that your phone was connected to 5G, so it can sometimes be wrong. The strength is then that of the 4G. The app can also miss 5G. When it writes nothing about 5G, that does not mean there is none.</string>
+    <string name="limits_satellite">This phone does not say when a signal comes from a satellite. The app knows some of these by their network code, but it can miss others.</string>
+    <string name="limits_speed">It does not measure speed. Good signal can still be slow when many people use it. The estimates and the speeds on our map come from other sources, and the app does not have them.</string>
+    <string name="limits_restart">When the phone restarts, a survey does not go on by itself.</string>
+    <string name="about_title">About Mobile Signal Map</string>
+    <string name="about">Version %1$s. Mobile Signal Map is independent. It is not connected with any network.</string>
+    <string name="about_parts">Made with H3, Kotlin and AndroidX (Apache License 2.0) and the typeface Public Sans (SIL Open Font License).</string>
+    <string name="about_places">Names and borders of places: NAMRIA and PSA, through OCHA (CC BY 3.0 IGO, creativecommons.org/licenses/by/3.0/igo), matched to the official codes by James Faeldon (MIT). Changed: simpler borders.</string>
+    <string name="licences_show">Show the licences</string>
+    <string name="licences_hide">Hide the licences</string>
+</resources>

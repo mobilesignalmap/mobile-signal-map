@@ -1,0 +1,54 @@
+name: The map is wrong here
+description: What it says about the signal, the speed, 5G or a company at a place does not fit what you know.
+title: "Here: "
+labels: ["map is wrong"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. The name of the town is enough: please do not write an address, a phone number or anybody's name.
+        A network, a brand or a company we can correct, if there is a page where everybody can read it.
+        The estimated signal comes from old records, so we cannot correct a single place. Tell us anyway: when the same thing is wrong in many places, the method is wrong.
+  - type: input
+    id: place
+    attributes:
+      label: Which town and country?
+      description: In the Philippines also the barangay. No street and no house, please.
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Estimated 4G signal
+        - Measured mobile speed
+        - 5G
+        - Measured speed at home and on other Wi-Fi
+        - Home internet companies
+        - The name of the place, or its country
+        - The network behind a SIM
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: shown
+    attributes:
+      label: What does the website say?
+      description: Copy the words, with the network or company and the month.
+    validations:
+      required: true
+  - type: textarea
+    id: known
+    attributes:
+      label: What do you know, and since when?
+      description: For example, "since May there is a new tower in the town". A link helps most.
+    validations:
+      required: true
+  - type: input
+    id: work
+    attributes:
+      label: Do you work for one of these companies, or speak for one?
+      description: You are welcome here. We ask so that everybody can see it, and we use the same rules for all of them.
+    validations:
+      required: true

@@ -1,0 +1,33 @@
+name: A page does not work
+description: The map stays empty, something lies on top of something else, or a button does nothing on your phone or computer.
+title: "Page: "
+labels: ["website"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        So far the pages were tested only in Chrome. So we want to hear about every other browser most of all, also when only something small is wrong.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What did you do, and what happened?
+      description: A picture of the screen helps. This page is public, so look first that the picture does not show where you live.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Which phone or computer, and which browser?
+      description: For example, "iPhone 12, Safari 18" or "Windows 11, Firefox 147".
+    validations:
+      required: true
+  - type: dropdown
+    id: again
+    attributes:
+      label: Does it happen again when you load the page a second time?
+      options:
+        - "Yes"
+        - "No"
+        - I did not try
+    validations:
+      required: true

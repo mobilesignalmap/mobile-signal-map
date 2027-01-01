@@ -116,8 +116,9 @@ let form = 0; // each test starts with an empty form
 const load = (file) => site.load(`js/${file}`, file === 'report.js' ? `?${form}` : '');
 const words = (element) => element.textContent.replace(/\s+/g, ' ').trim();
 const tick = () => new Promise(setImmediate);
+/** Up to ten seconds, and not a number of ticks: on a slow computer the keys of a report take longer than any. */
 async function until(isTrue) {
-  for (let i = 0; i < 100 && !isTrue(); i++) await tick();
+  for (const end = Date.now() + 10_000; !isTrue() && Date.now() < end;) await tick();
   assert.ok(isTrue(), `waited for ${isTrue}`);
 }
 

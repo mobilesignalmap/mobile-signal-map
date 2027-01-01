@@ -144,6 +144,16 @@ export async function type(page, words, expected) {
   return page.$$eval('#found li', (items) => items.map((item) => [...item.children].map((one) => one.textContent)));
 }
 
+/** Until the browser has a copy of the page and of every file of the data that it has read, however slow the computer is, and a moment more for the streets. */
+export async function hasCopies(page) {
+  await page.waitForFunction(async () => (await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).match(location.pathname)))).some(Boolean), { polling: 200 });
+  await page.waitForFunction(async () => {
+    const read = performance.getEntriesByType('resource').filter(({ name, responseStatus }) => name.startsWith(new URL('data/', document.baseURI).href) && responseStatus === 200);
+    return (await Promise.all(read.map(({ name }) => caches.match(name)))).every(Boolean);
+  }, { polling: 200 });
+  await pause(1500);
+}
+
 export const text = (page, selector) => page.$eval(selector, (element) => element.innerText.replace(/\s+/g, ' ').trim());
 export const hash = (page) => page.evaluate(() => location.hash);
 

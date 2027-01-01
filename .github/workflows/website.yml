@@ -21,10 +21,34 @@ concurrency:
   group: website
 
 jobs:
-  build:
+  test:
     if: vars.SERVER_URL != '' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Get the data of the Philippines and of the world, and check it
+        run: npm run get-data
+      - name: A quarter of the tests. Each of them opens the real page in Chrome many times, and all at once are too much for one of these machines
+        run: node --test --test-shard="$PART" --test-concurrency=2 "test/**/*.test.js"
+        env:
+          PART: ${{ matrix.part }}/4
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -37,7 +61,6 @@ jobs:
       - run: npm ci
       - name: Get the data of the Philippines and of the world, and check it
         run: npm run get-data
-      - run: npm test
       - name: Get the grouped numbers
         if: vars.SERVER_URL != ''
         run: node tools/results.js "$SERVER_URL"

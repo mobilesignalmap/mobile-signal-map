@@ -9,7 +9,7 @@ import { buildSite, pathOf } from '../../tools/site.js';
 import { EMPTY, noChrome } from '../needs.js';
 import { at, buttons, face, isAt, turn } from './abroad.js';
 import { PLACES, writeSmallWorld } from './small-world.js';
-import { AT_ONCE, PATIENCE, PHONE, drawn, en, newVisitor, pause, place, says, soon } from './visit.js';
+import { AT_ONCE, PATIENCE, PHONE, drawn, en, hasCopies, newVisitor, place, says, soon } from './visit.js';
 
 const FOLDER = '/mobile-signal-map';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.mjs': 'application/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.gz': 'application/gzip', '.webmanifest': 'application/manifest+json; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
@@ -89,14 +89,12 @@ describe('on GitHub Pages', { skip: noChrome, concurrency: AT_ONCE }, () => {
 
   test('the small pages, their links to the map, and all of it once more without internet', () => open(`/#${at(PLACES.berlin)}`, async (page, line) => {
     await place(page, 'Berlin');
-    const kept = () => page.waitForFunction(async () => (await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).match(location.pathname)))).some(Boolean), { polling: 200 });
-    await kept();
+    await hasCopies(page);
     for (const [file, title] of [['method.html', en.method.heading], ['privacy.html', en.privacy.heading]]) {
       await page.goto(`${host}${FOLDER}/${file}`, { waitUntil: 'domcontentloaded' });
       await says(page, 'h1', title);
-      await kept();
+      await hasCopies(page);
     }
-    await pause(1500);
     await line.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
     await page.goto(`${host}${FOLDER}/#${at(PLACES.berlin)}`, { waitUntil: 'domcontentloaded' });
     assert.match((await place(page, 'Berlin'))[en.map.speed.title.mobile], /280 Mbps download/);

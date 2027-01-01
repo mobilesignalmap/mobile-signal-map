@@ -53,12 +53,16 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
       await drawn(page);
       const before = await place(page, 'Sambag I');
       await kept();
+      const again = async () => {
+        const start = Date.now();
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        assert.deepEqual(await place(page, 'Sambag I'), before);
+        return (Date.now() - start) / 1000;
+      };
+      const usual = await again(); // what this computer needs when the host answers
       silent = true;
-      const start = Date.now();
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      assert.deepEqual(await place(page, 'Sambag I'), before);
-      const seconds = (Date.now() - start) / 1000;
-      assert.ok(seconds < 14, `${seconds} seconds`); // one wait is 4 seconds, and four files in a row would take 16
+      const seconds = await again();
+      assert.ok(seconds - usual < 10, `${seconds} seconds in place of ${usual}`); // one wait is 4 seconds, and four files in a row would take 16
     } finally {
       host.close();
       host.closeAllConnections();

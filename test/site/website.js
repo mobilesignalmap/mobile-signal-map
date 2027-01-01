@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { buildSite, serveSite } from '../../tools/site.js';
 import { EMPTY } from '../needs.js';
 import { writeSmallWorld } from './small-world.js';
-import { OPERATOR, PATIENCE, PHONE, newVisitor, pause } from './visit.js';
+import { OPERATOR, PATIENCE, PHONE, hasCopies, newVisitor } from './visit.js';
 
 /** run() with a website and a visitor. asked: every file that the host was asked for, and sent(): how many bytes it has given. down() takes the website off the net and up() brings it back. reports: true for the pretend server of tools/site.js, or a
  *  function that gets the address of the website and gives that of a server. small and zone: as in visit(). */
@@ -39,11 +39,7 @@ export async function website(run, { reports, small, zone = 'Asia/Manila' } = {}
       sent: () => lines.reduce((sum, { bytesWritten }) => sum + bytesWritten, 0),
       up: async () => { running = await serveSite({ dir: out, data, port, votes }); },
       show: (path) => page.goto(`${address}/${path}`, { waitUntil: 'domcontentloaded' }),
-      /** Until the page has all of its copies, and a moment more for the data. */
-      kept: async () => {
-        await page.waitForFunction(async () => (await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).match(location.pathname)))).some(Boolean), { polling: 200 });
-        await pause(1500);
-      },
+      kept: () => hasCopies(page),
     });
     assert.deepEqual(wrong, []);
   } finally {

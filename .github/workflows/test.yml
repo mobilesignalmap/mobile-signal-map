@@ -12,6 +12,10 @@ jobs:
   node:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,8 +29,10 @@ jobs:
       # data comes before that is there. Then the tests that need it say that they are skipped.
       - run: npm run get-data
         continue-on-error: true
-      - run: npm test
+      - name: A quarter of the tests. Each of them opens the real page in Chrome many times, and all at once are too much for one of these machines
+        run: node --test --test-shard="$PART" --test-concurrency=2 "test/**/*.test.js"
         env:
+          PART: ${{ matrix.part }}/4
           NEWER_LIST: yes # somebody may correct networks/world.json, and the maintainers make the data from it later
 
   android:

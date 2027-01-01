@@ -38,7 +38,10 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
     });
     const files = [...new Map(all)]; // one of them is asked for early, and then used
     assert.deepEqual(files.filter(([file]) => /data\/ph/.test(file)), []);
-    const bytes = files.reduce((sum, [, one]) => sum + one, 0);
+    // The names on the buttons come beside the colours. Nothing waits for them, but on a slow computer they can be there first.
+    const [beside, needed] = [true, false].map((is) => files.filter(([file]) => file.startsWith('/data/world/signal/here/') === is));
+    assert.ok(beside.reduce((sum, [, one]) => sum + one, 0) < 20_000, `${zone}: ${JSON.stringify(beside)}`);
+    const bytes = needed.reduce((sum, [, one]) => sum + one, 0);
     assert.ok(bytes < MOST_BYTES, `${zone}: ${bytes} ${JSON.stringify(files)}`);
   }, { closed: false, zone, before: () => {
     // The mark of the page goes away in the moment in which the map gets its colours.

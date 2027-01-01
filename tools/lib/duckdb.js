@@ -24,9 +24,9 @@ export function runSql(sql) {
     install h3 from community; load h3;
   `;
   const { error, status } = spawnSync('duckdb', ['-no-init', '-bail'], { input: before + sql, stdio: ['pipe', 'ignore', 'inherit'] });
-  if (error?.code === 'ENOENT') throw new Error('Install the duckdb command line first: https://duckdb.org/install');
+  if (error?.code === 'ENOENT') throw new Error('duckdb not found. Install the DuckDB CLI: https://duckdb.org/install');
   if (error) throw error;
-  if (status !== 0) throw new Error('DuckDB stopped with an error');
+  if (status !== 0) throw new Error('DuckDB exited with an error');
 }
 
 /** The rows of a select, as objects. The statements in `before` run first, in the same database. */

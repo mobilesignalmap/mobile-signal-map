@@ -60,7 +60,7 @@ describe('the search', { skip: noData }, () => {
 });
 
 // What people type who are somewhere in the world, and the first line that they have to see.
-const ALL = 'See all of it on the map';
+const ALL = 'Show on the map';
 const ABROAD = [
   // Towns in their own language, and in others
   ['Wien', 'Wien', 'Vienna, Austria'], ['Roma', 'Roma', 'Rome, Lazio, Italy'], ['Milano', 'Milano', 'Milan, Lombardy, Italy'], ['Mailand', 'Mailand', 'Milan, Lombardy, Italy'], ['Venezia', 'Venezia', 'Venice, Veneto, Italy'], ['Venedig', 'Venedig', 'Venice, Veneto, Italy'],

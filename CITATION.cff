@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "To cite the map or its tables, take this. The data comes from several sources, and each wants its own credit: see docs/data.md, How to credit."
+message: "If you use the map or its tables, please cite it as below. Each data source needs its own credit, see Attribution in docs/data.md."
 type: dataset
-title: "Mobile Signal Map: estimated 4G signal, measured mobile speed and 5G, for every barangay of the Philippines and the towns of the world"
+title: "Mobile Signal Map: estimated 4G signal, mobile internet speeds and 5G for the barangays of the Philippines and towns worldwide"
 authors:
   - given-names: Prince
     family-names: Wagan

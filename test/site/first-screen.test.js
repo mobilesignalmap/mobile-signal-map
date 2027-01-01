@@ -12,7 +12,7 @@ const OURS = ['DITO', 'Globe', 'Smart'];
 const turned = ({ width, height }) => ({ width: height, height: width });
 /** Another size for the same phone or window. */
 const resize = async (page, size) => { await page.setViewport({ ...page.viewport(), ...size }); await pause(500); };
-const look = (page) => press(page, 'Look around the map');
+const look = (page) => press(page, 'Explore the map');
 /** The window remembers every face that it has shown. */
 const before = () => {
   window.faces = [];
@@ -195,17 +195,17 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
   ]));
 
   test('a country that we leave out has no buttons of its neighbours on its first screen, also where the middle of that is in another country', () => visit(async (page) => {
-    await says(page, '#welcome', 'Choose it at the top, where we have it.');
-    await says(page, '.networks .hint', 'We show no networks here');
+    await says(page, '#welcome', 'Choose one at the top, where available.');
+    await says(page, '.networks .hint', 'Networks aren’t shown here');
     await look(page);
     await pause(500);
-    await says(page, '.networks .hint', 'We show no networks here');
+    await says(page, '.networks .hint', 'Networks aren’t shown here');
     assert.deepEqual(await buttons(page), ['Speed']);
   }, { zone: 'Europe/Kyiv', closed: false }));
 
   test('the same with the real data: Kinshasa, Amman beside a country that we leave out, and Germany with its own networks also on a phone on its side', { skip: noWorld }, () => Promise.all([
     ...[PHONE, COMPUTER].map((size) => visit(async (page) => {
-      await says(page, '.networks .hint', 'We show no networks here');
+      await says(page, '.networks .hint', 'Networks aren’t shown here');
       assert.deepEqual(await buttons(page), ['Speed']);
     }, { ...size, small: false, zone: 'Africa/Kinshasa' })),
     visit((page) => soon(async () => assert.ok((await buttons(page)).includes('Zain'))), { ...COMPUTER, small: false, zone: 'Asia/Amman' }),
@@ -226,12 +226,12 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     }, { ...turned(PHONE), small: false, zone: 'Europe/Berlin' }),
   ]));
 
-  test('the words "tap your place on the map" are there only while the map shows that country', () => Promise.all([
+  test('the words "tap a place on the map" are there only while the map shows that country', () => Promise.all([
     visit(async (page) => {
       const search = async () => {
         await type(page, 'deutschland', 'Deutschland');
         await page.keyboard.press('Enter');
-        await says(page, '#message', 'Germany: tap your place on the map for more.');
+        await says(page, '#message', 'Germany: tap a place on the map for details.');
         await pause(500);
         assert.match(await text(page, '#message'), /^Germany/);
       };
@@ -254,7 +254,7 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
       await page.waitForSelector('#search');
       await type(page, 'deutschland', 'Deutschland');
       await page.keyboard.press('Enter');
-      await says(page, '#message', 'Germany: tap your place');
+      await says(page, '#message', 'Germany: tap a place');
       page.release();
       await drawn(page);
       await soon(async () => { const [, lon, lat] = (await camera(page)).split('/').map(Number); assert.ok(lat > 47 && lat < 55 && lon > 9 && lon < 16, `${lat}, ${lon}`); });

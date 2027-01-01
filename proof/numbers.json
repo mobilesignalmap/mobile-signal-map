@@ -1,5 +1,5 @@
 {
- "about": "The numbers that stand in docs/method.md, the README and on the pages, as the scripts in proof/ printed them last. They write this file. Tests: RTR-Netztest (CC BY 4.0), Arcep (Licence Ouverte 2.0) and the State of Vermont (open data). Only sums for whole countries.",
+ "about": "Validation results, written by the scripts in proof/ and used in docs/method.md, the README and on the website. Sources: RTR-Netztest (CC BY 4.0), Arcep (Licence Ouverte 2.0) and the State of Vermont (open data). Only totals by country.",
  "france": {
   "line": ["99", "17.0"],
   "table": [
@@ -39,7 +39,7 @@
   "table": [
    ["Good signal likely", "157", "33% (26 to 41)", "67% (59 to 74)", "92% (86 to 95)", "96% (91 to 98)"],
    ["4G likely", "127", "17% (12 to 25)", "45% (37 to 54)", "83% (76 to 89)", "91% (84 to 95)"],
-   ["Not enough records", "130", "23% (17 to 31)", "41% (33 to 49)", "81% (73 to 87)", "94% (88 to 97)"]
+   ["Not enough data", "130", "23% (17 to 31)", "41% (33 to 49)", "81% (73 to 87)", "94% (88 to 97)"]
   ],
   "strong or good in the first half": ["70%", "44%", "52%"],
   "networks": [
@@ -56,7 +56,7 @@
   "table": [
    ["Good signal likely", "407", "100%", "99%"],
    ["4G likely", "1,356", "96%", "88%"],
-   ["Not enough records", "3,486", "73%", "55%"]
+   ["Not enough data", "3,486", "73%", "55%"]
   ],
   "only one of two had internet": ["196", "62% (48 to 75)"]
  },
@@ -64,7 +64,7 @@
   "table": [
    ["Good signal likely", "54,222", "76% (60 to 88)", "98% (91 to 99)"],
    ["4G likely", "62,204", "57% (43 to 74)", "97% (89 to 99)"],
-   ["Not enough records", "20,927", "47% (38 to 57)", "95% (85 to 98)"]
+   ["Not enough data", "20,927", "47% (38 to 57)", "95% (85 to 98)"]
   ],
   "in Austria": "40%",
   "nearest quarter in Mexico": "61%",

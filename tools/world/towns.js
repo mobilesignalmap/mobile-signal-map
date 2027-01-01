@@ -232,7 +232,7 @@ async function readNames(towns) {
     const [, id, language, name, isUsual, , isColloquial] = line.split('\t', 7);
     if (!isColloquial || name.split(' ').length < 3) names.get(Number(id))?.push([language, name, isUsual]); // "America", but not "Venice of the Philippines"
   }
-  if ((await end)[0] !== 0) throw new Error(`${zip} could not be unpacked. Is unzip installed?`);
+  if ((await end)[0] !== 0) throw new Error(`Failed to unpack ${zip}. Check that unzip is installed.`);
   return { countries, regions, names };
 }
 
@@ -247,6 +247,6 @@ if (isStarted(import.meta.url)) {
   const names = Object.entries(writing).map(([id, one]) => writePacked(join(out, `writing/${id}.json.gz`), one));
   const boxes = zoneBoxes(towns);
   writeJson(join(root, 'data/world/zones.json'), boxes);
-  console.log(`towns: ${towns.length}, ${towns.filter(({ beside: [country] }) => !country).length} of them with their name only. By place: ${sizes(near)}`);
-  console.log(`search: ${list} bytes. Names in other writing: ${sizes(names)}. Boxes for ${Object.keys(boxes).length} time zones`);
+  console.log(`towns: ${towns.length}, ${towns.filter(({ beside: [country] }) => !country).length} without a country. By location: ${sizes(near)}`);
+  console.log(`search: ${list} bytes. Names in other scripts: ${sizes(names)}. Bounding boxes for ${Object.keys(boxes).length} time zones`);
 }

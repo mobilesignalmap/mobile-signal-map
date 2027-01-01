@@ -1,7 +1,7 @@
 {
   "name": "mobile-signal-map",
   "version": "1.0.0",
-  "description": "An open map of estimated 4G signal, measured mobile speed and 5G, around the world and in every barangay of the Philippines.",
+  "description": "Open source map of 4G signal, mobile internet speeds and 5G around the world, with barangay-level detail for the Philippines.",
   "keywords": ["mobile signal", "signal strength", "coverage map", "4g", "5g", "internet speed", "speedtest", "open data", "maplibre", "openstreetmap", "philippines"],
   "homepage": "https://mobilesignalmap.github.io/mobile-signal-map/",
   "repository": "github:mobilesignalmap/mobile-signal-map",

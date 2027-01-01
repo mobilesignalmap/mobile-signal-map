@@ -60,7 +60,7 @@ const with4g = (place) => place.with4g;
 const works = (place) => place.works;
 const areaOf = ({ area }) => area;
 console.log(`${tests.length} tests. ${places.length} places have ${MIN_TESTS} tests or more, and the page names the network there.`);
-const WORDS = [['Good signal likely', 'good'], ['4G likely', '4g'], ['Not enough records', 'unknown']];
+const WORDS = [['Good signal likely', 'good'], ['4G likely', '4g'], ['Not enough data', 'unknown']];
 show('What the phones had', WORDS.map(([word, answer]) => {
   const some = places.filter(({ says }) => says === answer);
   return { 'we say': word, places: some.length, 'some 4G': range(some, with4g, areaOf), 'internet works': range(some, works, areaOf) };

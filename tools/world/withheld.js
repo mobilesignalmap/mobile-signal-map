@@ -108,5 +108,5 @@ if (isStarted(import.meta.url)) {
     land: rowsInside(await countryPolygons(), 2 ** SIZE),
   });
   writeFileSync(withheldFile, found);
-  console.log(`withheld: ${found.filter((one) => one === GONE).length} squares of about 10 km where Ookla has taken its tests out, ${found.filter((one) => one === NEVER).length} where many people live and it never had one`);
+  console.log(`withheld: ${found.filter((one) => one === GONE).length} squares of about 10 km removed by Ookla, ${found.filter((one) => one === NEVER).length} populated squares that never had a test`);
 }

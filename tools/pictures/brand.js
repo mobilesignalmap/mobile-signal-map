@@ -169,4 +169,4 @@ for (const name of ['foreground', 'monochrome']) drawable(`ic_launcher_${name}`,
 drawable('ic_notification', 24, 16, SMALL);
 for (const [name, d] of Object.entries(LEVELS)) drawable(`level_${name}`, 24, 24, d);
 
-console.log('written: brand/logo, brand/icon, brand/levels, site/js/mark.js, site/js/levels.js, site/index.html, site/ph.html, and drawings of the app');
+console.log('Updated brand/logo, brand/icon, brand/levels, site/js/mark.js, site/js/levels.js, site/index.html, site/ph.html and the app icons');

@@ -1,40 +1,26 @@
-# Going online
+# Hosting your own copy
 
-Part 1 puts a map of your own online, from a copy of this repository. It needs no server, and nobody can send anything to it. Part 2 is
-about reports from people and about the app.
+The website is static. GitHub builds and hosts it for free, and you can set it up in the browser.
 
-# Part 1: A map of your own
-
-GitHub builds the website and hosts it for nothing. You need an account there and a browser.
-
-1. **[Fork this repository](../../../fork).** That makes a copy that is yours.
-2. **Say where people will open it.** GitHub gives a copy with this name the address below. Write it into `website` in `site/config.json`, with
-   your own name in it:
+1. [Fork this repository](../../../fork).
+2. In `site/config.json`, set `website` to the address of your copy. With the default repository name, that's:
 
    ```json
    "website": "https://your-name.github.io/mobile-signal-map/",
    ```
 
-   Leave `code` and `downloads` as they are while you use our data: the build gets it from the repository that `code` names. In
-   `README.md`, put your address in place of ours. A test looks for it there.
-3. **Let GitHub do the work.** In a fork the jobs are
-   [switched off at first](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request): open the
-   tab *Actions* and switch them on. Then choose *GitHub Actions* as the source under *Settings*, *Pages*.
-4. **Publish.** Under *Actions*, open *Website* and press *Run workflow*. [The job](../.github/workflows/website.yml) gets the data, checks it, runs
-   the tests, builds the website and puts it online. Run it again after every change that people should see.
-5. **Look at it** on a phone, in a private window: `/`, `/ph.html`, and a place in Manila and one in Nairobi. The colours, the buttons and
-   the words about the place must come.
+   Leave `code` and `downloads` unchanged if you're using the project's data. The build downloads it from the repository set in `code`. Replace the website address in `README.md` too, because a test checks it.
+3. Open the *Actions* tab and enable workflows, which are [disabled in new forks](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request). Then go to *Settings*, *Pages* and select *GitHub Actions* as the source.
+4. In *Actions*, open *Website* and click *Run workflow*. The [workflow](../.github/workflows/website.yml) downloads and verifies the data, runs the tests, builds the site and publishes it. Run it again whenever you want to publish changes.
+5. Check `/` and `/ph.html` on a phone in a private window, and open one place in Manila and one in Nairobi. Make sure the map colors, buttons and place panel load.
 
-**Keep the credits, and do not make money with it.** The speeds are Ookla's, and [their licence](../LICENSE-DATA.md) forbids that. It can count for a
-page with advertisements too.
+Keep the credits. The speed data is licensed for [non-commercial use only](../LICENSE-DATA.md), which can rule out pages with ads.
 
-**How many visitors fit?** GitHub Pages takes websites up to 1 GB and allows
-[about 100 GB of traffic a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). The website has 170 MB. A
-first visit takes up to 0.6 MB until the map has its colours, and more after that.
+The site is 170 MB, and a first visit loads up to 0.6 MB before the map is colored in. GitHub Pages [allows](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) sites up to 1 GB and about 100 GB of traffic per month.
 
-## Another host
+## Other hosts
 
-The website is plain files and works in any folder of any host. This puts it into `build/site`:
+The site works from any folder on any static host. To build it into `build/site`:
 
 ```sh
 npm ci
@@ -42,147 +28,97 @@ npm run get-data
 npm run site
 ```
 
-The privacy page says that GitHub hands out the pages and keeps the internet addresses of visitors. Change that sentence in
-`site/i18n/en.json`, under `privacy`, and in [privacy.md](privacy.md#if-you-only-look).
+The privacy page says that GitHub hosts the site and stores visitors' IP addresses. Update that under `privacy` in `site/i18n/en.json` and in [privacy.md](privacy.md#browsing-the-map).
 
 ## With data of your own
 
-When you have [made the data yourself](data.md#make-the-files-yourself), it has to come from your repository. Write the address of that into `code` in
-`site/config.json`. You need [GitHub's command line](https://cli.github.com) and `zip`.
+If you've [built the data yourself](data.md#building-the-data), host it in your own repository and set `code` in `site/config.json` to its address. You'll need the [GitHub CLI](https://cli.github.com) and `zip`.
 
-**The data of the website.** The first command packs it and writes the checksums into `tools/base-data.sha256`. Commit that file.
+### Website data
+
+This packs the data and writes the checksums to `tools/base-data.sha256`. Commit that file.
 
 ```sh
 node tools/pack-data.js
-gh release create base-data data-ph.tar.gz data-world.tar.gz --latest=false --title "The data of the website" \
-  --notes "npm run get-data takes it from here. Not all of it is free for everything: LICENSE-DATA.md says who may use which part."
+gh release create base-data data-ph.tar.gz data-world.tar.gz --latest=false --title "Website data" \
+  --notes "Downloaded by npm run get-data. Parts of it have different licenses, see LICENSE-DATA.md."
 ```
 
-**The tables for researchers.** The first command also checks them, and makes none when something is wrong. Open a few before you go on, because a
-public file cannot be called back. Take the month in which you made them.
+### CSV tables
+
+The first command also validates the tables and stops if it finds a problem. Look through a few of them before publishing. Use the month you built them in the release name.
 
 ```sh
 node tools/release.js
 rm -rf build/tables && mkdir build/tables
 (cd build/release && for folder in */; do zip -qrX "../tables/${folder%/}.zip" "$folder"; done)
 gh release create tables-2026-12 build/tables/*.zip --title "Tables, December 2026" \
-  --notes "One archive for each licence, each with a README that explains every column. Read docs/data.md first: it says what the tables cannot tell you."
+  --notes "One archive per license. Each has a README that describes the columns. See docs/data.md for the limitations."
 ```
 
-Then write the address of this release into `downloads` in `site/config.json`, in place of the old one in `README.md` and `docs/data.md`, and its
-name into `version` in `CITATION.cff`. `npm test` says which of them you forgot.
+Then update the release address in `downloads` in `site/config.json`, `README.md` and `docs/data.md`, and `version` in `CITATION.cff`. `npm test` reports any you missed.
 
-## Take it down again
+## Taking it down
 
-| What | How | Good to know |
-| --- | --- | --- |
-| The website | *Actions*, *Website*, *Disable workflow*. Then *Settings*, *Pages*, [*Unpublish site*](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site) | Do the first one too, or the next run puts it online again. Browsers that have been here keep their copy of what they saw |
-| One table | `gh release delete-asset tables-2026-12 speeds-ookla.zip` | |
-| All tables | `gh release delete tables-2026-12 --cleanup-tag` | Take the address out of `site/config.json` and publish again |
-| The data of the website | `gh release delete base-data --cleanup-tag` | The website stays, but nobody can build it any more |
+| What | How |
+| --- | --- |
+| Website | In *Actions*, *Website*, choose *Disable workflow*, or the next run publishes it again. Then go to *Settings*, *Pages* and choose [*Unpublish site*](https://docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site). Browsers keep what they've cached |
+| One table | `gh release delete-asset tables-2026-12 speeds-ookla.zip` |
+| All tables | `gh release delete tables-2026-12 --cleanup-tag`. Then clear `downloads` in `site/config.json` and publish again |
+| Website data | `gh release delete base-data --cleanup-tag`. The website stays up but can't be rebuilt |
 
-How to take out one network or a whole country stands in [data.md](data.md#for-maintainers).
+To remove a single network or country, see [data.md](data.md#networks-outside-the-philippines).
 
-# Part 2: Reports and the app
+## Running a report server
 
-**Planned, not in use: nobody takes reports yet, and the app is in no store.**
+Reports aren't open yet, and the app isn't in any store. If you run a server, you're its operator and responsible for the reports it stores. The server rejects all reports until you set a name and email address and switch it on.
 
-Sections 1 to 4 are for the **operator**, the person or group that runs a server and is responsible for the reports. The server refuses all
-reports until the operator has filled in a name and an email address and has switched it on.
+### Legal requirements in the Philippines
 
-This part was not written by a lawyer. It says what we found on 30 December 2026, and how sure each point is:
+Last checked on 30 December 2026. This isn't legal advice. "The Act" is the Data Privacy Act, [Republic Act 10173](https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html). Items marked * come from law firms or news reports, because the website of the National Privacy Commission (NPC) couldn't be opened. Read its circulars before relying on them.
 
-- **confirmed**: it stands in the law, or on the page of the company it is about.
-- **reported**: a law firm or a newspaper says so. The website of the National Privacy Commission (NPC) could not be
-  opened for this page, so nothing here comes from its circulars directly. Read them yourself.
-- **our advice**: we know of no rule that asks for it.
+| Requirement | Source |
+| --- | --- |
+| A responsible person or group, with a postal address and a monitored email address | The Act, section 16(b) |
+| A named person accountable for data privacy | The Act, section 21(b) |
+| NPC registration within 20 days of launch, or a sworn declaration that you're exempt * | NPC Circular 2022-04 ([copy](https://www.alburolaw.com/registration-of-data-processing-system-and-designation-of-data-protection-officer-mandated-by-npc-circular-no-2022-04/)). Small operators [still have to send the declaration](https://bworldonline.com/economy/2024/06/10/600908/npc-will-require-firms-handling-data-to-prove-registration-exemption/) |
+| A privacy impact assessment before launch * | NPC Circular 2026-01, which [requires one](https://www.privalex.com.ph/post/npc-circular-no--2026-01-what-the-new-privacy-impact-assessment-rules-require-and-how-they-differ-fr) for eight kinds of processing, including large-scale processing such as 10,000 people a year. It's unclear if this project is covered, so do one anyway |
+| A consent text and privacy page that state what is collected, why, how, who receives it, for how long, who is responsible and what rights people have, including the right to complain to the NPC | The Act, section 16(b) |
+| A list of companies that hold the data, and their countries. You stay responsible for data they process, also abroad | The Act, section 21 |
+| Deletion of data that's wrong, outdated, misused or no longer needed, and when someone withdraws consent. Test deletion on the website and in the app | The Act, section 16(e), and its [implementing rules](https://chanrobles.com/laws/republicacts/102_republicacts.php?id=10712), section 34(e) |
 
-"The Act" is the Data Privacy Act of the Philippines,
-[Republic Act 10173](https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html).
+Processing data of minors [makes registration mandatory](https://www.linklaters.com/en/insights/data-protected/data-protected---philippines) *, so the form asks people to confirm they're 18 or older. Don't ask for a birth date: age is sensitive personal information under section 3(l). School projects need a separate review.
 
-## 1. What has to be ready
+Keep a one-page record of what you store, why, who can access it and when it's deleted. Run `node tools/release-check.js` before you publish the first download.
 
-| | What | Why | How sure |
-| --- | --- | --- | --- |
-| 1 | **Somebody is responsible**: a person or a group, with a postal address and an email address that somebody reads | People must be told who has their data and how to reach them. The Act, section 16(b) | confirmed |
-| 2 | **Somebody is named who answers for privacy** | The Act, section 21(b) | confirmed |
-| 3 | **Registration with the NPC, or a sworn declaration that you do not have to register** | NPC Circular 2022-04. [A law firm's copy](https://www.alburolaw.com/registration-of-data-processing-system-and-designation-of-data-protection-officer-mandated-by-npc-circular-no-2022-04/) says who must register, and that it must happen within 20 days of the start. The NPC said in 2024 that small ones [still have to send the declaration](https://bworldonline.com/economy/2024/06/10/600908/npc-will-require-firms-handling-data-to-prove-registration-exemption/) | reported |
-| 4 | **A privacy impact assessment, finished before the start** | NPC Circular 2026-01. [A law firm](https://www.privalex.com.ph/post/npc-circular-no--2026-01-what-the-new-privacy-impact-assessment-rules-require-and-how-they-differ-fr) says it is needed for eight kinds of work with data. One is work on a large scale, such as data of 10,000 people a year. We do not know if this project is one of the eight. Do it anyway | reported |
-| 5 | **The consent text and the privacy page, checked by a lawyer** | The Act, section 16(b), lists what people must be told before their data comes in: what, why, how, who gets it, how long, who is responsible, and their rights. One of the rights is to complain to the NPC | confirmed |
-| 6 | **A list of who holds the data, with company and country** | The Act, section 21: you stay responsible when another company holds it, also in another country | confirmed |
-| 7 | **Deleting works.** Send a report, delete it, and see that it is gone, on the website and in the app | The Act, section 16(e), and [its rules](https://chanrobles.com/laws/republicacts/102_republicacts.php?id=10712), section 34(e): people can have their data removed when it is wrong, out of date, misused or no longer needed, and also when they take back their consent | confirmed |
-| 8 | **`node tools/release-check.js` finds nothing** in the first download | A public file cannot be called back | our advice |
-| 9 | **One page for yourself**: what you keep, why, who can see it, and when it is deleted | You need it for 3 and 4, and on the day something goes wrong | our advice |
+Ask a lawyer about:
 
-**Under 18.** Working with the data of minors
-[makes registration a duty](https://www.linklaters.com/en/insights/data-protected/data-protected---philippines)
-(reported). So the form asks people to say that they are 18 or older. Do not ask for a birth date: age is "sensitive"
-data (the Act, section 3(l), confirmed). School projects need their own check first.
+1. Registration or exemption, and how it works for a group without a legal entity.
+2. Who should be the operator. An individual carries the whole risk alone, so a non-profit or university may be a better fit.
+3. Libel. Companies [can sue](https://lawphil.net/judjuris/juri2005/jan2005/gr_141994_2005.html), and article 354 of the Revised Penal Code presumes malice in a defamatory statement "even if it be true" unless there was a good reason for it. The rules of Republic Act 12234, which tell the government to ["promote the use of crowdsourcing"](https://dev.lawyerly.ph/laws/100702) for reports on internet quality, may count as one *. Show the lawyer a real place on the map.
+4. The consent text and the age confirmation.
+5. Anonymity. No threshold was found in the Philippine rules, so ask if the NPC accepts results from 5 or more phones as anonymous.
+6. Other countries. The GDPR [also applies to operators outside Europe](https://www.legislation.gov.uk/eur/2016/679/article/3/adopted) who offer a service to people there. Only enable countries in `COUNTRIES` that you've checked.
 
-## 2. What needs a lawyer
+### Opening reports
 
-The most important first.
+1. Start the server with `OPEN` unset and the website's address in `ORIGINS`. See [server/README.md](../server/README.md).
+2. In `site/config.json`, fill in `server`, `operator` (name and email) and `hosts` (the companies that hold the data, with their countries).
+3. On GitHub, go to *Settings*, *Secrets and variables*, *Actions*, *Variables* and set `SERVER_URL` to the server's address. The *Website* workflow then runs weekly and includes new results.
+4. Run the workflow once and check the report form and privacy page.
+5. Set `OPEN` to `yes`. Send a report and delete it again.
 
-1. **Registration.** Do you have to register, or is a declaration enough? How does a group without a legal form do it?
-2. **Who should be the operator?** One person carries the whole risk alone. A non-profit group or a university may be
-   better.
-3. **Libel.** A company [can sue for it](https://lawphil.net/judjuris/juri2005/jan2005/gr_141994_2005.html), and article
-   354 of the Revised Penal Code treats a statement that harms somebody as malicious "even if it be true", unless there
-   was a good reason for it (both confirmed). Show the lawyer the page of one real place. A good reason is written down:
-   the rules of Republic Act 12234 tell the government to
-   ["promote the use of crowdsourcing"](https://dev.lawyerly.ph/laws/100702) so that the public can report how good the
-   internet is (reported, from a copy of the rules).
-4. **The consent text** and the line about being 18.
-5. **Five phones.** Does the NPC see answers from 5 phones or more as anonymous? We found no number in Philippine rules.
-6. **Every new country.** European privacy law
-   [also applies outside Europe](https://www.legislation.gov.uk/eur/2016/679/article/3/adopted) when a service is offered
-   to people there (confirmed). Keep `COUNTRIES` to the ones you have checked.
+### Operating
 
-## 3. Open reports
+- Every week, check that the *Website* workflow ran and [review held reports](../server/README.md#reviewing-held-reports). GitHub [can skip scheduled runs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) under load, and disables them after 60 days without repository activity. You can start the workflow manually.
+- If something goes wrong, set `OPEN` to `no`. New reports wait on the phones, people can still delete theirs, and the website stays as it is.
+- If someone gained access to data they shouldn't have, write down what happened and when. Serious breaches must be reported to the NPC and the people affected [within 72 hours](https://www.linklaters.com/en/insights/data-protected/data-protected---philippines) *.
+- Treat complaints from networks like any other. Check the numbers, correct errors publicly, and keep results that follow the rules.
+- If you change the server's address, keep the old one working with the same database. The app keeps sending to the server its user agreed to.
 
-1. **Start the server**, still closed, with the address of the website in `ORIGINS`.
-   [server/README.md](../server/README.md) has the steps.
-2. **Fill in `site/config.json`**: `server`, `operator` with name and email, and `hosts` (the companies and countries from
-   row 6 of section 1, in words). The privacy page already says that Cloudflare
-   [keeps copies](https://developers.cloudflare.com/d1/reference/time-travel/) of the whole database for 7 days, or 30
-   days on the paid plan, and that deleted reports stay in them for that long (confirmed).
-3. **Tell GitHub where the server is.** Under *Settings*, *Secrets and variables*, *Actions*, *Variables*, add
-   `SERVER_URL` with its address. From then on the job *Website* also runs by itself every week and gets the new answers.
-4. **Run the job *Website* once yourself**, and look at the report form and the privacy page of the website.
-5. **Open**: set `OPEN` to `yes`. Send one report yourself and delete it.
+### Publishing the app
 
-## 4. When it is open
-
-**Every week:**
-
-- See if the job *Website* ran. It is planned twice, in case the first time fails. GitHub
-  [can drop a planned run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
-  when it is busy, and it switches planned jobs off when nothing happened in the repository for 60 days (confirmed). You
-  can start it yourself at any time.
-- Look at the reports that were held back. server/README.md says how.
-
-**When something goes wrong:** set `OPEN` to `no`. Reports then wait on the phones, people can still delete theirs, and
-the website stays as it is. If somebody got data they should not have, write down what happened and when. In serious
-cases the NPC and the people must be told
-[within 72 hours](https://www.linklaters.com/en/insights/data-protected/data-protected---philippines) (reported).
-
-**When somebody complains, also a network:** the same answer for everyone. Look at the numbers, correct mistakes in
-public, and keep an answer that follows the rules.
-
-**When you move the server** to a new address, keep the old address working as well, with the same database behind it. The
-app sends to the server that its owner agreed to, and does not follow you by itself.
-
-**Free plans have limits.** server/README.md says how many reports fit.
-
-## 5. The app
-
-- **Try it on real phones first.** So far it has run only on an emulator.
-  [android/README.md](../android/README.md#try-it-on-an-emulator) says what to look at, and how to sign it (our advice).
-- **Google Play**: a personal account made after 13 November 2023 first needs
-  [12 testers for 14 days without a break](https://support.google.com/googleplay/android-developer/answer/14151465)
-  (confirmed).
-- **F-Droid** wants [6 months of development in public](https://f-droid.org/docs/Inclusion_Policy/), with a few exceptions
-  (confirmed).
-- **Outside the stores**: Google has started to ask that
-  [developers prove who they are](https://developer.android.com/developer-verification), and plans to do so for all apps
-  on certified Android phones in 2027 (confirmed).
+- Test it on real phones first. So far it has only run on an emulator. See [android/README.md](../android/README.md#before-a-release).
+- Google Play requires [12 testers for 14 consecutive days](https://support.google.com/googleplay/android-developer/answer/14151465) for personal accounts created after 13 November 2023.
+- F-Droid asks for [6 months of public development](https://f-droid.org/docs/Inclusion_Policy/), with a few exceptions.
+- Outside the stores, Google has started requiring [developer verification](https://developer.android.com/developer-verification). It plans to extend it to all apps on certified Android phones in 2027.

@@ -100,28 +100,28 @@ const GREENS = ['signal-1', 'signal-2'], BLUES = [1, 2, 3, 4, 5].map((i) => `mob
 const { months, licence, credit, licenceUrl, url } = json(`${OOKLA}about.json`);
 await draw('brand/ookla/share.png', 1200, 630, 1, { box: [116.7, 4.4, 126.8, 18.85], width: 404, left: 752, top: 20, what: speed, colors: BLUES }, `
   <div style="position:absolute;left:64px;top:60px">${lockup('lockup-philippines', 68)}</div>
-  <h1 style="position:absolute;left:62px;top:186px;width:680px;font-size:74px">How good is the signal in your barangay?</h1>
-  <p style="position:absolute;left:64px;top:446px;width:680px;font-size:28px;line-height:1.35;font-weight:500">A free map of mobile signal and internet speed.</p>
-  <p style="position:absolute;left:64px;bottom:40px;font-size:15px">Map: mobile speed, ${months}. Speedtest by Ookla, ${licence}</p>`);
+  <h1 style="position:absolute;left:62px;top:186px;width:680px;font-size:74px">Check the signal in your barangay</h1>
+  <p style="position:absolute;left:64px;top:376px;width:680px;font-size:28px;line-height:1.35;font-weight:500">Free map of 4G signal, mobile speeds and 5G.</p>
+  <p style="position:absolute;left:64px;bottom:40px;font-size:15px">Map: average mobile speed, ${months}. Speedtest by Ookla, ${licence}</p>`);
 await draw('brand/ookla/world.png', 1200, 630, 1, { width: 990, left: 186, top: 192, colors: BLUES }, `
   <div style="position:absolute;left:64px;top:46px">${lockup('lockup', 50)}</div>
-  <h1 style="position:absolute;left:62px;top:118px;width:1100px;font-size:57px">How good is the signal where you live?</h1>
-  <p style="position:absolute;left:64px;bottom:40px;width:166px;font-size:14px;line-height:1.45">Mobile speed,<br>${months}.<br>Grey: too few tests, or none given out.<br>Speedtest by Ookla,<br>${licence}</p>`);
+  <h1 style="position:absolute;left:62px;top:118px;width:1100px;font-size:57px">Check the signal where you live</h1>
+  <p style="position:absolute;left:64px;bottom:40px;width:166px;font-size:14px;line-height:1.45">Average mobile speed,<br>${months}.<br>Gray: not enough tests,<br>or none published.<br>Speedtest by Ookla,<br>${licence}</p>`);
 await draw('brand/ookla/repository.png', 1280, 640, 1, { width: 1000, left: 232, top: 222, colors: BLUES }, `
   <div style="position:absolute;left:64px;top:52px">${lockup('lockup', 60)}</div>
-  <h1 style="position:absolute;left:63px;top:134px;width:1160px;font-size:54px">An open map of mobile signal, speed and 5G</h1>
-  <p style="position:absolute;left:64px;bottom:48px;width:180px;font-size:14px;line-height:1.45">Mobile speed,<br>${months}.<br>Grey: too few tests, or none given out.<br>Speedtest by Ookla,<br>${licence}</p>`);
-writeFileSync(path('brand/ookla/CREDIT.txt'), `The pictures in this folder\n\n${credit}\nLicence: ${licence}, ${licenceUrl}\nData: ${url}\nChanged: averages, rounded, as colours of a map.\nShape of the Philippines and names of its places: NAMRIA and PSA through OCHA, CC BY 3.0 IGO. Land of the world: Natural Earth, public domain. Names of towns in other countries: GeoNames, CC BY 4.0.\nStreets, where there are some: OpenFreeMap, OpenMapTiles, OpenStreetMap, ODbL. Tests with 5G, where there are some: RTR-Netztest, CC BY 4.0.\n`);
+  <h1 style="position:absolute;left:63px;top:134px;width:1160px;font-size:54px">Open source map of 4G signal, speeds and 5G</h1>
+  <p style="position:absolute;left:64px;bottom:48px;width:180px;font-size:14px;line-height:1.45">Average mobile speed,<br>${months}.<br>Gray: not enough tests,<br>or none published.<br>Speedtest by Ookla,<br>${licence}</p>`);
+writeFileSync(path('brand/ookla/CREDIT.txt'), `The pictures in this folder\n\n${credit}\nLicense: ${licence}, ${licenceUrl}\nData: ${url}\nChanged: averaged, rounded and drawn as map colors.\nPhilippine borders and place names: NAMRIA and PSA via OCHA, CC BY 3.0 IGO. Land areas: Natural Earth, public domain. Town names in other countries: GeoNames, CC BY 4.0.\nBasemap, where shown: OpenFreeMap, OpenMapTiles, OpenStreetMap, ODbL. 5G tests, where shown: RTR-Netztest, CC BY 4.0.\n`);
 
 // The world in docs/data.md: larger, with a key, because nobody can press on it.
 const ends = WORLD_STEPS.mobile;
 const keys = [...ends, null].map((end, i) => `<li><i style="background:var(--mobile-${i + 1})"></i>${i === 0 ? `Under ${end}` : end ? `${ends[i - 1]} to ${end}` : `${ends.at(-1)} Mbps or more`}</li>`).toReversed();
 await draw('brand/ookla/world-with-key.webp', 1000, 470, 2, { width: 960, left: 28, top: 14, colors: BLUES }, `
-  <div style="position:absolute;left:28px;bottom:20px;width:230px;font-size:12px;line-height:1.5"><b style="font-size:13px">Measured mobile speed</b>
-  <ul style="display:grid;gap:3px;margin:7px 0 9px">${keys.join('')}<li><i style="background:var(--land)"></i>Too few tests, or none given out</li></ul><p>${months}. Speedtest<br>by Ookla, ${licence}</p></div>
+  <div style="position:absolute;left:28px;bottom:20px;width:230px;font-size:12px;line-height:1.5"><b style="font-size:13px">Average mobile speed</b>
+  <ul style="display:grid;gap:3px;margin:7px 0 9px">${keys.join('')}<li><i style="background:var(--land)"></i>Not enough tests, or none published</li></ul><p>${months}. Speedtest<br>by Ookla, ${licence}</p></div>
   <style>li{gap:7px}i{flex:none;width:18px;height:12px;border-radius:3px}</style>`);
 await draw('brand/readme-header.webp', 1280, 320, 2, { box: [119.55, 13.35, 122.1, 15.35], width: 700, left: 640, top: -124, what: signal, colors: GREENS }, `
   <div style="position:absolute;left:64px;top:62px">${lockup('lockup', 64)}</div>
-  <p style="position:absolute;left:64px;top:152px;width:640px;font-size:24px;line-height:1.45">An open map of mobile signal and internet speed.<br>The world, and every barangay of the Philippines.</p>
-  <p style="position:absolute;left:64px;bottom:26px;font-size:13px">Map: estimated 4G signal around Manila Bay, any network. From masts that phones recorded until ${monthName(about.until)}</p>`);
+  <p style="position:absolute;left:64px;top:152px;width:640px;font-size:24px;line-height:1.45">4G signal, mobile speeds and 5G around the world,<br>with barangay-level detail for the Philippines.</p>
+  <p style="position:absolute;left:64px;bottom:26px;font-size:13px">Map: estimated 4G signal around Manila Bay, any network. Tower data up to ${monthName(about.until)}</p>`);
 await browser.close();

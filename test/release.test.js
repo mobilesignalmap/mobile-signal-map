@@ -176,19 +176,19 @@ test('results: reads every page, and stops when the server breaks the rules', as
 
     for (const [name, broken, message] of [
       ['weekly run in between', { '': page([a], 'x'), x: page([b], null, { week: WEEK + 1 }) }, /run this again/],
-      ['a page that leads to itself', { '': page([a], 'x'), x: page([b], 'x') }, /cannot go on/],
+      ['a page that leads to itself', { '': page([a], 'x'), x: page([b], 'x') }, /can't continue/],
       ['other rules', { '': page([a], null, { method: 1 }) }, /method 1,/],
       ['server down', {}, /503/],
-      ['four phones', { '': page([row(SMALL, 'globe', { n: [0, 0, 0, 4], w: [0, 0, 0, 4] })]) }, /breaks the rules/],
+      ['four phones', { '': page([row(SMALL, 'globe', { n: [0, 0, 0, 4], w: [0, 0, 0, 4] })]) }, /invalid row/],
       ['one phone that is neither inside nor outside', { '': page([row(SMALL, 'globe', {
         n: [1, 0, 5, 5], w: [1, 0, 5, 5], inside: { n: [0, 0, 0, 5], w: [0, 0, 0, 5] }, outside: { n: [0, 0, 5, 0], w: [0, 0, 5, 0] },
-      })]) }, /breaks the rules/],
-      ['a week in place of a month', { '': page([row(SMALL, 'globe', { last: WEEK })]) }, /breaks the rules/],
-      ['three inside', { '': page([row(SMALL, 'globe', { inside: { n: [0, 0, 0, 3], w: [0, 0, 0, 3] } })]) }, /breaks the rules/],
-      ['no 5G', { '': page([row(SMALL, 'globe', { showed5g: false })]) }, /breaks the rules/],
-      ['how many used 5G', { '': page([row(SMALL, 'globe', { showed5g: 5 })]) }, /breaks the rules/],
-      ['5G where only four phones measured', { '': page([row(SMALL, 'globe', { showed5g: true, people: 8 })]) }, /breaks the rules/],
-      ['two answers about power cuts', { '': page([row(SMALL, 'globe', { powercut: [1, 1] })]) }, /breaks the rules/],
+      })]) }, /invalid row/],
+      ['a week in place of a month', { '': page([row(SMALL, 'globe', { last: WEEK })]) }, /invalid row/],
+      ['three inside', { '': page([row(SMALL, 'globe', { inside: { n: [0, 0, 0, 3], w: [0, 0, 0, 3] } })]) }, /invalid row/],
+      ['no 5G', { '': page([row(SMALL, 'globe', { showed5g: false })]) }, /invalid row/],
+      ['how many used 5G', { '': page([row(SMALL, 'globe', { showed5g: 5 })]) }, /invalid row/],
+      ['5G where only four phones measured', { '': page([row(SMALL, 'globe', { showed5g: true, people: 8 })]) }, /invalid row/],
+      ['two answers about power cuts', { '': page([row(SMALL, 'globe', { powercut: [1, 1] })]) }, /invalid row/],
     ]) {
       pages = broken;
       await assert.rejects(readResults(address), message, name);
@@ -242,11 +242,15 @@ test('a release has one folder per licence, and its files say what is in them', 
   const { out } = goodRelease();
   const text = (path) => readFileSync(join(out, path), 'utf8');
   assert.deepEqual(readdirSync(out).sort(), ['5g-tests', 'boundaries', 'estimate', 'estimate-world', 'mozilla-2024', 'reports', 'speeds-ookla']);
-  // Every column of every table is explained.
+  // Every column of every table is explained, in its own README and in docs/data.md.
+  const columnsInDocs = readFileSync(join(root, 'docs/data.md'), 'utf8').split('## Columns')[1].split('## Example queries')[0];
   for (const folder of readdirSync(out)) {
     for (const table of readdirSync(join(out, folder)).filter((name) => name.endsWith('.csv'))) {
       const [, dictionary] = text(`${folder}/README.md`).split(`## Columns of ${table}`);
-      for (const column of text(`${folder}/${table}`).split('\n')[0].split(',')) assert.ok(dictionary.includes(`| \`${column}\` |`), `${table}: ${column}`);
+      for (const column of text(`${folder}/${table}`).split('\n')[0].split(',')) {
+        assert.ok(dictionary.includes(`| \`${column}\` |`), `${table}: ${column}`);
+        if (folder !== 'reports') assert.ok(columnsInDocs.includes(`\`${column}\``), `docs/data.md: ${table} has a column ${column}`);
+      }
     }
   }
   const lines = readFileSync(join(out, 'reports/reports.csv'), 'utf8').trim().split('\n');
@@ -258,7 +262,7 @@ test('a release has one folder per licence, and its files say what is in them', 
   // Nothing of a country at war: none of its codes, and no hexagon in it. Those where we only list no networks stay.
   assert.deepEqual(text('mozilla-2024/older-sightings.csv').trim().split('\n').slice(1), SIGHTINGS.filter((line) => !/255-03|231-01/.test(line)));
   // Which masts count depends on a yes or no from Ookla, and everybody who gets the estimate reads that.
-  for (const file of [text('estimate-world/README.md'), text('estimate-world/LICENSE'), readFileSync(join(root, 'LICENSE-DATA.md'), 'utf8')]) assert.match(file, /is there any test of Ookla in the same square of about 40 km\? No number of Ookla/);
+  for (const file of [text('estimate-world/README.md'), text('estimate-world/LICENSE'), readFileSync(join(root, 'LICENSE-DATA.md'), 'utf8')]) assert.match(file, /a tower is only used if Ookla has a speed test in the same square of about 40 km\. There are no Ookla figures in/);
   assert.match(text('boundaries/LICENSE'), /Copyright \(c\) James Faeldon[^]*Permission is hereby granted/);
 
   // The estimate says what the page says: for DITO, with records in less than a fifth of the land, only that a mast was recorded.
@@ -427,11 +431,11 @@ test('the check finds each broken promise', () => {
     ['a speed among the places', broken('boundaries/places.csv', addColumn('tests', '80')), /column "tests"/],
     ['an older sighting in the estimate', addRow('estimate/hexagons.csv', `${latLngToCell(LAT, LON, 7)},smart,2023,2019`), /has 4 values/],
     ['a hexagon of the estimate among the reports', addRow('reports/reports.csv', `${SMALL},globe,good`), /has 3 values/],
-    ['the estimate of the world without a word of what comes from Ookla', broken('estimate-world/LICENSE', (text) => text.replace('No number of Ookla', 'Nothing of Ookla')), /does not say No number of Ookla/],
+    ['the estimate of the world without a word of what comes from Ookla', broken('estimate-world/LICENSE', (text) => text.replace('There are no Ookla figures', 'There is nothing of Ookla')), /does not say There are no Ookla figures/],
     ['a network without a name in the estimate', towns('1,telekom', '1,unknown'), /no network unknown on our list/],
     ['a word of Ookla in another folder', broken('estimate/README.md', (text) => `${text}Compared with Ookla.\n`), /has something of Ookla in it/],
     ['speeds without their credit', broken('speeds-ookla/LICENSE', (text) => text.replaceAll('Speedtest®', 'A test')), /does not say Speedtest® by Ookla®/],
-    ['speeds that may be sold', broken('speeds-ookla/LICENSE', (text) => text.replace('do not use it to make money', 'use it')), /does not say do not use it to make money/],
+    ['speeds that may be sold', broken('speeds-ookla/LICENSE', (text) => text.replace('Non-commercial use only', 'Any use')), /does not say Non-commercial use only/],
     ['speeds without the credit for the borders', broken('speeds-ookla/LICENSE', (text) => text.replace('NAMRIA', '')), /does not say NAMRIA/],
     ['tests without their credit', broken('5g-tests/LICENSE', (text) => text.replaceAll('RTR-Netztest', '')), /does not say RTR-Netztest/],
     ['a table without rows', broken('5g-tests/5g-tests.csv', (text) => text.split('\n')[0]), /is empty/],
@@ -464,7 +468,7 @@ test('the tools and the server also start through a linked folder', () => {
   const link = newFolder();
   symlinkSync(join(import.meta.dirname, '..'), link);
   const start = (file, env = {}) => spawnSync(process.execPath, [join(link, file)], { env: { ...process.env, ...env }, encoding: 'utf8' }).stderr;
-  assert.match(start('tools/results.js'), /usage/);
+  assert.match(start('tools/results.js'), /Usage/);
   assert.match(start('server/node.js', { DB: ':memory:', COUNTRIES: 'xx' }), /"xx" is not a country we know/);
 });
 
@@ -486,10 +490,10 @@ test('pretend reports look like real ones, are marked, and never get into a rele
   assert.ok(rows().every(({ n }) => n.reduce((a, b) => a + b) >= MIN_PHONES));
 });
 
-test('the worked examples in docs/method.md are what the code says', () => {
-  const text = readFileSync(new URL('../docs/method.md', import.meta.url), 'utf8');
+test('the worked examples in docs/reports.md are what the code says', () => {
+  const text = readFileSync(new URL('../docs/reports.md', import.meta.url), 'utf8');
   const examples = [...text.matchAll(/^\| (\d+), (\d+), (\d+), (\d+) \| (.+?) \| `(\w+)`(?:, `(\w+)`)? \|/gm)];
-  assert.equal(examples.length, 21);
+  assert.equal(examples.length, 12);
   for (const [line, none, calls, weak, good, story, label, sure = null] of examples) {
     const n = [none, calls, weak, good].map(Number);
     const all = n.reduce((a, b) => a + b);

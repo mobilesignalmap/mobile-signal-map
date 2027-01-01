@@ -64,6 +64,6 @@ if (isStarted(import.meta.url)) {
   const { networks } = readJson(root, 'networks', `${COUNTRY}.json`);
   const codes = networks.flatMap(({ id, codes }) => codes.map((code) => [...code.split('-').map(Number), id]));
   const masts = findMasts({ mozilla: await sourceFile('mozilla'), codes, masts: mastsFile, antennas: antennasFile });
-  const count = (list) => `${list.length} masts (${networks.map(({ id, name }) => `${name} ${list.filter(({ network }) => network === id).length}`).join(', ')})`;
-  console.log(`${count(masts)}. Not used, because half of the antennas or more are farther than ${FAR_KM} km from the point: ${count(masts.filter(({ far }) => far))}.`);
+  const count = (list) => `${list.length} towers (${networks.map(({ id, name }) => `${name} ${list.filter(({ network }) => network === id).length}`).join(', ')})`;
+  console.log(`${count(masts)}. Excluded, with at least half of the antennas more than ${FAR_KM} km away: ${count(masts.filter(({ far }) => far))}`);
 }

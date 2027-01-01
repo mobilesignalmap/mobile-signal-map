@@ -54,9 +54,9 @@ export async function readSources(sources, places, lists = LISTS) {
   const said = [];
   for (const { id, network, kind, who, publisher, url, date, since, names, towns = [], provinces: named = [] } of sources) {
     const wrong = named.find((name) => !provinces.has(name));
-    if (wrong) throw new Error(`${id}: no province is called ${wrong}`);
+    if (wrong) throw new Error(`${id}: unknown province ${wrong}`);
     const { names: now, codes, ...more } = since ? await lists[id](places) : { codes: towns.map((town) => townCode(town, places)) };
-    if (now !== names) throw new Error(`${id} has ${now} names, not ${names}. Look at the page. If it is right, change "names" and "since" in networks/5g/.`);
+    if (now !== names) throw new Error(`${id} has ${now} names, expected ${names}. Check the page. If the change is correct, update "names" and "since" in networks/5g/.`);
     said.push({
       id, network, kind, who, publisher, url, month: since ?? date.slice(0, 7), ...more,
       towns: unique(codes), provinces: unique([...named, ...codes.map((code) => places.towns.get(code).province)]),
@@ -76,7 +76,7 @@ if (isStarted(import.meta.url)) {
     .map((test) => ({ ...test, network: networkOf(test) }));
   const here = tests.filter(({ network, lon, lat }) => network && places.barangayOf(lon, lat));
   const counts = Object.entries(Object.groupBy(here, ({ network }) => network)).map(([network, some]) => `${network} ${some.length}`);
-  console.log(`${here.length} tests on 5G from ${here[0]?.month} to ${months.at(-1)}: ${counts.join(', ')}`);
+  console.log(`${here.length} 5G tests from ${here[0]?.month} to ${months.at(-1)}: ${counts.join(', ')}`);
 
   const { sources, lists, closed } = readJson(root, 'networks/5g', `${COUNTRY}.json`);
   const { licence, licenceUrl, url } = sourceOf('netztest');

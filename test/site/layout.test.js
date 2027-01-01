@@ -62,7 +62,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
 
   for (const size of [{ width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, PHONE]) {
     test(`${named(size)}: once the introduction is closed, no part of the country lies under the controls`, () => visit(async (page) => {
-      await press(page, 'Look around the map');
+      await press(page, 'Explore the map');
       await pause(1500);
       for (const [name, lon, lat] of [['Batanes', 121.95, 20.4], ['Balabac', 117.06, 8.0], ['Zamboanga', 122.07, 6.92], ['Tawi-Tawi', 119.8, 5.05], ['Davao', 125.6, 7.07]]) {
         await soon(async () => {
@@ -76,7 +76,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
   for (const size of [{ width: 320, height: 568 }, PHONE, COMPUTER]) {
     test(`${named(size)}: every word has its place in the introduction, in every key and in a place with all it says`, () => visit(async (page) => {
       assert.deepEqual(await cut(page), [], 'the introduction');
-      await press(page, 'See Sambag I');
+      await press(page, 'Show Sambag I');
       await place(page, 'Sambag I');
       await page.$$eval('#panel summary', (all) => all.forEach((one) => one.click()));
       assert.deepEqual(await cut(page), [], 'the place');

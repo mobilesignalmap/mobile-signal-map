@@ -3,7 +3,7 @@
 //
 // Many Android phones tell which 4G antenna they use, and RTR-Netztest (see tests.js) publishes its number. Divided by 256 it is the number of the mast, as in
 // tools/masts.js. So we can look it up in the records of Mozilla. Each mast counts once in each of the times below. No strength and no distance is in it: this
-// shows how large the part is where we have to say "Not enough records", and how fast it grows. A mast that got a new number counts as unknown, although it may
+// shows how large the part is where we have to say "Not enough data", and how fast it grows. A mast that got a new number counts as unknown, although it may
 // still stand in the same place.
 
 import { COUNTRY } from '../site/js/country.js';

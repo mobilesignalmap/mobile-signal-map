@@ -1,33 +1,33 @@
-name: A page does not work
-description: The map stays empty, something lies on top of something else, or a button does nothing on your phone or computer.
+name: Website bug
+description: The map doesn't load, something overlaps, or a button doesn't work.
 title: "Page: "
 labels: ["website"]
 body:
   - type: markdown
     attributes:
       value: |
-        So far the pages were tested only in Chrome. So we want to hear about every other browser most of all, also when only something small is wrong.
+        The website has only been tested in Chrome so far, so reports from other browsers are especially useful, including minor issues.
   - type: textarea
     id: happened
     attributes:
-      label: What did you do, and what happened?
-      description: A picture of the screen helps. This page is public, so look first that the picture does not show where you live.
+      label: What happened?
+      description: Include the steps to reproduce it. Screenshots help, but issues are public, so check that yours doesn't show where you live.
     validations:
       required: true
   - type: input
     id: browser
     attributes:
-      label: Which phone or computer, and which browser?
-      description: For example, "iPhone 12, Safari 18" or "Windows 11, Firefox 147".
+      label: Device and browser
+      placeholder: iPhone 12, Safari 18
     validations:
       required: true
   - type: dropdown
     id: again
     attributes:
-      label: Does it happen again when you load the page a second time?
+      label: Does it still happen after reloading the page?
       options:
         - "Yes"
         - "No"
-        - I did not try
+        - I haven't tried
     validations:
       required: true

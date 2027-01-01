@@ -181,85 +181,84 @@ test('the page about the method says the numbers of the last run', () => {
   const { sections } = english.method;
   const [{ text }] = sections;
   const after = (title) => { const at = text.findIndex((one) => one.title === title); assert.ok(at > 0, title); return at; };
-  const [home, abroad, two, weak] = ['How often it was right', 'How often it was right in other countries', 'Why it does not compare networks', 'Why it never says weak'].map(after);
-  const about = sections.find(({ title }) => title === 'Around the world');
-  same(text[home + 1], [philippines.tests, 2018, LAST.slice(0, 4), philippines.models, philippines.places], 'method.html');
+  const [home, abroad, two, limits] = ['Accuracy in the Philippines', 'Accuracy in other countries', 'Comparing networks', 'Limitations'].map(after);
+  const about = sections.find(({ title }) => title === 'Other countries');
+  same(text[home + 1], [philippines.tests, 2018, LAST.slice(0, 4), philippines.models, philippines.places, 95], 'method.html');
   same(text[home + 2].table.slice(1).map(([, ...row]) => row), philippines.table.map(([, places, , good, , on4g]) => [places, good, on4g]), 'method.html');
-  same(text[home + 4].list[2], [inTen(philippines['a single test']), 10], 'method.html');
-  same(text[home + 5], [france.table[0][3], france.table[0][2], france.table[2][3], france.table[2][2]], 'method.html');
+  same(text[home + 3].list[2], [inTen(philippines['a single test']), 10], 'method.html');
+  same(text[home + 4], [france.table[0][3], france.table[0][2], france.table[2][3], france.table[2][2]], 'method.html');
 
-  same(text[abroad + 1], [years, 8, 10], 'method.html');
+  same(text[abroad + 1], [years, 10, 90], 'method.html');
   same(text[abroad + 2].table.slice(1).map(([, ...row]) => row), world.table.map(([, ...row]) => row), 'method.html');
   const [each, beats, never, failed] = text[abroad + 3].list;
-  same(each, [right('ID', 'DE', 'MX'), inTen(right('DE')), 10, others, 10], 'method.html');
-  same(beats, [parseInt(world.table[0][2]), world['better than "good" everywhere'], world['better than near any mast']], 'method.html');
+  same(each, [right('ID', 'DE', 'MX'), others, 10], 'method.html');
+  same(beats, [world['better than "good" everywhere'], world['better than near any mast']], 'method.html');
   same(never, worst, 'method.html');
   same(failed, vermont.table[1].slice(2), 'method.html');
 
   same(text[two + 1], [pairOf(pairs.Austria), pairOf(pairs.Finland), pairOf(pairs['all other countries']), pairOf(france['two networks'][0]), 50, pairs['in the Philippines'][0]], 'method.html');
-  same(text[weak + 1], france['better than fair'], 'method.html');
+  same(text[limits + 1].list[2], france['better than fair'], 'method.html');
   same(about.text[1].list[0], [MASTS, '1,750', MASTS_ABROAD, 40], 'method.html');
 
   const names = new Intl.DisplayNames(['en'], { type: 'region' });
   const left = NEVER.map((country) => names.of(country)).sort().map((name) => name.replace('Dominican', 'the Dominican'));
-  const count = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][NEVER.length];
-  assert.ok(never.startsWith(`**In ${count} countries we never say “Good signal likely”:** ${new Intl.ListFormat('en-GB').format(left)}.`), left.join());
+  assert.ok(never.startsWith(`“Good signal likely” isn’t used in ${new Intl.ListFormat('en-GB').format(left)}, `), left.join());
 });
 
 test('"About this map" and the panel say the numbers of the last run', () => {
   const { about, map } = english;
   const part = (parts, title) => parts.find((one) => one.title === title).text;
-  const shares = [pairs.Austria, pairs.Finland, pairs['all other countries'], france['two networks'][0]].map((pair) => parseInt(pair[1]));
-  same(map.signal.tested, [2, 3], 'About'); // the same number stands in the panel
-  same(part(about.parts, 'Estimated 4G signal')[1], [philippines.places[0], 2018, LAST.slice(0, 4), 2, 3, inTen(philippines.table[1][5]), 10], 'About');
-  assert.equal(philippines.table[0][3].split(' ')[0], '67%'); // 2 of 3
-  same(part(about.world, 'Estimated 4G signal')[2], [6, 10, 5], 'About'); // fewer than 6 of 10
-  assert.ok(shares.every((share) => share > 50 && share < 60), shares.join());
-  same(part(about.world, 'Which networks')[0], [MASTS], 'About');
+  const correct = [philippines.table[0][3].split(' ')[0], philippines.table[0][1]];
+  same(map.signal.tested, correct, 'the panel');
+  same(part(about.parts, 'Estimated 4G signal')[0], correct, 'About');
+  same(part(about.world, 'Networks')[0], [MASTS], 'About');
 });
 
 test('docs/method.md says the numbers of the last run', () => {
   const text = readFileSync(join(root, 'docs/method.md'), 'utf8');
-  /** The rows of the table that follows some words. */
-  const tableAfter = (words) => {
-    const at = text.indexOf(words);
-    assert.ok(at > 0, words);
-    return text.slice(at).match(/(?:^ *\|.*\n)+/m)[0].trim().split('\n').slice(2).map((row) => row.split('|').slice(1, -1).map((cell) => cell.trim()));
+  /** The rows of the first table under a heading, without their first cells. */
+  const tableUnder = (heading, from = 1) => {
+    const [, more] = text.split(`\n${heading}\n`);
+    assert.ok(more, heading);
+    return more.match(/(?:^\|.*\n)+/m)[0].trim().split('\n').slice(2).map((row) => row.split('|').slice(1, -1).map((cell) => cell.trim()).slice(from));
   };
-  const after = (words) => { // to the end of the paragraph, or to the next point of a list
-    const [, more] = text.split(words);
-    assert.ok(more, words);
-    return more.split(/\n\n|\n- /)[0];
+  /** The one line with these words: a paragraph, or a point of a list. */
+  const line = (words) => {
+    const found = text.split('\n').filter((one) => one.includes(words));
+    assert.equal(found.length, 1, words);
+    return found[0];
   };
-  const rows = (table, from) => table.map((row) => row.slice(from));
-  same(after('**The curve.** `proof/france.js` finds '), [france.line[0], 1, france.line[1], -LINE.tenTimesFarther, 0.2], 'the curve');
-  same(rows(tableAfter('**The test in the Philippines**'), 1), rows(philippines.table, 1), 'the Philippines');
-  same(after('In the first half, with '), [philippines.places[1], philippines['strong or good in the first half'], 7], 'the first half');
-  same(after('a model of phone counts once in it.'), [philippines['one model of phone'], philippines['a single test']], 'one model');
-  same(rows(tableAfter('**The share is not the same for each network.**'), 1), rows(philippines.networks, 1), 'networks');
-  same(tableAfter('**The test in France**').map(([, , ...row]) => row), [0, 1, 2, 3].map((i) => france.table[i].slice(2)), 'France');
+  const rows = (table) => table.map((row) => row.slice(1));
+  assert.ok(text.includes(`RSRP = ${LINE.at1km} - ${-LINE.tenTimesFarther} × log10(d) dBm`));
+  same(line('The current fit in `proof/france.js`'), [france.line[0], 1, france.line[1], -LINE.tenTimesFarther, 0.2], 'the fit');
 
-  same(after('*A word for weak signal.*'), france['better than fair'], 'weak');
+  same(line('uses 1,766 RTR-Netztest results'), [philippines.tests, philippines.places, 250, 95], 'the Philippines');
+  same(tableUnder('### Philippines'), rows(philippines.table), 'the Philippines');
+  same(line('- In the first '), [philippines.places[1], philippines['strong or good in the first half']], 'the first half');
+  same(line('were tested with one phone model'), [philippines['one model of phone'], philippines['a single test']], 'one model');
+  const [dito, globe, smart] = philippines.networks.map(([, held, right, first, before]) => [[right.split(' ')[0], held], [before.split(' ')[0], first]]);
+  same(line('The size and cause of the difference'), [globe[0], smart[0], dito[0], globe[1], smart[1]], 'networks');
+  same(tableUnder('### France', 2), france.table.map((row) => row.slice(2)), 'France');
+  same(line('- A label for weak signal'), france['better than fair'], 'weak');
 
-  same(after('- **Why only 3 masts?**'), [10, 10, world['few masts around'].map(([, places, good, elsewhere]) => [good.split(' ')[0], places, elsewhere])], 'few masts');
-  assert.ok(text.includes(`at least ${MASTS} masts of the network`) && text.includes(`**Why ${MASTS_ABROAD} where the network is not at home?**`));
-  same(rows(tableAfter('**The test**, by [`proof/world.js`]'), 1), rows(world.table, 1), 'the world');
-  same(after('**The test**, by [`proof/world.js`]').split('The app comes')[0], years, 'the time of the tests');
-  assert.equal(inTen(world['in Austria']), 4); // "four in ten places are there"
-  same(after('- **Each country has its own number.**'), [right('ID', 'DE', 'MX'), world['nearest quarter in Mexico'], world['one half of a country and the other'], world['one number for all']], 'each country');
-  same(after('- **Few tests.**'), [100, others, 10, ['BG', 'FI'].map((code) => Math.round(countries[code].model * 100))], 'few tests');
-  same(after('- **Where we never say it.**'), [Math.min(...NEVER.map((code) => countries[code].places)), Math.max(...NEVER.map((code) => countries[code].places)), worst], 'never');
-  same(after('- **It does not know much more than something simple.**'), [world['better than "good" everywhere'], world['better than near any mast']], 'something simple');
+  same(line('left large parts of Texas'), [MASTS_ABROAD, 10, world['few masts around'].map(([, places, good, elsewhere]) => [good.split(' ')[0], places, elsewhere])], 'few towers');
+  same(line('of the network were recorded there'), [MASTS, MASTS_ABROAD], 'towers');
+  same(tableUnder('### Other countries'), rows(world.table), 'the world');
+  same(line('[`proof/world.js`](../proof/world.js) uses'), [years, world['in Austria'], 80, 100], 'the time of the tests');
+  same(line('of the places in Indonesia'), [right('ID', 'DE', 'MX'), world['one half of a country and the other'], world['one number for all']], 'each country');
+  same(line('So do Bulgaria and Finland'), [100, others, 10, ['BG', 'FI'].map((code) => Math.round(countries[code].model * 100))], 'few tests');
+  same(line('- In Angola, '), [worst, Math.min(...NEVER.map((code) => countries[code].places)), Math.max(...NEVER.map((code) => countries[code].places))], 'never');
+  same(line('- Labeling every place "good"'), [world['better than "good" everywhere'], world['better than near any mast']], 'simpler rules');
   const [then, middle, now] = france.years;
-  same(after('- **Does it get old?**'), [world['countries then and now'], 2025, 2026, then[1], then[0], middle[1], middle[0], now[1], now[0], then[2], middle[2], now[2], records.DE[0], 2022, 2024, records.DE[1], 2025, records.TH], 'old');
-  same(rows(tableAfter('**Where somebody also wrote down'), 1), rows(vermont.table, 1), 'Vermont');
+  same(line('In mainland France it was right in'), [2025, 2026, world['countries then and now'], then[1], then[0], middle[1], middle[0], now[1], now[0], then[2], middle[2], now[2]], 'over time');
+  same(line('[`proof/records.js`](../proof/records.js) looks up'), [records.DE[0], 2022, 2024, records.DE[1], 2025, records.TH], 'missing towers');
+  same(tableUnder('### Vermont'), rows(vermont.table), 'Vermont');
 
-  const people = [pairs.Austria, pairs.Finland, pairs['all other countries'], ...france['two networks'], ['', '50%']];
-  same(rows(tableAfter('## Two networks in one place'), 1), people, 'two networks');
-  same(after('- **It is not the time between the tests.**'), ['the same day', 'more than 180 days', 'the same model', 'two models'].map((row) => pairs[row]), 'time');
-  same(after('- **It is not the way of counting.**'), [pairs['said by other tests in Austria'], 100, 0.7, 2], 'counting');
-  same(after('- **It is not that phones without a connection are missing.**'), vermont['only one of two had internet'], 'no connection');
-  same(after('- **In the Philippines** phones tested'), pairs['in the Philippines'], 'two networks at home');
+  same(tableUnder('## Comparing networks'), [pairs.Austria, pairs.Finland, pairs['all other countries'], ...france['two networks']], 'two networks');
+  same(line('- Outside Austria and Finland'), ['the same day', 'more than 180 days', 'the same model', 'two models'].map((row) => pairs[row]), 'time');
+  same(line('- Real tests predict each other better'), pairs['said by other tests in Austria'], 'other tests');
+  same(line('- Missing failures'), vermont['only one of two had internet'], 'no connection');
+  same(line('- The Philippines has only'), pairs['in the Philippines'], 'two networks at home');
 });
 
 test('the README says the numbers of the last run', () => {

@@ -52,13 +52,13 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
     await press(page, 'Use my location');
     const said = await place(page, 'Sambag I');
     assert.deepEqual(Object.keys(said), PARTS);
-    assert.deepEqual(await page.$$eval('.strength tr', (rows) => rows.map((row) => row.innerText.replace(/\s+/g, ' ').trim())), ['DITO Mast recorded near here', 'Globe Good signal likely', 'Smart Good signal likely']);
-    assert.equal(await page.$eval('.strength + p', (one) => one.textContent), 'This does not show which network is stronger here.');
-    assert.equal(await page.$eval('.strength + p + p', (one) => one.textContent), '“Good signal likely” was right in about 2 of 3 tested places in the Philippines.');
-    assert.match(said['Measured mobile speed'], /110 Mbps download 11 Mbps upload 974 tests in and around Sambag I, all networks, July to September 2026\. Speedtest by Ookla, CC BY-NC-SA 4\.0 All of Cebu City: 120 Mbps download\.$/);
-    assert.match(said['Measured speed at home and on other Wi-Fi'], /180 Mbps download 180 Mbps upload 3,409 tests in and around Sambag I, all companies/);
-    assert.match(said['Home internet companies'], /in parts of Cebu, but maybe not here: RED Fiber\. .* in many parts of the country, but maybe not here: Converge, Globe At Home, PLDT Home, Starlink\./);
-    assert.doesNotMatch(said['Home internet companies'], /Mbps/);
+    assert.deepEqual(await page.$$eval('.strength tr', (rows) => rows.map((row) => row.innerText.replace(/\s+/g, ' ').trim())), ['DITO Tower nearby', 'Globe Good signal likely', 'Smart Good signal likely']);
+    assert.equal(await page.$eval('.strength + p', (one) => one.textContent), 'Estimated from tower data up to March 2024. “Good signal likely” was correct in 67% of 157 test locations. Don’t use it to compare networks. Most DITO towers are missing from the data.');
+    assert.equal(await page.$('.strength + p + p'), null); // one note is enough
+    assert.match(said['Mobile speed'], /110 Mbps download 11 Mbps upload 974 tests in and around Sambag I, all networks, July to September 2026\. Speedtest by Ookla, CC BY-NC-SA 4\.0 Cebu City average: 120 Mbps download\.$/);
+    assert.match(said['Wi-Fi speed'], /180 Mbps download 180 Mbps upload 3,409 tests in and around Sambag I, all providers/);
+    assert.match(said['Home internet providers'], /In parts of Cebu: RED Fiber\. In many parts of the country: Converge, Globe At Home, PLDT Home, Starlink\./);
+    assert.doesNotMatch(said['Home internet providers'], /Mbps/);
     await pause(1000); // the map moves, and writes where it is
     assert.equal(await page.evaluate(() => window.asked), 1);
     assert.match(await hash(page), /place=/);
@@ -84,13 +84,13 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
       await type(page, typed, wanted[0][0]);
       await soon(async () => assert.deepEqual((await page.$$eval('#found li', (all) => all.map((one) => [...one.children].map(({ textContent }) => textContent)))).slice(0, wanted.length), wanted));
     };
-    await first('india', [['India', 'See all of it on the map'], ['Indiana', 'Bambang, Nueva Vizcaya']]);
-    await first('panama', [['Panama', 'See all of it on the map']]); // more barangays begin like this than there are lines
-    await first('mexico', [['Mexico', 'Pampanga'], ['Mexico', 'See all of it on the map'], ['Acli', 'Mexico, Pampanga']]);
+    await first('india', [['India', 'Show on the map'], ['Indiana', 'Bambang, Nueva Vizcaya']]);
+    await first('panama', [['Panama', 'Show on the map']]); // more barangays begin like this than there are lines
+    await first('mexico', [['Mexico', 'Pampanga'], ['Mexico', 'Show on the map'], ['Acli', 'Mexico, Pampanga']]);
   }));
 
   test('a network of another place stands above towns that only begin like that, and Enter says how to find it', { skip: noWorld }, () => visit(async (page) => {
-    assert.deepEqual((await type(page, 'AT&T', 'AT&T'))[0], ['AT&T', 'AT&T is a mobile network. The networks change with the place: search a town, then choose one at the top.']);
+    assert.deepEqual((await type(page, 'AT&T', 'AT&T'))[0], ['AT&T', 'AT&T is a mobile network. Search for a town first, then choose the network at the top.']);
     await page.keyboard.press('Enter');
     await says(page, '#message', 'AT&T is a mobile network.');
     assert.equal(await page.$eval('#panel', ({ hidden }) => hidden), true);
@@ -101,7 +101,7 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
     await page.keyboard.press('Enter');
     await says(page, '#legend h2', 'Smart, estimated 4G signal');
     assert.match(await hash(page), /^#network=smart/);
-    await says(page, '#message', 'TNT uses Smart’s network. So the map shows Smart.');
+    await says(page, '#message', 'TNT uses Smart’s network. Showing Smart.');
     await pick(page, 'globe');
     await soon(async () => assert.equal(await text(page, '#message'), '')); // another choice, another map
   }));
@@ -109,19 +109,19 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
   test('Converge in the search: what it is and where it sells, no speed of its own, and a way to all Wi-Fi speeds', () => visit(async (page) => {
     assert.deepEqual((await type(page, 'converge', 'Converge'))[0], ['Converge', 'Home internet']);
     await page.keyboard.press('Enter');
-    await says(page, '#panel', 'It sells in many parts of the country.');
+    await says(page, '#panel', 'Available in many parts of the country.');
     const words = await text(page, '#panel');
-    assert.match(words, /No open data says how fast Converge is in each place/);
+    assert.match(words, /There’s no open data on Converge’s speed by area/);
     assert.doesNotMatch(words, /Mbps/);
     assert.match(await page.$eval('#panel a', ({ href }) => href), /^https:\/\/www\.convergeict\.com/);
-    await press(page, 'Show Wi-Fi speeds on the map');
+    await press(page, 'Show Wi-Fi speed on the map');
     assert.match(await hash(page), /^#network=home/);
     assert.equal(await page.$eval('#panel', ({ hidden }) => hidden), true);
   }));
 
   test('all four buttons, each with its own key and its own map', () => visit(async (page) => {
     const looks = new Set();
-    for (const [value, title] of [['dito', 'DITO, estimated 4G signal'], ['globe', 'Globe, estimated 4G signal'], ['smart', 'Smart, estimated 4G signal'], ['speed', 'Measured speed in Mbps on mobile internet']]) {
+    for (const [value, title] of [['dito', 'DITO, estimated 4G signal'], ['globe', 'Globe, estimated 4G signal'], ['smart', 'Smart, estimated 4G signal'], ['speed', 'Average speed in Mbps on mobile data']]) {
       await pick(page, value);
       await says(page, '#legend h2', title);
       assert.ok((await hash(page)).startsWith(`#network=${value}&`));
@@ -140,7 +140,7 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
     const home = await steps();
     assert.deepEqual([mobile[0][0], home[0][0]], ['Under 5', 'Under 25']);
     assert.equal(new Set([...mobile, ...home].map(([, color]) => color)).size, 10);
-    await says(page, '#legend', 'all companies together. Phones on Wi-Fi');
+    await says(page, '#legend', 'all providers combined. Includes offices and shops.');
     assert.match(await hash(page), /^#network=home/);
     await page.evaluate(() => { history.replaceState(null, '', './'); });
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -149,41 +149,41 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
     assert.equal(await page.$eval('[name=network]:checked', ({ value }) => value), 'speed');
   }, COMPUTER));
 
-  test('a grey place: we do not know, which is not "no signal" and not "no 5G"', () => visit(async (page) => {
+  test('a gray place: not enough data, which is not "no signal" and not "no 5G"', () => visit(async (page) => {
     const { '5G': fiveg, ...others } = await place(page);
     const [first] = Object.values(others);
-    assert.match(first, /^We do not know the signal here .*From October 2025 to September 2026 we found no speed test of 1 Mbps or more on mobile internet within 2 km\. That does not mean there is no signal\.$/);
-    assert.match(fiveg, /^5G We do not know yet if any network has 5G here\. That does not mean there is none\. .*Look for yourself: DITO, TM for Globe, Smart$/);
+    assert.match(first, /^Not enough 4G data .*Ookla’s data has no mobile speed test of 1 Mbps or more within 2 km from October 2025 to September 2026\. You may still get a signal\.$/);
+    assert.match(fiveg, /^5G There’s no data on 5G here\. It may still be available\. Official lists: DITO, TM \(Globe\), Smart$/);
   }, { hash: '#network=globe&place=17.05,122.05' }));
 
   test('a barangay on DITO’s list: the list with its month and a link, and it can be withdrawn', async () => {
     const at = '#network=dito&place=13.78302,121.06819';
     await visit(async (page) => {
       const said = (await place(page, 'Alangilan'))['5G'];
-      assert.match(said, /^5G DITO Its list names this barangay Globe /);
+      assert.match(said, /^5G DITO This barangay is on DITO’s 5G list Globe /);
       await page.evaluate(() => document.querySelector('.fiveg summary').click());
-      assert.match(await text(page, '.fiveg tr'), /^DITO Its list names this barangay Its list, unchanged since March 2025$/);
+      assert.match(await text(page, '.fiveg tr'), /^DITO This barangay is on DITO’s 5G list 5G list, unchanged since March 2025$/);
       assert.equal(await page.$eval('.fiveg a', ({ href }) => href), 'https://dito.ph/network-coverage/5g');
     }, { hash: at });
     const facts = JSON.parse(readFileSync(join(root, 'data/ph/5g/facts.json')));
     facts.sources = facts.sources.filter(({ id }) => id !== 'dito-list');
-    await visit(async (page) => assert.match((await place(page, 'Alangilan'))['5G'], /^5G DITO We do not know yet Globe /), { hash: at, swap: { '5g/facts.json': JSON.stringify(facts) } });
+    await visit(async (page) => assert.match((await place(page, 'Alangilan'))['5G'], /^5G DITO No data Globe /), { hash: at, swap: { '5g/facts.json': JSON.stringify(facts) } });
   });
 
   test('a shared link: the introduction first, then the place that was sent', () => visit(async (page) => {
-    await says(page, '#welcome h2', 'How good is the signal in Sambag I?');
-    assert.deepEqual(await page.$$eval('#welcome .ways button', (all) => all.map((one) => [one.textContent, one.classList.contains('main')])), [['See Sambag I', true], ['Use my location', false]]);
-    await press(page, 'See Sambag I');
+    await says(page, '#welcome h2', 'Mobile signal in Sambag I');
+    assert.deepEqual(await page.$$eval('#welcome .ways button', (all) => all.map((one) => [one.textContent, one.classList.contains('main')])), [['Show Sambag I', true], ['Use my location', false]]);
+    await press(page, 'Show Sambag I');
     assert.deepEqual(Object.keys(await place(page, 'Sambag I')), PARTS);
     assert.ok((await hash(page)).startsWith('#network=globe&'));
     assert.equal(await page.evaluate(() => window.asked), 0);
   }, { closed: false, hash: `#network=globe${SAMBAG}` }));
 
   test('no internet for the data: the page has its name, says what is missing, and comes back', () => visit(async (page) => {
-    await says(page, '#loading', 'The signal data did not load.');
+    await says(page, '#loading', 'The signal data didn’t load.');
     assert.match(await text(page, '#bar'), /^Mobile Signal Map/);
     page.repair();
-    await press(page, 'Load the page again');
+    await press(page, 'Reload the page');
     await drawn(page);
   }, { fail: /\/data\//, map: false }));
 
@@ -192,13 +192,13 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
     await type(page, 'sambag i', 'Sambag I');
     await page.setOfflineMode(true);
     await page.keyboard.press('Enter');
-    await says(page, '#message', 'There is no internet. You can still open what you have seen before.');
+    await says(page, '#message', 'You’re offline. Places you’ve already opened still work.');
     await page.touchscreen.tap(195, 400);
     await pause(500);
-    await says(page, '#message', 'There is no internet.');
+    await says(page, '#message', 'You’re offline.');
     assert.equal(await page.$eval('#panel', ({ hidden }) => hidden), true);
     await pick(page, 'speed');
-    await says(page, '#message', 'The speed tests did not load.');
+    await says(page, '#message', 'The speed data didn’t load.');
     await page.setOfflineMode(false);
     await press(page, 'Try again');
     await page.waitForFunction(() => document.querySelector('#message').textContent === '');
@@ -240,8 +240,8 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
   }, { hash: `#network=globe${SAMBAG}` }));
 
   test('a link to a whole city opens the city, and not the barangay in its middle', () => visit(async (page) => {
-    await says(page, '#welcome h2', 'How good is the signal in Lipa City?');
-    await press(page, 'See Lipa City');
+    await says(page, '#welcome h2', 'Mobile signal in Lipa City');
+    await press(page, 'Show Lipa City');
     await place(page, 'Lipa City');
     assert.match(await hash(page), /&town=0401014000$/);
   }, { closed: false, hash: '#network=globe&town=0401014000' }));
@@ -275,7 +275,7 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
       }, { hold: /works\/works\.json/, map: true }),
       ...[true, false].map((allow) => visit(async (page) => {
         await page.click('.locate');
-        await says(page, '#message', 'Looking for your location');
+        await says(page, '#message', 'Finding your location');
         await type(page, 'lipa city', 'Lipa City');
         await page.keyboard.press('Enter');
         await place(page, 'Lipa City');
@@ -289,7 +289,7 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
 
   test('somebody who does not wait for the location gets rid of the message, and the map does not move later', () => visit(async (page) => {
     await page.click('.locate');
-    await says(page, '#message', 'Looking for your location');
+    await says(page, '#message', 'Finding your location');
     await page.click('.brand');
     await soon(async () => assert.equal(await text(page, '#message'), ''));
     await page.evaluate(() => window.answer());
@@ -297,18 +297,18 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
     assert.equal(await page.$eval('#panel', (one) => one.hidden), true);
   }, { slow: true }));
 
-  test('TNT on a slow line: the map is on its way, and only then it "shows Smart"', () => visit(async (page) => {
+  test('TNT on a slow line: the map is on its way, and only then it says "Showing Smart"', () => visit(async (page) => {
     await type(page, 'tnt', 'TNT');
     await page.keyboard.press('Enter');
-    await says(page, '#message', 'TNT uses Smart’s network. Loading the map of Smart');
+    await says(page, '#message', 'TNT uses Smart’s network. Loading Smart');
     page.release();
-    await says(page, '#message', 'TNT uses Smart’s network. So the map shows Smart.');
+    await says(page, '#message', 'TNT uses Smart’s network. Showing Smart.');
     await page.click('#message button'); // it covers a part of the map, so it can be closed
     assert.equal(await text(page, '#message'), '');
   }, { hold: /grid\/smart/, map: true }));
 
   test('"Try again" reads the signal of a network once more', () => visit(async (page) => {
-    await says(page, '#message', 'The signal data did not load.');
+    await says(page, '#message', 'The signal data didn’t load.');
     page.repair();
     await press(page, 'Try again');
     await page.waitForFunction(() => document.querySelector('#message').textContent === '');
@@ -317,7 +317,7 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
   test('well-known areas: the map goes there and asks for the exact place', () => visit(async (page) => {
     assert.deepEqual((await type(page, 'bgc', 'BGC'))[0], ['BGC', 'Area in Taguig City, Metro Manila']);
     await page.keyboard.press('Enter');
-    await says(page, '#message', 'This is BGC. Tap your place on the map for more.');
+    await says(page, '#message', 'BGC: tap a place on the map for details.');
     await page.waitForFunction(() => /map=1[34]\.\d\/14\.5[45]\d*\/121\.05/.test(location.hash));
     await page.touchscreen.tap(195, 400);
     await place(page);
@@ -325,10 +325,10 @@ describe('the main ways', { skip, concurrency: AT_ONCE }, () => {
   }));
 
   test('"wifi" and "5g" are no names, but they have an answer', () => visit(async (page) => {
-    assert.deepEqual((await type(page, 'wifi', 'Wi-Fi speeds on the map'))[0], ['Wi-Fi speeds on the map', 'All internet companies together']);
+    assert.deepEqual((await type(page, 'wifi', 'Wi-Fi speed map'))[0], ['Wi-Fi speed map', 'All providers combined']);
     await page.keyboard.press('Enter');
     assert.match(await hash(page), /^#network=home/);
     await page.type('#search', '5G');
-    await says(page, '.found-none', 'Open a place to see what we know about 5G.');
+    await says(page, '.found-none', 'Open a place to see its 5G data.');
   }));
 });

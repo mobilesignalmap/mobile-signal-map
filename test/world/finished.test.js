@@ -301,6 +301,6 @@ describe('the finished world', { skip }, () => {
     assert.ok(existsSync(join(SPEEDS, 'LICENSE.txt')));
     assert.equal(readFileSync(join(DATA, 'LICENSE.txt'), 'utf8'), credits(), 'the credits in data/world are older than the tool that writes them: run tools/world/index.js');
     // CC BY asks us to say what we changed, and the search has more than the towns of the list.
-    for (const change of ['only places with 1,000 people or more', 'about 20 others', 'simple signs']) assert.ok(credits().includes(change), change);
+    for (const change of ['limited to places with at least 1,000 people', 'about 20 others', 'simplified characters']) assert.ok(credits().includes(change), change);
   });
 });

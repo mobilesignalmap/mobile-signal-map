@@ -1,54 +1,54 @@
-name: The map is wrong here
-description: What it says about the signal, the speed, 5G or a company at a place does not fit what you know.
-title: "Here: "
+name: Map is wrong at a place
+description: The signal, speed, 5G or provider shown for a place doesn't match what you know.
+title: "Wrong result: "
 labels: ["map is wrong"]
 body:
   - type: markdown
     attributes:
       value: |
-        This page is public. The name of the town is enough: please do not write an address, a phone number or anybody's name.
-        A network, a brand or a company we can correct, if there is a page where everybody can read it.
-        The estimated signal comes from old records, so we cannot correct a single place. Tell us anyway: when the same thing is wrong in many places, the method is wrong.
+        Issues are public. The town is enough, so please leave out addresses, phone numbers and names.
+        Networks, brands and providers can be corrected if there's a public source. The 4G signal is estimated from old tower data, so single places can't be corrected. Reports still help, because the same error in many places points to a problem with the method.
   - type: input
     id: place
     attributes:
-      label: Which town and country?
-      description: In the Philippines also the barangay. No street and no house, please.
+      label: Town and country
+      description: In the Philippines, add the barangay. No street or house number.
     validations:
       required: true
   - type: dropdown
     id: part
     attributes:
-      label: Which part?
+      label: What's wrong?
       options:
         - Estimated 4G signal
-        - Measured mobile speed
+        - Mobile speed
         - 5G
-        - Measured speed at home and on other Wi-Fi
-        - Home internet companies
-        - The name of the place, or its country
-        - The network behind a SIM
+        - Wi-Fi speed
+        - Home internet providers
+        - Place name or country
+        - The network behind a SIM brand
         - Something else
     validations:
       required: true
   - type: textarea
     id: shown
     attributes:
-      label: What does the website say?
-      description: Copy the words, with the network or company and the month.
+      label: What does the map show?
+      description: Copy the text, including the network or provider and the month.
     validations:
       required: true
   - type: textarea
     id: known
     attributes:
-      label: What do you know, and since when?
-      description: For example, "since May there is a new tower in the town". A link helps most.
+      label: What's the situation there, and since when?
+      description: A link helps most.
+      placeholder: A new tower opened in town in May.
     validations:
       required: true
   - type: input
     id: work
     attributes:
-      label: Do you work for one of these companies, or speak for one?
-      description: You are welcome here. We ask so that everybody can see it, and we use the same rules for all of them.
+      label: Do you work for or represent one of these companies?
+      description: You're welcome to report. The answer is public, and the same rules apply to every company.
     validations:
       required: true

@@ -199,10 +199,10 @@ test('a barangay shows its own answers, in alphabetical order, and "not enough" 
   const [dito, globe, smart, ...more] = await rows(WEST);
   assert.equal(more.length, 0);
   assert.equal(dito, 'DITONot enough reports yet');
-  assert.match(globe, /^GlobeGood signal for most phonesLikely\. 14 of 15 phones had good signal\. Latest report: December 2026\./);
+  assert.match(globe, /^GlobeGood signal for most phonesMedium confidence\. 14 of 15 phones had good signal\. Latest report: December 2026\./);
   assert.match(globe, /Good signal14Weak, slow, or it drops0Only calls and texts0No signal1/);
   assert.equal(smart, 'SmartNot enough reports yet', 'the town has an answer for Smart, and this barangay has none');
-  assert.match(words(body), /Not enough reports: we do not know\. It does not mean there is no signal\.$/);
+  assert.match(words(body), /You may still get a signal where there aren’t enough reports\.$/);
   assert.equal(await rows(ISIDRO), null);
   assert.equal((await load('answer.js')).reported(null, WEST, networks), null, 'no file: nobody reported in this town');
 });
@@ -216,30 +216,30 @@ test('only the four levels have a mark, and each has its own', async () => {
 
 test('inside and outside: the words of each, and how many phones answered', async () => {
   const [, globe] = await rows(WEST);
-  assert.match(globe, /Inside buildings: Mostly no signal \(5 phones reported\)\.Outside: Mostly good signal \(10 phones reported\)\./);
+  assert.match(globe, /Indoors: Mostly no signal \(5 phones\)\.Outdoors: Mostly good signal \(10 phones\)\./);
 });
 
 test('5G: the page says where phones showed it, and never where they did not', async () => {
-  assert.deepEqual((await rows(WEST)).map((row) => /At least 5 phones showed 5G here\./.test(row)), [false, true, false]);
+  assert.deepEqual((await rows(WEST)).map((row) => /5G detected by at least 5 phones\./.test(row)), [false, true, false]);
   for (const row of await rows(LEGAZPI)) assert.doesNotMatch(row, /5G/);
 });
 
 test('after an outage the sentence counts the other phones, and the page says who was left out', async () => {
   const [, globe] = await rows(LEGAZPI);
-  assert.match(globe, /Just a hint\. 9 of 9 phones had good signal/);
-  assert.match(globe, /Phones without signal, all within the same two weeks: 3\. We left them out/);
+  assert.match(globe, /Low confidence\. 9 of 9 phones had good signal/);
+  assert.match(globe, /Left out as a likely outage \(no signal, all within two weeks\): 3\./);
   assert.match(globe, /No signal3/, 'and all the numbers still have them');
 });
 
 test('when old reports changed the answer, the page says that they count half', async () => {
   const [dito, globe, smart] = await rows(LEGAZPI);
-  assert.match(dito, /Good signal for most phones.*4 of 8 phones had good signal.*older than 26 weeks and count half/);
+  assert.match(dito, /Good signal for most phones.*4 of 8 phones had good signal.*older than 26 weeks count half/);
   for (const other of [globe, smart]) assert.doesNotMatch(other, /count half/);
 });
 
 test('made-up answers are marked', async () => {
   await rows(WEST);
-  assert.match(words(body), /These answers are made up/);
+  assert.match(words(body), /These results are made up for testing/);
 });
 
 // The pages around a report
@@ -247,7 +247,7 @@ test('made-up answers are marked', async () => {
 test('without a server, or with nobody responsible, the form takes no report', async () => {
   for (const closed of [firstDay, nobody]) {
     await visit(closed, `report ${ISIDRO}`);
-    assert.match(words(body), /^Reports are not open yet/);
+    assert.match(words(body), /^Reports aren’t open yet/);
     assert.equal(body.querySelector('form'), null);
   }
 });
@@ -269,7 +269,7 @@ test('a report without a position goes to the barangay and the town, and only wi
   submit();
   await tick();
   assert.equal(sent.length, 0);
-  assert.match(words(body), /Please tick this box if you agree/);
+  assert.match(words(body), /Check this box to send your report/);
   assert.equal(document.activeElement.attributes.type, 'checkbox');
   assert.deepEqual(await send(), [`ph:${WEST}`, `ph:${LEGAZPI}`]);
   assert.deepEqual([sent[0][0], sent[0][1].consent, sent[0][1].votes[0].network], ['/v1/votes', 1, 'globe']);
@@ -278,19 +278,19 @@ test('a report without a position goes to the barangay and the town, and only wi
 test('the search of the form knows the areas that the map knows: they lead to their city, where the form asks for the barangay', async () => {
   await visit(open, 'report');
   const input = body.querySelector('[id=search]');
-  const type = async (typed) => { input.value = typed; input.dispatchEvent(new Event('input')); await until(() => /found|No place/.test(status())); };
+  const type = async (typed) => { input.value = typed; input.dispatchEvent(new Event('input')); await until(() => /Results: |No results/.test(status())); };
   await type('boulevard');
   assert.equal(words(body.querySelector('.results')), 'EmbarcaderoArea in Legazpi City, Albay');
   press('Embarcadero');
   assert.equal(words(body.querySelector('.chosen')), 'Legazpi CityAlbay');
-  assert.match(words(body), /Only Legazpi City is chosen\. Pick a barangay if you can\./);
+  assert.match(words(body), /Only Legazpi City is selected\. Choose a barangay if you can\./);
   assert.deepEqual(await send(), [`ph:${LEGAZPI}`]);
 
   await visit(open, 'report');
-  press('Change the place');
+  press('Change place');
   body.querySelector('[id=search]').value = 'long island';
   body.querySelector('[id=search]').dispatchEvent(new Event('input'));
-  await until(() => /No place with that name/.test(status())); // an island with several towns: the form needs one of them
+  await until(() => /No results/.test(status())); // an island with several towns: the form needs one of them
 });
 
 test('a town alone sends one vote', async () => {
@@ -311,7 +311,7 @@ test('with a rough position only the names of the places go along', async () => 
   await visit(open, 'report');
   locate('Use my location', { ...exact, accuracy: 51 });
   await until(() => body.querySelector('.chosen'));
-  assert.match(words(body), /only to about 51 metres/);
+  assert.match(words(body), /only accurate to about 51 meters/);
   assert.doesNotMatch(words(body), /two map hexagons, about/);
   assert.deepEqual(await send(), [`ph:${WEST}`, `ph:${LEGAZPI}`]);
 });
@@ -319,14 +319,14 @@ test('with a rough position only the names of the places go along', async () => 
 test('a position counts for the reports made there, and not for the next one from the page of a place', async () => {
   const located = () => /two map hexagons, about/.test(words(body));
   await visit(open, `report ${WEST}`);
-  locate('I am there now', exact);
+  locate('I’m there now', exact);
   await until(located);
   await visit(open, `report ${EAST}`);
   assert.equal(located(), false);
   assert.deepEqual(await send(), [`ph:${EAST}`, `ph:${LEGAZPI}`]);
 
   await visit(open, `report ${WEST}`);
-  locate('I am there now', exact);
+  locate('I’m there now', exact);
   await until(located);
   assert.equal((await send()).length, 4);
   press('Report another SIM here');
@@ -338,7 +338,7 @@ test('a position counts for the reports made there, and not for the next one fro
 test('a position that comes after the reader went on changes nothing', async () => {
   await visit(open, `report ${ISIDRO}`);
   phone.position = exact;
-  press('I am there now');
+  press('I’m there now');
   await visit(open, `report ${EAST}`);
   phone.answer();
   for (let i = 0; i < 20; i++) await tick();
@@ -348,7 +348,7 @@ test('a position that comes after the reader went on changes nothing', async () 
 test('the form keeps the SIM and the place while somebody reads another page', async () => {
   await visit(open, `report ${ISIDRO}`);
   pick('brand', 'TM');
-  locate('I am there now', exact);
+  locate('I’m there now', exact);
   await until(() => words(body.querySelector('.chosen')).startsWith('West'));
   await visit(open, 'mine');
   await visit(open, 'report');
@@ -384,24 +384,24 @@ test('on a full phone the form says so, and sends the report when there is room 
   agree();
   submit();
   await tick();
-  assert.match(words(body), /no room left to keep your report/);
+  assert.match(words(body), /no storage left/);
   assert.equal(sent.length, 0);
   phone.room = true;
   assert.equal((await send()).length, 2);
 });
 
-test('a second report says how to correct the first, and "Try to send now" says what happened', async () => {
+test('a second report says how to correct the first, and "Send now" says what happened', async () => {
   await visit(open, `report ${WEST}`);
   await send();
   assert.doesNotMatch(words(body), /delete it under My reports/);
   press('Report another SIM here');
   phone.offline = true;
   await send();
-  assert.match(words(body), /kept on this phone.*If the earlier one was a mistake, delete it under My reports/);
+  assert.match(words(body), /saved on this phone.*If the earlier report was wrong, delete it under My reports/);
   await visit(open, 'mine');
-  press('Try to send now');
-  await until(() => /did not work/.test(status()));
+  press('Send now');
+  await until(() => /Sending failed/.test(status()));
   phone.offline = false;
-  press('Try to send now');
-  await until(() => /No report is waiting any more/.test(status()));
+  press('Send now');
+  await until(() => /No unsent reports left/.test(status()));
 });

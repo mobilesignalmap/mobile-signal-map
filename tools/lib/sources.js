@@ -28,8 +28,8 @@ export async function sourceFile(id, folder = join(root, 'build/sources')) {
   const hash = createHash('sha256');
   await pipeline(createReadStream(path), hash);
   const sum = hash.digest('hex');
-  if (sum !== sha256 && changes) console.log(`${file} is not ${version.split('. ')[0]}, so the result will not be exactly ours.`);
-  else if (sum !== sha256) throw new Error(`${path} has the checksum ${sum}, not ${sha256}. Delete it to download it again.`);
+  if (sum !== sha256 && changes) console.log(`${file} isn't ${version.split('. ')[0]}, so the output won't exactly match the published data.`);
+  else if (sum !== sha256) throw new Error(`${path} has the wrong checksum (${sum}, expected ${sha256}). Delete it to download it again.`);
   return path;
 }
 
@@ -41,10 +41,10 @@ export async function download(address, path, { goOn = false } = {}) {
   mkdirSync(dirname(path), { recursive: true });
   const part = `${path}.part`; // so that a download that stops halfway is not taken for the file
   let here = goOn && existsSync(part) ? statSync(part).size : 0;
-  const again = goOn ? 'Run this again, and it goes on where it stopped.' : 'Run this again.';
-  let answer = await fetch(address, here ? { headers: { range: `bytes=${here}-` } } : {}).catch((error) => { throw new Error(`${address} does not answer. Is there internet? ${again}`, { cause: error }); });
+  const again = goOn ? 'Run this again to resume.' : 'Run this again.';
+  let answer = await fetch(address, here ? { headers: { range: `bytes=${here}-` } } : {}).catch((error) => { throw new Error(`Couldn't connect to ${address}. Check your internet connection. ${again}`, { cause: error }); });
   if (answer.status === 416) answer = await fetch(address); // there is nothing after what we have, so it was another file
-  if (!answer.ok) throw new Error(`${address} answered ${answer.status}`);
+  if (!answer.ok) throw new Error(`${address} returned HTTP ${answer.status}`);
   if (answer.status !== 206) here = 0;
   // Android's website sends files as base64 text.
   if (address.endsWith('?format=TEXT')) writeFileSync(part, Buffer.from(await answer.text(), 'base64'));
@@ -58,7 +58,7 @@ export async function download(address, path, { goOn = false } = {}) {
       }
     };
     await pipeline(Readable.fromWeb(answer.body), count, createWriteStream(part, { flags: answer.status === 206 ? 'a' : 'w' }))
-      .catch((error) => { throw new Error(`The download broke off after ${megabytes(here)}${all ? ` of ${megabytes(all)}` : ''} MB. ${again}`, { cause: error }); });
+      .catch((error) => { throw new Error(`The download was interrupted after ${megabytes(here)}${all ? ` of ${megabytes(all)}` : ''} MB. ${again}`, { cause: error }); });
     if (process.stdout.isTTY) console.log();
   }
   renameSync(part, path);

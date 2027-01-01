@@ -23,13 +23,13 @@ export async function readResults(source) {
   let pretend = false;
   do {
     const page = online ? await fetchPage(source, after) : readJson(source);
-    if (page.method !== METHOD) throw new Error(`these results were grouped with method ${page.method}, and this is method ${METHOD}`);
-    if (week !== undefined && page.week !== week) throw new Error('the weekly run happened while we were reading, so run this again');
+    if (page.method !== METHOD) throw new Error(`the server uses method ${page.method}, but this version uses method ${METHOD}`);
+    if (week !== undefined && page.week !== week) throw new Error('the weekly run started during the download, run this again');
     page.rows.forEach(checkRow);
     rows.push(...page.rows);
     week = page.week;
     pretend ||= page.pretend === true;
-    if (page.next && (!online || page.next === after)) throw new Error(`cannot go on after ${page.next}`);
+    if (page.next && (!online || page.next === after)) throw new Error(`can't continue after ${page.next}`);
     after = page.next;
   } while (after);
   return { week, rows, pretend };
@@ -39,7 +39,7 @@ async function fetchPage(server, after) {
   const url = new URL('v1/results', server.endsWith('/') ? server : `${server}/`);
   if (after) url.searchParams.set('after', after);
   const answer = await fetch(url, { signal: AbortSignal.timeout(60_000) });
-  if (!answer.ok) throw new Error(`${url} answered ${answer.status}`);
+  if (!answer.ok) throw new Error(`${url} returned HTTP ${answer.status}`);
   return answer.json();
 }
 
@@ -58,7 +58,7 @@ function checkRow(row) {
   const whole = [people, row.usual].every(Number.isInteger) && /^20\d\d-\d\d$/.test(last);
   const outage = short === null || typeof short === 'boolean';
   if (!counts(n) || !weights(w, n) || !group(inside) || !group(outside) || !power || !fiveG || !whole || !outage || (inside && outside && !hides(inside, outside))) {
-    throw new Error(`the server sent a row that breaks the rules, for ${area} and ${network}`);
+    throw new Error(`invalid row from the server for ${area} and ${network}`);
   }
 }
 
@@ -128,9 +128,9 @@ export function writeResults(data, { week, rows, pretend }) {
 
 if (isStarted(import.meta.url)) {
   const [source, data = 'data'] = process.argv.slice(2);
-  if (!source) throw new Error('usage: node tools/results.js <server address, or a saved page> [data folder]');
+  if (!source) throw new Error('Usage: node tools/results.js <server URL or saved page> [data folder]');
   const results = await readResults(source);
   const leftOut = writeResults(data, results);
-  console.log(`Week ${results.week}: ${results.rows.length - leftOut.length} answers.`);
-  for (const { area, network } of leftOut) console.log(`Left out ${area} ${network}: no such place or network.`);
+  console.log(`Week ${results.week}: ${results.rows.length - leftOut.length} results`);
+  for (const { area, network } of leftOut) console.log(`Skipped ${area} ${network}: unknown place or network`);
 }

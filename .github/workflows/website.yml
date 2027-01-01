@@ -1,18 +1,16 @@
 name: Website
 
-# Gets the data, runs the tests with it, builds the website and publishes it on GitHub Pages. docs/launch.md has all the steps.
+# Downloads the data, runs the tests, builds the website and deploys it to GitHub Pages. See docs/launch.md for the setup.
 #
-# With the repository variable SERVER_URL it runs by itself every week, gets the grouped numbers from that server and
-# checks them. Without it, it runs only when somebody starts it, and makes a website without reports. A copy of this repository has no such variable, so nothing happens
-# there by itself.
+# If the repository variable SERVER_URL is set, this also runs weekly and adds the latest report results from that server.
+# Without it, the workflow only runs when started manually and the website has no reports. Forks don't inherit the variable.
 #
-# Everybody can read the logs and files of this job. That is fine, because the server gives out only added-up numbers, for
-# areas where at least 5 phones reported. Never let it read the votes themselves.
+# The logs and artifacts are public. Only fetch aggregated results here (areas with at least 5 phones), never individual votes.
 
 on:
   schedule:
-    - cron: '23 17 * * SUN' # Monday 01:23 in Manila. The server groups the reports at 00:00
-    - cron: '23 1 * * MON' # Monday 09:23 in Manila. A server whose weekly run failed has tried again at 08:10
+    - cron: '23 17 * * SUN' # Monday 01:23 in Manila, after the server's weekly run at 00:00
+    - cron: '23 1 * * MON' # Monday 09:23 in Manila, after the server's retry at 08:10
   workflow_dispatch:
 
 permissions: {}
@@ -38,9 +36,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - name: Get the data of the Philippines and of the world, and check it
+      - name: Download data
         run: npm run get-data
-      - name: A quarter of the tests. Each of them opens the real page in Chrome many times, and all at once are too much for one of these machines
+      # Split into four parts, because the browser tests are too heavy for a single runner.
+      - name: Run tests
         run: node --test --test-shard="$PART" --test-concurrency=2 "test/**/*.test.js"
         env:
           PART: ${{ matrix.part }}/4
@@ -59,17 +58,18 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - name: Get the data of the Philippines and of the world, and check it
+      - name: Download data
         run: npm run get-data
-      - name: Get the grouped numbers
+      - name: Download report results
         if: vars.SERVER_URL != ''
         run: node tools/results.js "$SERVER_URL"
         env:
           SERVER_URL: ${{ vars.SERVER_URL }}
-      - name: Stop here if a number breaks a promise
+      - name: Validate report results
         run: node tools/release.js reports
-      - run: npm run site
-      - name: Stop here if it is too large for GitHub Pages, which takes 1 GB
+      - name: Build website
+        run: npm run site
+      - name: Check size against the 1 GB limit of GitHub Pages
         run: |
           find build/site -type f | wc -l
           du -sm build/site

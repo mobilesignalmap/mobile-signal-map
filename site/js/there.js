@@ -38,8 +38,7 @@ export function thereParts(facts, { near, world, about, code, isNow, isSea, open
     (one ? signalThere(one, { near, tested: world.tested, until: world.until, leftOut: world.leftOut, withheld: isWithheld(one, fast) }) : failed(t('signal.title'), t('failed.signal'))));
   const fiveg = part(t('fiveg.title'), t('fiveg.waiting'), Promise.all([facts.fiveg, facts.signal, facts.mobile]), ([one, signal, fast]) =>
     fivegThere(one, near, world.nameOf, isAtWar(signal?.why, near, world.leftOut) || isWithheld(signal, fast)));
-  const last = comingPart(lastPart(null, openAbout), facts.signal, isNow, (one) => lastPart(isEstimated(one) && !isAtWar(one.why, near, world.leftOut) && t('world.source'), openAbout));
-  return { marked, sections: placeParts({ signal, mobile: speed('mobile'), fiveg, home: speed('home'), companies: companiesThere(code), last }) };
+  return { marked, sections: placeParts({ signal, mobile: speed('mobile'), fiveg, home: speed('home'), companies: companiesThere(code), last: lastPart(openAbout) }) };
 }
 
 /** A name that gets two lines only between its words: "T-Mobile" has one. */
@@ -58,13 +57,13 @@ const namesOf = (networks) => listed(networks.map(({ name }) => name));
 /** The estimate: what signalAt of world.js gives. until: the month of the last record. leftOut: the countries where we show no networks because of a war. withheld: what
  *  isWithheld says. */
 function signalThere({ networks, levels, why, farther }, { near, tested, until, leftOut, withheld }) {
-  if (isAtWar(why, near, leftOut)) return nothing(t('world.signal.war'), t(near?.cc ? 'world.signal.warWhy' : 'world.signal.warWhyDisputed')); // where we name no country on purpose, the sentence does not speak of one either
-  if (!networks.length) return nothing(t('signal.nothing'), withheld ? t('world.signal.withheldWhy') : farther.length ? t('world.signal.fartherWhy', { names: namesOf(farther) }) : t('world.signal.unknownWhy'));
+  if (isAtWar(why, near, leftOut)) return nothing(t('world.signal.hidden'), t(near?.cc ? 'world.signal.warWhy' : 'world.signal.warWhyDisputed')); // where we name no country on purpose, the sentence does not speak of one either
+  if (withheld) return nothing(t('world.signal.hidden'), t('world.signal.withheldWhy'));
+  if (!networks.length) return nothing(t('signal.nothing'), farther.length ? t('world.signal.fartherWhy', { names: namesOf(farther) }) : t('world.signal.unknownWhy'));
   if (!isEstimated({ levels })) return nothing(t('signal.nothing'), t('world.signal.nothingWhy', { names: namesOf(networks) }));
   return h('section', {}, h('h3', {}, t('signal.title')),
     h('table', { class: 'strength there' }, h('tbody', {}, networks.map(({ name }, i) => signalRow(inWords(name), levels[i])))),
-    networks.length > 1 && small(t('signal.noRank')), tested && small(testedWords(tested, near?.cc)),
-    small(levels.includes(0) && `${t('signal.gap')} `, t('world.signal.more', { until: monthName(until) })));
+    small(t('signal.source', { until: monthName(until) }), tested && ` ${testedWords(tested, near?.cc)}`, networks.length > 1 && ` ${t('signal.noRank')}`, ` ${t('world.signal.more')}`, levels.includes(0) && ` ${t('signal.gap')}`));
 }
 
 /** How often the estimate was right, for this country when enough phones tested it there. The country is that of the nearest town. tested: { others, number, range, never }, in
@@ -92,7 +91,7 @@ function speedThere(speed, about, set, near, marked) {
   return section(
     speed.away && h('p', {}, t('world.speed.next', { far: distanceIn(near?.cc, speed.away) })),
     speedFigures(speed, WORLD_STEPS[set]),
-    speed.phones < 10 && h('p', {}, t(speed.away ? 'speed.fewTestsThere' : 'speed.fewTests')),
+    speed.phones < 10 && h('p', {}, t('speed.fewTests')),
     small(t(marked ? 'world.speed.marked' : speed.away ? 'world.speed.there' : 'world.speed.around', values), ' ', credit));
 }
 

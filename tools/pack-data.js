@@ -19,7 +19,7 @@ const BLOCK = 512;
 function headOf(name, size) {
   const head = Buffer.alloc(BLOCK);
   const octal = (value, digits) => `${value.toString(8).padStart(digits, '0')}\0`;
-  if (Buffer.byteLength(name) > 100) throw new Error(`The name is too long for an archive: ${name}`);
+  if (Buffer.byteLength(name) > 100) throw new Error(`File name is too long for the archive: ${name}`);
   // Name, rights, owner, group, size, time, and room for the sum of all bytes.
   for (const [at, text] of [[0, name], [100, octal(0o644, 7)], [108, octal(0, 7)], [116, octal(0, 7)], [124, octal(size, 11)], [136, octal(0, 11)], [148, ' '.repeat(8)], [156, '0'], [257, 'ustar\x0000']]) head.write(text, at, 'latin1');
   head.write(`${octal(head.reduce((sum, byte) => sum + byte), 6)} `, 148, 'latin1');
@@ -49,8 +49,8 @@ export function filesOf(folder) {
 export function packData(folder) {
   const data = join(folder, 'data');
   const [missing] = missingParts(data);
-  if (missing) throw new Error(`${howToGet(missing)} Both archives belong together.`);
-  if (readJson(data, 'index.json').results.week !== null) throw new Error('There are answers from reports in data/. They change every week and do not belong here: run "npm run data" first.');
+  if (missing) throw new Error(`${howToGet(missing)} Both archives have to be packed together.`);
+  if (readJson(data, 'index.json').results.week !== null) throw new Error('data/ contains report results, which can\'t be packed. Run "npm run data" first.');
   return Object.entries(filesOf(folder)).map(([id, files]) => {
     const packed = pack(folder, files);
     writeFileSync(join(folder, ARCHIVES[id].file), packed);
@@ -61,5 +61,5 @@ export function packData(folder) {
 
 if (isStarted(import.meta.url)) {
   writeFileSync(join(root, 'tools/base-data.sha256'), packData(root));
-  console.log('The checksums are in tools/base-data.sha256. Commit it, and then replace the archives of the release "base-data".');
+  console.log('Updated tools/base-data.sha256. Commit it, then replace the archives in the release "base-data".');
 }

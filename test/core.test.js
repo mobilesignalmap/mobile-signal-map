@@ -67,7 +67,7 @@ test('Philippine networks: codes and brands', () => {
 // n and w in the order none, calls, weak, good
 const fresh = (n, more = {}) => labelOf({ n, w: n, short: false, ...more });
 
-test('answers: the examples in docs/method.md', () => {
+test('answers: the examples in docs/reports.md', () => {
   const cases = [
     ['nobody', fresh([0, 0, 0, 0]), 'few', null],
     ['four that agree', fresh([4, 0, 0, 0]), 'few', null],

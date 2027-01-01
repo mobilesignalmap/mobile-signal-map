@@ -1,5 +1,5 @@
 // Every number the project uses to turn reports into an answer. Change them here and nowhere else.
-// docs/method.md explains each one. The Android app has the same numbers, and spec/vectors.json tests both.
+// docs/reports.md explains each one. The Android app has the same numbers, and spec/vectors.json tests both.
 
 export const METHOD = 2; // goes up when a change here can change an answer
 

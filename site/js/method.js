@@ -1,4 +1,4 @@
-// "How this map is made". Nearly all of it is words, in i18n/. The numbers of the countries come from the same file as those on the map, so they always agree.
+// The page "Methodology". Nearly all of it is words, in i18n/. The numbers of the countries come from the same file as those on the map, so they always agree.
 
 import { article } from './article.js';
 import { h } from './dom.js';

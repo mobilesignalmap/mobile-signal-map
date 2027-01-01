@@ -1,26 +1,26 @@
-name: A barangay or town in the Philippines is wrong
-description: A name, a border or a code is wrong, or a name people use is missing. Names of towns in other countries come from GeoNames, where everybody can correct them.
+name: Barangay or town in the Philippines is wrong
+description: A name, border or code is wrong, or a commonly used name is missing. For towns in other countries, edit GeoNames.
 title: "Place: "
 labels: ["place"]
 body:
   - type: input
     id: place
     attributes:
-      label: Which place?
+      label: Place
       description: Barangay, town and province. Add the code if you know it.
     validations:
       required: true
   - type: dropdown
     id: problem
     attributes:
-      label: What is wrong?
+      label: What's wrong?
       options:
-        - The name is misspelled
-        - A name that people use is missing
-        - It is in the wrong town or province
-        - The border is wrong
+        - Misspelled name
+        - Missing a commonly used name
+        - Wrong town or province
+        - Wrong border
         - The place is missing
-        - The place does not exist any more
+        - The place no longer exists
         - Something else
     validations:
       required: true
@@ -33,5 +33,5 @@ body:
   - type: input
     id: source
     attributes:
-      label: Where can we check it?
-      description: A link to an official list, a law or an ordinance. Leave it empty if you do not have one.
+      label: Source
+      description: Link to an official list, law or ordinance, if you have one.

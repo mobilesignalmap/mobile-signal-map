@@ -104,5 +104,5 @@ export function pretend(data, week = weekOf(localDate())) {
 }
 
 if (isStarted(import.meta.url)) {
-  console.log(`Pretend reports for ${pretend(process.argv[2] ?? 'data').join('; ')}.`);
+  console.log(`Added fake reports for ${pretend(process.argv[2] ?? 'data').join('; ')}`);
 }

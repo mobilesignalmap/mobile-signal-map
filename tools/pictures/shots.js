@@ -35,7 +35,7 @@ const JOBS = [
   ['more/5g', { hash: `network=globe${SAMBAG}`, act: to('5G') }],
   ['more/5g-open', { hash: `network=globe${SAMBAG}`, act: open5g }],
   ['more/5g-list', { hash: 'network=dito&place=13.78302,121.06819', act: to('5G') }],
-  ['more/home', { hash: `network=home${SAMBAG}`, act: to('Measured speed at home and on other Wi-Fi') }],
+  ['more/home', { hash: `network=home${SAMBAG}`, act: to('Wi-Fi speed') }],
   ['more/works-here', { hash: 'network=globe&place=20.4487,121.9702' }],
   ['more/tnt', { act: search('tnt') }],
   ['more/converge', { act: search('converge') }],

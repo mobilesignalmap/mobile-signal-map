@@ -60,13 +60,13 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
   }));
 
   test('a country and a region open on the map, without a panel, and a network that is on the buttons is chosen', () => visit(async (page) => {
-    assert.deepEqual((await type(page, 'deutschland', 'Deutschland'))[0], ['Deutschland', 'Germany. See all of it on the map']);
+    assert.deepEqual((await type(page, 'deutschland', 'Deutschland'))[0], ['Deutschland', 'Germany. Show on the map']);
     await page.keyboard.press('Enter');
-    await says(page, '#message', 'Germany: tap your place on the map for more.');
+    await says(page, '#message', 'Germany: tap a place on the map for details.');
     await soon(async () => assert.ok(isIn(await view(page), [9, 48, 15, 54])));
     await type(page, 'texas', 'Texas');
     await page.keyboard.press('Enter');
-    await says(page, '#message', 'Texas: tap your place on the map for more.');
+    await says(page, '#message', 'Texas: tap a place on the map for details.');
     await soon(async () => assert.ok(isIn(await view(page), [-96, 29, -95, 30.5])));
     assert.equal(await page.$eval('#panel', ({ hidden }) => hidden), true);
     await follow(page, `network=speed&map=11/${PLACES.berlin.lat}/${PLACES.berlin.lon}`);
@@ -79,17 +79,17 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
 
   test('what the search does not know it says: a network of other places, a post code, and a name with a mistake', () => visit(async (page) => {
     const none = async (typed, words) => { await page.evaluate(() => { document.querySelector('#search').value = ''; }); await page.type('#search', typed); await says(page, '.found-none', words); };
-    await none('telkomsel', 'Telkomsel is a mobile network. The networks change with the place');
-    await none('10115', 'The search knows names, but no post codes.');
+    await none('telkomsel', 'Telkomsel is a mobile network. Search for a town first');
+    await none('10115', 'Postal codes aren’t supported.');
     await type(page, 'belrin', 'Berlin');
-    await soon(async () => assert.deepEqual(await page.$$eval('#found li', (all) => all.map((one) => [...one.children].map(({ textContent }) => textContent))), [['Berlin', 'Germany'], ['We did not find exactly this name, so here are similar ones. The search knows towns with 15,000 people or more. For a smaller one, tap it on the map.']]));
+    await soon(async () => assert.deepEqual(await page.$$eval('#found li', (all) => all.map((one) => [...one.children].map(({ textContent }) => textContent))), [['Berlin', 'Germany'], [en.world.search.similar]]));
     await page.keyboard.press('Enter');
     await place(page, 'Berlin');
   }));
 
   test('while the list is on its way the search says so, and Enter waits for it', () => visit(async (page) => {
     await page.type('#search', 'berlin');
-    await says(page, '.found-none', 'Loading the names');
+    await says(page, '.found-none', 'Loading…');
     await page.keyboard.press('Enter');
     page.release();
     await place(page, 'Berlin');
@@ -111,13 +111,13 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
 
   test('when the list does not come it says so, and that it did not find a name only when it looked', () => visit(async (page) => {
     await page.type('#search', 'berlin');
-    await says(page, '.found-none', 'The list of names did not load. Try again.');
+    await says(page, '.found-none', 'Search didn’t load. Try again.');
     await pause(500); // the last letter has had its answer too
     page.repair();
     await type(page, 'berlin', 'Berlin');
     await page.evaluate(() => { document.querySelector('#search').value = ''; });
     await page.type('#search', 'xyzxyz');
-    await says(page, '.found-none', 'We did not find this name. The search knows towns with 15,000 people or more. For a smaller one, tap it on the map.');
+    await says(page, '.found-none', en.world.search.none);
   }, { fail: /towns\/search|ph\/towns/ }));
 
   const SCREENS = [{ width: 320, height: 568 }, { width: 360, height: 640 }, PHONE, { width: 640, height: 360 }, { width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, COMPUTER, { width: 2240, height: 1260 }];
@@ -138,7 +138,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
       const { bottom, top } = one.querySelector('.ways').getBoundingClientRect();
       return top >= 0 && bottom <= innerHeight + 1 && one.scrollWidth <= one.clientWidth;
     })], [[], true]]);
-    await press(page, 'See Basel');
+    await press(page, 'Show Basel');
     await place(page, 'Basel');
     await everywhere('the place', isFree);
     await page.click('#panel .heading button');
@@ -176,13 +176,13 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
         assert.match(await text(page, '#bar'), /^Mobile Signal Map/);
       }, { before: () => { delete window.DecompressionStream; }, map: false }),
       visit(async (page) => {
-        await says(page, '#loading', 'This browser cannot draw the map. You can still search a place.');
+        await says(page, '#loading', 'This browser can’t display the map. You can still search for a place.');
         await type(page, 'berlin', 'Berlin');
         await page.keyboard.press('Enter');
         assert.match((await place(page, 'Berlin'))[en.map.speed.title.mobile], /280 Mbps/);
         await type(page, 'deutschland', 'Deutschland');
         await page.keyboard.press('Enter');
-        await says(page, '#message', 'Germany: search your town.'); // there is nothing to tap
+        await says(page, '#message', 'Germany: search for your town.'); // there is nothing to tap
         assert.deepEqual(await page.$$eval('.networks, #foot', (all) => all.map((one) => one.hidden)), [true, true]); // they do nothing without a map
         assert.doesNotMatch(await text(page, 'body'), /Loading/);
       }, { before: () => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return /webgl/.test(kind) ? null : get.call(this, kind, ...more); }; }, map: false }),
@@ -201,6 +201,6 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     assert.deepEqual(await place(page, 'Berlin'), before);
     await page.click('#panel .heading button');
     await turn(page);
-    await says(page, '#message', 'The map did not load.');
+    await says(page, '#message', 'The map didn’t load.');
   }, { small: true, zone: 'Europe/Berlin' }));
 });

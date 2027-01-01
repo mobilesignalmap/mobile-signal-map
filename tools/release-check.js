@@ -1,4 +1,4 @@
-// Looks for broken promises (docs/design.md) in a release. A public download cannot be called back.
+// Checks a release against the rules in docs/design.md. A public download can't be recalled.
 //   node tools/release-check.js             all folders in build/release
 //   node tools/release-check.js reports     only the folders named here
 // It keeps its own list of what may be in a file. If it took the list from release.js, a mistake there would pass. The real places, the towns of the world and
@@ -72,7 +72,7 @@ const CONTENTS = {
     },
   },
   'estimate-world': {
-    licence: ['creativecommons.org/publicdomain/zero/1.0', 'No number of Ookla is in here', ...GEONAMES],
+    licence: ['creativecommons.org/publicdomain/zero/1.0', 'There are no Ookla figures in this folder', ...GEONAMES],
     tables: {
       'towns.csv': { keys: 5, columns: { ...TOWN, network: words, answer: oneOf('good', '4g', 'unknown'), ...POSITION }, row: checkTownNetwork },
       'networks.csv': {
@@ -109,7 +109,7 @@ const CONTENTS = {
     },
   },
   'speeds-ookla': {
-    licence: ['creativecommons.org/licenses/by-nc-sa/4.0', 'Speedtest® by Ookla®', 'do not use it to make money', 'NAMRIA', 'PSA', 'OCHA', 'James Faeldon', ...GEONAMES],
+    licence: ['creativecommons.org/licenses/by-nc-sa/4.0', 'Speedtest® by Ookla®', 'Non-commercial use only', 'NAMRIA', 'PSA', 'OCHA', 'James Faeldon', ...GEONAMES],
     tables: {
       'world-towns.csv': {
         keys: 5,
@@ -335,6 +335,6 @@ function* readCsv(text) {
 if (isStarted(import.meta.url)) {
   const only = process.argv.length > 2 ? process.argv.slice(2) : undefined;
   const problems = checkRelease({ dir: join(root, 'build/release'), data: join(root, 'data'), only });
-  console.log(problems.length ? `${problems.length} problems.\n${problems.slice(0, 20).join('\n')}` : 'Nothing wrong found.');
+  console.log(problems.length ? `${problems.length} problems found:\n${problems.slice(0, 20).join('\n')}` : 'No problems found.');
   process.exitCode = problems.length ? 1 : 0;
 }

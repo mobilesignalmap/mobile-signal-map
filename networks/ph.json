@@ -49,11 +49,11 @@
   ],
   "satellite": ["515-01"],
   "notes": [
-    "515-05 was Sun. Its last customers moved to Smart in April 2022, so it counts as Smart.",
-    "Since 1 July 2026 Globe sells satellite service to phones for Globe and TM, with Starlink (https://www.gmanetwork.com/news/money/companies/993315/globe-officially-launches-starlink-satellite-to-mobile-service/story/). Wikipedia lists 515-01 as its code, which we could not confirm. Readings with it are never counted as signal from the ground.",
-    "The regulator ordered 3G to be switched off by 31 December 2026 (Memorandum Circular 003-09-2025). We found no proof that every site is off.",
-    "No independent virtual operator was found on 30 December 2026. The MVNO Index lists two for the Philippines: KiQ, on Smart, and Cherry Prepaid, which stopped (https://mvno-index.com/mvno-markets/philippines/).",
-    "That KiQ uses Smart's antennas is stated by the MVNO Index; KiQ's own terms say that Smart runs it. For GOMO we rely on a report that quotes its help page, because the page itself did not load. For TM, Globe's app lists it as a Globe product; no page of Globe's that we could open says whose antennas it uses.",
-    "Globe's website refuses scripts (403), so its pages were not read."
+    "515-05 belonged to Sun, whose last customers moved to Smart in April 2022. It counts as Smart.",
+    "Globe has sold satellite service to phones for Globe and TM, with Starlink, since 1 July 2026 (https://www.gmanetwork.com/news/money/companies/993315/globe-officially-launches-starlink-satellite-to-mobile-service/story/). Wikipedia lists 515-01 as its code, which couldn't be confirmed. Measurements with this code never count as ground signal.",
+    "The regulator ordered 3G to be switched off by 31 December 2026 (Memorandum Circular 003-09-2025). No confirmation was found that every site is off.",
+    "No independent virtual operator was found on 30 December 2026. The MVNO Index lists two for the Philippines: KiQ, on Smart, and Cherry Prepaid, which has closed (https://mvno-index.com/mvno-markets/philippines/).",
+    "The MVNO Index says KiQ uses Smart's network, and KiQ's terms say Smart operates it. For GOMO, the source is an article that quotes its help page, which didn't load. Globe's app lists TM as a Globe product, but no Globe page that could be opened says which network it uses.",
+    "Globe's website blocks scripts (403), so its pages weren't read."
   ]
 }

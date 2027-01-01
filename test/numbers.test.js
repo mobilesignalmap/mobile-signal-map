@@ -59,14 +59,12 @@ describe('the numbers about the data', { skip: noData || noWorld }, () => {
     says('README.md', `${globe === smart ? `${globe} of Globe and Smart towers` : `${globe} of Globe towers, ${smart} of Smart towers`} and ${percent(old, 1)} of towers elsewhere were last seen before 2020.`);
   });
 
-  test('docs/data.md: how many towns of Kenya have a mobile speed', () => {
-    says('docs/data.md', `only ${speeds.filter(([country]) => country === 'KE').length} of the ${townCount(data, 'KE')} towns of Kenya in the list have a number for mobile internet`);
-  });
-
-  test('docs/data.md: 5G in Nairobi and in the rest of Kenya', () => {
-    const towns = new Set(fivegRows(data).filter(([country]) => country === 'KE').map(([, , name]) => name));
-    assert.ok(!towns.has('Nairobi'));
-    says('docs/data.md', `${['No other town', 'One other town', 'Two other towns', 'Three other towns', 'Four other towns', 'Five other towns'][towns.size] ?? `${towns.size} other towns`} of Kenya`);
+  test('docs/data.md: how many towns in Kenya and barangays in Bohol have a mobile speed', () => {
+    says('docs/data.md', `Only ${speeds.filter(([country]) => country === 'KE').length} of the ${townCount(data, 'KE')} towns in Kenya have a mobile speed.`);
+    const { towns, provinces } = readJson(data, 'ph/towns.json');
+    const codes = towns.filter(([, , province]) => provinces[province] === 'Bohol').map(([code]) => code);
+    const withSpeed = codes.map((code) => `ookla/mobile/ph/town/${code}.json`).filter((file) => existsSync(join(data, file))).flatMap((file) => Object.keys(readJson(data, file).barangays));
+    says('docs/data.md', `Only ${withSpeed.length} of the ${number(codes.flatMap((code) => readJson(data, `ph/town/${code}.json`).barangays).length)} barangays in Bohol have a mobile speed.`);
   });
 
   test('when a phone last showed 5G in the Philippines', () => {

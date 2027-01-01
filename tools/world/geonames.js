@@ -21,7 +21,7 @@ const lines = (text) => text.split('\n').filter(Boolean).map((line) => line.spli
 export async function readTowns() {
   const zip = await sourceFile('towns');
   const { stdout, status, error } = spawnSync('unzip', ['-p', zip], { maxBuffer: 2 ** 28 });
-  if (error || status !== 0) throw new Error(`${zip} could not be unpacked. Is unzip installed?`);
+  if (error || status !== 0) throw new Error(`Failed to unpack ${zip}. Check that unzip is installed.`);
   return townsOf(stdout.toString(), readFileSync(await sourceFile('regions'), 'utf8'));
 }
 
@@ -56,7 +56,7 @@ export async function namesBeside() {
   const { features } = readJson(await sourceFile('disputed'));
   const nameOf = ({ properties: { BRK_NAME: name } }) => name.replace('\ufeff', '');
   const missing = [...KEPT, ...GROUPS].filter((name) => !features.some((one) => nameOf(one) === name));
-  if (missing.length) throw new Error(`Natural Earth has no disputed area with the name ${missing.join(', ')}. Look at ${import.meta.filename}.`);
+  if (missing.length) throw new Error(`Natural Earth has no disputed area named ${missing.join(', ')}. Check ${import.meta.filename}.`);
   const rows = rowsInside(features.filter((one) => !KEPT.includes(nameOf(one))).flatMap((one) => (GROUPS.includes(nameOf(one)) ? boxAround(polygonsOf([one])) : polygonsOf([one]))));
   const steps = [-CLOSE, 0, CLOSE];
   return ({ lat, lon, country, region }) => {

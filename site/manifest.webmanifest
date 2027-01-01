@@ -1,7 +1,7 @@
 {
   "name": "Mobile Signal Map",
   "short_name": "Signal Map",
-  "description": "How good mobile signal and mobile internet are: around the world, and in every barangay of the Philippines.",
+  "description": "Map of 4G signal, mobile and Wi-Fi speeds, and 5G around the world, with barangay-level detail for the Philippines.",
   "lang": "en",
   "id": "./",
   "start_url": "./",

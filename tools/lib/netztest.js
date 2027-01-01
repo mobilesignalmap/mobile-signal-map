@@ -38,7 +38,7 @@ async function keep(month, file, [west, south, east, north]) {
     const out = openSync(csv, 'w');
     const { error, status } = spawnSync('unzip', ['-p', zip, '*.csv'], { stdio: ['ignore', out, 'inherit'] });
     closeSync(out);
-    if (error || status !== 0) throw new Error(`${zip} could not be unpacked. Is unzip installed?`);
+    if (error || status !== 0) throw new Error(`Failed to unpack ${zip}. Check that unzip is installed.`);
     // The country is often left out in these tables, so we take every position in its box.
     runSql(`copy (
       select ${quote(month)} as month, time_utc[:10] as day, lat::double as lat, "long"::double as lon, try_cast(loc_accuracy as double) as accuracy, cat_technology as technology,

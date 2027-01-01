@@ -3,7 +3,7 @@ package io.github.mobilesignalmap
 import org.json.JSONArray
 import org.json.JSONObject
 
-// What goes to the server, and what has to be deleted there. docs/design.md has the server's side of this.
+// What goes to the server, and what has to be deleted there. docs/reports.md has the server's side of this.
 
 const val CONSENT = 2 // goes up when the text the owner agrees to changes
 const val FORGET_AT_ONCE = 500 // the server takes no more in one request

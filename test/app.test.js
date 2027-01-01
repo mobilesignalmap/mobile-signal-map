@@ -6,7 +6,7 @@ import { test } from 'node:test';
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const texts = [...read('android/app/src/main/res/values/strings.xml').matchAll(/<string name="(\w+)">(.*?)<\/string>/gs)].map(([, key, value]) => [key, value]);
 
-// All we know is that a phone showed 5G and measured a 5G signal: docs/method.md.
+// All we know is that a phone showed 5G and measured a 5G signal: docs/reports.md.
 test('no text says that a phone was connected to 5G, unless it also says that this can be wrong', () => {
   const doubt = /can sometimes be wrong/;
   for (const [key, value] of texts) assert.ok(!/\b(used|connected to) 5G\b/.test(value) || doubt.test(value), `${key}: ${value}`);

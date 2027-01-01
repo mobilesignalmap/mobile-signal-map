@@ -1,8 +1,8 @@
 The pictures in this folder
 
 Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps was accessed on 30 December 2026 from AWS. Based on our analysis of Speedtest® by Ookla® Global Fixed and Mobile Network Performance Maps for July to September 2026. Ookla trademarks used under license and reprinted with permission.
-Licence: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
+License: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
 Data: https://github.com/teamookla/ookla-open-data
-Changed: averages, rounded, as colours of a map.
-Shape of the Philippines and names of its places: NAMRIA and PSA through OCHA, CC BY 3.0 IGO. Land of the world: Natural Earth, public domain. Names of towns in other countries: GeoNames, CC BY 4.0.
-Streets, where there are some: OpenFreeMap, OpenMapTiles, OpenStreetMap, ODbL. Tests with 5G, where there are some: RTR-Netztest, CC BY 4.0.
+Changed: averaged, rounded and drawn as map colors.
+Philippine borders and place names: NAMRIA and PSA via OCHA, CC BY 3.0 IGO. Land areas: Natural Earth, public domain. Town names in other countries: GeoNames, CC BY 4.0.
+Basemap, where shown: OpenFreeMap, OpenMapTiles, OpenStreetMap, ODbL. 5G tests, where shown: RTR-Netztest, CC BY 4.0.

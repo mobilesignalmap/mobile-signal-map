@@ -83,10 +83,10 @@ test('links and bold words in a text become parts of the page, and nothing else 
 // What they say
 
 test('the estimate never promises more than it can', () => {
-  assert.deepEqual(english.map.level, ['Not enough records', '4G likely', 'Good signal likely']);
+  assert.deepEqual(english.map.level, ['Not enough data', '4G likely', 'Good signal likely']);
   const texts = [...walk(english.map), ...walk(english.about)].map(([, text]) => text);
   assert.deepEqual(texts.filter((text) => /strong signal likely|dBm|\bbars?\b|no 5G|no DITO/i.test(text)), []);
-  assert.deepEqual(texts.filter((text) => /no signal/i.test(text) && !/does not mean there is no signal/.test(text)), []);
+  assert.deepEqual(texts.filter((text) => /no signal/i.test(text) && !/doesn’t mean there’s no signal/.test(text)), []);
 });
 
 test('the words stay neutral about the networks', () => {
@@ -99,10 +99,10 @@ test('5G: nothing says that a phone used it or was connected to it', () => {
 
 test('the page says what the key and the numbers mean', () => {
   const about = english.about.parts.flatMap(({ text }) => text).join(' ');
-  for (const part of ['Smart does not let us use its list of 5G places', 'We never guess it from fast internet', 'about 2 out of 3 phones had strong or good signal, but not equally often for each network', 'Inside a building the signal can be much weaker', '9 out of 10 were on 4G', 'not from satellites', 'in 87 places where our map is grey', 'in 694 places in the Philippines, made from 2018 to 2026', 'In grey places it was about the same', 'means within about a kilometre', 'about 10 kilometres wide', 'They do not say which company it was', 'The tests do not say which network they used']) assert.ok(about.includes(part), part);
-  assert.match(english.map.legend.grey, /it can be just as good/);
+  for (const part of ['Network claims haven’t been verified', 'correct in 67% of 157 test locations', 'Don’t use it to compare networks', 'Most DITO towers are missing', 'within about a kilometer', '10 km when zoomed out', 'for all providers combined', 'The network isn’t known']) assert.ok(about.includes(part), part);
+  assert.match(english.map.legend.grey, /may still get a signal/);
   const method = all({ method: english.method }).join(' ');
-  for (const part of ['iPhones do not tell the strength, so we left them out', 'one model of phone, and in 6 out of 10 places a single test', 'It was not right equally often for each network']) assert.ok(method.includes(part), part);
+  for (const part of ['signal strength for most Android tests', 'one phone model, and 6 in 10 have a single test', 'Accuracy differs between networks', '5G isn’t inferred from fast speeds', 'whether the phone was indoors or outdoors']) assert.ok(method.includes(part), part);
 });
 
 test('About has the order of a place, and says what may be used', () => {
@@ -110,7 +110,8 @@ test('About has the order of a place, and says what may be used', () => {
   assert.deepEqual([map.signal.title, map.speed.title.mobile, map.fiveg.title, map.speed.title.home, map.provider.title], PARTS);
   assert.deepEqual(about.parts.map(({ title }) => title).filter((title) => PARTS.includes(title)), PARTS);
   const use = about.use.lines.join(' ');
-  for (const part of ['CC0', 'CC BY-NC-SA 4.0', 'MIT', 'method.html', 'not to make money']) assert.ok(use.includes(part), part);
+  for (const part of ['CC0', 'CC BY-NC-SA 4.0', 'MIT', 'non-commercial use only']) assert.ok(use.includes(part), part);
+  for (const [{ text: [words] }] of [about.parts, about.world]) assert.ok(words.includes('(method.html)'));
 });
 
 test('the words about a level are the same in the key, in About and on the page about the method', () => {
@@ -121,6 +122,6 @@ test('the words about a level are the same in the key, in About and on the page 
 
 test('a place without any record: whose tests, from when to when, and only what we looked for', async () => {
   await speak('map');
-  assert.match(t('works.nowhere', { from: 'October 2025', to: 'September 2026' }), /4G masts near here\. From October 2025 to September 2026 we found no speed test of 1 Mbps or more on mobile internet within 2 km\./);
+  assert.match(t('works.nowhere', { from: 'October 2025', to: 'September 2026' }), /Ookla’s data has no mobile speed test of 1 Mbps or more within 2 km from October 2025 to September 2026\./);
   assert.deepEqual(all(english).filter((text) => /nobody (ran|tested)/i.test(text)), []);
 });

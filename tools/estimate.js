@@ -137,6 +137,6 @@ if (isStarted(import.meta.url)) {
   writeText(join(folder, 'grid.json'), `${JSON.stringify({
     about: 'Estimated 4G signal, from the antennas phones recorded for the Mozilla Location Service. Public domain.', until: '2024-03', ...frame, networks: list,
   }, null, 1)}\n`);
-  console.log(`${cells.length} hexagons touch land. With an answer: ${list.map(({ name, cells: some }) => `${name} ${some}`).join(', ')}.`);
-  console.log(`In ${other} cases the smooth map says something else than the estimate at the middle of a hexagon.`);
+  console.log(`${cells.length} hexagons on land. With an estimate: ${list.map(({ name, cells: some }) => `${name} ${some}`).join(', ')}`);
+  console.log(`The smoothed map differs from the estimate at the hexagon center in ${other} cases.`);
 }

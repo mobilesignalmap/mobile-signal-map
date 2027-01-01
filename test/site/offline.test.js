@@ -39,7 +39,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     await drawn(page);
     assert.deepEqual(await place(page, 'Sambag I'), before);
     await page.evaluate(() => { location.hash = '#network=globe&town=0401014000'; });
-    await says(page, '#message', 'This place did not load.');
+    await says(page, '#message', 'This place didn’t load.');
   }));
 
   test('a file that is still on its way when the first copies are made gets its copy too', () => website(async ({ page, address }) => {
@@ -58,7 +58,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
       isHeld = false;
       held[0]();
       const said = await place(page, 'Sambag I');
-      assert.match(said['Measured speed at home and on other Wi-Fi'], /Mbps download/);
+      assert.match(said['Wi-Fi speed'], /Mbps download/);
       await hasCopies(page);
     } finally {
       host.close();
@@ -198,7 +198,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     build();
     mark(out, 'two');
     await show('method.html');
-    await says(page, 'h1', 'How this map is made');
+    await says(page, 'h1', 'Methodology');
     assert.equal(await versions(page), 'two');
   }));
 

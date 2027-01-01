@@ -1,5 +1,5 @@
 {
- "about": "How often \"Good signal likely\" was right outside of the Philippines: in this share of the places phones measured strong or good 4G. Made by proof/world.js from the tests of RTR-Netztest (CC BY 4.0). It explains the words in show. places: only independent ones. right: that share, from 10 places on. model: the share of one model of phone, where it made most of the places.",
+ "about": "Accuracy of \"Good signal likely\" outside the Philippines, by country. Written by proof/world.js, which explains the values of show. Source: RTR-Netztest (CC BY 4.0). places: independent places tested. right: share of them where phones measured strong or good 4G, from 10 places. model: share of the most common phone model, if it is over half.",
  "from": "2022-04",
  "until": "2024-09",
  "others": [6, 9],

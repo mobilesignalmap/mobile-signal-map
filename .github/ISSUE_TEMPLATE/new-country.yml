@@ -1,39 +1,38 @@
-name: A country as complete as the Philippines
-description: You want to add villages with borders, brands, 5G or home internet companies for your country.
+name: Full data for a country
+description: Add local borders, SIM brands, published 5G locations or home internet providers for a country.
 title: "Country: "
 labels: ["country"]
 body:
   - type: markdown
     attributes:
       value: |
-        Every country is on the map already. This is about more than that: docs/add-a-country.md says what the Philippines has and other countries do not, and what is missing for a second one.
-        For a wrong or missing network there is a shorter form.
-        You do not need all the answers to start.
+        Every country already has basic data. This form is for bringing one to the same level of detail as the Philippines. See docs/add-a-country.md for what that involves.
+        For a wrong or missing network, use the network form instead. Partial answers are fine.
   - type: input
     id: country
     attributes:
-      label: Which country?
+      label: Country
     validations:
       required: true
   - type: textarea
     id: places
     attributes:
-      label: Is there an open file with the borders of towns or villages?
-      description: Add the link and the licence. Anyone must be allowed to use it, also to make money.
+      label: Open data with town or village borders
+      description: Link and license. The license has to allow any use, including commercial.
     validations:
       required: true
   - type: textarea
     id: more
     attributes:
-      label: What else do you know a source for?
-      description: The brands on SIM cards, what networks say about their 5G, companies for home internet. A link for each.
+      label: Other sources
+      description: SIM brands, 5G locations published by the networks, home internet providers. Add a link for each.
   - type: dropdown
     id: help
     attributes:
-      label: What would you like to do?
+      label: How would you like to help?
       options:
-        - I will make the files
-        - I can check what somebody else makes
-        - I only want to suggest it
+        - I'll prepare the files
+        - I can review someone else's files
+        - I'm only suggesting the country
     validations:
       required: true

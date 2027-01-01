@@ -52,7 +52,7 @@ export function matchDito(list, { towns, findBarangay, findTowns }) {
     const has = (code) => all.filter((one) => findBarangay(one, code)).length;
     const here = findTowns(name, DITO_AREAS[area]);
     const [town] = findTowns(name).sort((a, b) => has(b) - has(a) || here.includes(b) - here.includes(a));
-    if (!town) throw new Error(`No town is called ${name}`);
+    if (!town) throw new Error(`Unknown town ${name}`);
     for (const written of all) {
       const one = DITO_SPELT[town]?.[written] ?? written;
       const code = findBarangay(one, town) ?? (town === MAKATI && MOVED.has(one) ? findBarangay(one, TAGUIG) : null);
@@ -71,7 +71,7 @@ const SPELT = { Baliuag: 'Baliwag', Malabanon: 'Malabon', Norzaragay: 'Norzagara
 /** The code of a town that a list or an article names. Fails when it can be two. */
 export function townCode([province, name], { findTowns }) {
   const found = findTowns(SPELT[name] ?? name, province);
-  if (found.length !== 1) throw new Error(`${name}, ${province}: ${found.length} towns have this name`);
+  if (found.length !== 1) throw new Error(`${name}, ${province}: ${found.length} matching towns, expected 1`);
   return found[0];
 }
 
@@ -86,7 +86,7 @@ export const LISTS = {
     const list = readDito(await page('dito'));
     const { barangays, unsure, unsureTowns } = matchDito(list, places);
     const names = new Set(list.flatMap(([area, town, all]) => all.map((one) => `${area} ${town} ${one}`))).size; // one of them stands there twice
-    console.log(`DITO's list has ${names} names. ${unsure.length} of them can mean no barangay or more than one:\n  ${unsure.join('; ')}`);
+    console.log(`DITO's list has ${names} names. ${unsure.length} don't match exactly one barangay:\n  ${unsure.join('; ')}`);
     return { names, codes: barangays.map(places.townOf), barangays, unsure: unsureTowns };
   },
   async 'tm-list'(places) {

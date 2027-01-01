@@ -41,30 +41,28 @@ export function makeIndex(data, { networks, tested, leftOut, untested }) {
 /** The LICENSE.txt of data/world/. */
 export const credits = () => {
   const [mozilla, outlines, towns, tests] = ['mozilla', 'outlines', 'towns', 'netztest'].map(sourceOf);
-  return `The world outside of the Philippines: what is in this folder, and whose it is
+  return `Licenses of the files in this folder (countries other than the Philippines)
 
-signal/      Where phones recorded 4G antennas until March 2024, from the ${mozilla.name}.
-             ${mozilla.licence}: ${mozilla.licenceUrl}
+signal/      Estimated 4G signal and the network list (networks/world.json in the repo). CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+             Calculated from the ${mozilla.name}, March 2024. ${mozilla.licence}: ${mozilla.licenceUrl}
              Source: ${mozilla.url}
-             We worked out the masts, the signal around them and the squares in which a network is shown. The names of the networks are our own list,
-             networks/world.json in the repository. Our part is CC0: https://creativecommons.org/publicdomain/zero/1.0/
-             Which countries a code belongs to is checked with ${outlines.name}. ${outlines.licence}: ${outlines.url}
+             Countries: ${outlines.name}. ${outlines.licence}: ${outlines.url}
              ${YES_OR_NO}
 
-land.bin.gz  The land of the world, from ${outlines.name}. ${outlines.licence}.
+land.bin.gz  Land areas: ${outlines.name}. ${outlines.licence}: ${outlines.url}
 
 towns/, zones.json
-             Names, positions, people and time zones of towns, and names of regions and countries: GeoNames, ${towns.url}
+             Names, positions, population and time zones of towns, names of regions and countries: GeoNames, ${towns.url}
              ${towns.licence}: ${towns.licenceUrl}
-             Changed: only places with 1,000 people or more and seats of government, cut into files, no region and country at disputed places, and a box around
-             most of the people of each time zone. For the search we took names in the language of the country and in up to about 20 others, and added
-             a few names of countries. Some Chinese names we wrote with the simple signs of today.
+             Changed: limited to places with at least 1,000 people and seats of government, and split into files. Regions and countries removed in disputed
+             areas. Time zones reduced to a box around most of their people. Names for the search limited to the local language and up to about 20 others, with
+             a few country names added and some Chinese names converted to simplified characters.
 
-5g/          Phones that showed 5G: RTR-Netztest, by the Austrian Regulatory Authority for Broadcasting and Telecommunications (RTR), ${tests.url}
+5g/          5G detected by phones: RTR-Netztest, Austrian Regulatory Authority for Broadcasting and Telecommunications (RTR), ${tests.url}
              ${tests.licence}: ${tests.licenceUrl}
-             Changed: only the town (numbers of GeoNames, credit above), the network and the newest month, since January 2025.
+             Changed: reduced to the town (GeoNames ID, credit above), the network and the newest month, since January 2025.
 
-None of them checked or approved this. The measured speeds are not in this folder. They have their own licence, in the folder ookla.
+None of these sources have reviewed or approved this. Speeds are in ../ookla/, under a different license.
 `;
 };
 
@@ -75,8 +73,9 @@ if (isStarted(import.meta.url)) {
   const size = writeTile(join(data, 'signal/index.bin.gz'), head, ...bytes);
   writeText(join(data, 'LICENSE.txt'), credits());
   writeText(join(root, 'data/ookla/world/LICENSE.txt'), notice({
-    title: 'Measured speeds of the whole world', months: SPEED_MONTHS,
-    changes: 'We averaged the squares into larger ones, and cut them into files. A square with fewer than 5 phones has no number of its own, only the colour of the one around it. In countries where a war is fought such squares are left out.',
+    title: 'Mobile and Wi-Fi speeds worldwide', months: SPEED_MONTHS,
+    changes: `Averaged the tiles into larger ones and split them into files. Tiles with fewer than 5 devices have no values, only the color of a larger tile
+around them. They are left out in countries where networks are not shown because of an armed conflict or attacks on cell towers.`,
   }));
   console.log(`index: ${size} bytes`);
 }

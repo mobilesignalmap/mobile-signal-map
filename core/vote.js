@@ -22,7 +22,7 @@ export function lowerMiddle(levels) {
 /**
  * One vote from one phone's visits to one area on one network.
  * A visit is { day, level, inside, showed5g }: day is a day number, inside is true, false or null when unknown, and showed5g is
- * true when the phone showed 5G, also when that only came on top of 4G. docs/method.md says what that takes.
+ * true when the phone showed 5G, also when that only came on top of 4G. docs/reports.md says what that takes.
  * Several visits on one day are first made into one, so a phone left on a desk all night counts once.
  * The day of the vote is the newest day that had its level. A phone that lost signal in one outage and later came back once
  * must not make that outage look longer.

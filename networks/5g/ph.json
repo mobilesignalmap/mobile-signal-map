@@ -1,23 +1,23 @@
 {
-  "about": "What each network says about its own 5G, in the same way for all three. That is theirs, and not ours to license. A source with \"since\" is a list that tools/fiveg.js reads: \"names\" is how many names it had on the day under \"read\", so that we notice a change. The news stands here, from articles that were opened on that day: only cities, towns and provinces that are named without doubt, and only where the words are about 5G. To withdraw a source, remove its entry and run node tools/fiveg.js.",
+  "about": "Where each network says it has 5G, collected by the same rules for all three. This information belongs to the networks and isn't covered by this project's license. Sources with \"since\" are lists read by tools/fiveg.js, and \"names\" is the number of entries on the date in \"read\", to detect changes. News sources are articles opened on that date. They only include cities, towns and provinces that are named unambiguously and in connection with 5G. To withdraw a source, remove its entry and run node tools/fiveg.js.",
   "read": "2026-12-30",
   "sources": [
     {
       "id": "dito-list", "network": "dito", "kind": "list", "title": "5G Network Coverage", "url": "https://dito.ph/network-coverage/5g",
       "since": "2025-03", "names": 660,
-      "note": "The copies of 27 March and 19 May 2025 in Common Crawl have the same 660 names as the page on 30 December 2026."
+      "note": "The Common Crawl copies of 27 March and 19 May 2025 have the same 660 names as the page on 30 December 2026."
     },
     {
       "id": "dito-2022-06", "network": "dito", "kind": "news", "who": "ministry", "publisher": "Bangsamoro Ministry of Transportation and Communications",
       "title": "DITO 5G Now in Bangsamoro Government Center", "url": "https://motc.bangsamoro.gov.ph/dito-5g-now-in-bangsamoro-government-center/",
       "date": "2022-06-22",
       "towns": [["Maguindanao del Norte", "Cotabato City"]],
-      "note": "The ministry says it, not DITO."
+      "note": "Published by the ministry, not by DITO."
     },
     {
       "id": "tm-list", "network": "globe", "kind": "streets", "who": "tm", "title": "TM 5G Locations", "url": "https://www.tmtambayan.ph/5g",
       "since": "2024-04", "names": 104,
-      "note": "TM is a brand of Globe. The copies of 21 April 2024 in Common Crawl have the same towns and streets as the six pages on 30 December 2026."
+      "note": "TM is a Globe brand. The Common Crawl copies of 21 April 2024 have the same towns and streets as the six pages on 30 December 2026."
     },
     {
       "id": "globe-2021-02", "network": "globe", "kind": "news", "publisher": "Manila Bulletin",
@@ -42,7 +42,7 @@
       "title": "Globe Expands 5G and LTE to Empower Communities in Camarines Sur", "url": "https://mb.com.ph/2026/04/16/globe-expands-5g-and-lte-to-empower-communities-in-camarines-sur",
       "date": "2026-04-16",
       "towns": [["Camarines Sur", "Naga City"]],
-      "note": "The other towns in the article got LTE."
+      "note": "The article only mentions LTE for the other towns."
     },
     {
       "id": "globe-2026-06-bago", "network": "globe", "kind": "news", "publisher": "The POST",
@@ -67,28 +67,28 @@
       "title": "PGBh Convenes Internet Service Providers Roundtable", "url": "https://boholinvest.bohol.gov.ph/2026/08/26/pgbh-convenes-internet-service-providers-roundtable/",
       "date": "2026-08-26",
       "towns": [["Bohol", "Baclayon"], ["Bohol", "Dauis"], ["Bohol", "Loboc"], ["Bohol", "Panglao"], ["Bohol", "Tagbilaran"]],
-      "note": "What Globe and Smart reported at a meeting of the province on 5 August 2026."
+      "note": "Reported by Globe and Smart at a provincial meeting on 5 August 2026."
     },
     {
       "id": "globe-2026-10-bulacan", "network": "globe", "kind": "news", "publisher": "LionhearTV",
       "title": "Globe Boosts 5G Connectivity, Backs Bulacan's Continued Growth", "url": "https://www.lionheartv.net/2026/10/globe-boosts-5g-connectivity-backs-bulacans-continued-growth/",
       "date": "2026-10-23",
       "provinces": ["Bulacan"],
-      "note": "It names towns with a better network, but does not say that each of them has 5G. Opened on 31 December 2026."
+      "note": "The article names towns with an improved network but doesn't confirm 5G for each of them. Opened on 31 December 2026."
     },
     {
       "id": "globe-2026-10-nueva-ecija", "network": "globe", "kind": "news", "publisher": "GizGuide",
       "title": "Globe expands 5G coverage, upgrades network across Nueva Ecija", "url": "https://www.gizguide.com/2026/10/globe-network-upgrade-nueva-ecija.html",
       "date": "2026-10-30",
       "provinces": ["Nueva Ecija"],
-      "note": "It names towns with a better network, but does not say that each of them has 5G."
+      "note": "The article names towns with an improved network but doesn't confirm 5G for each of them."
     },
     {
       "id": "globe-2026-12", "network": "globe", "kind": "share", "publisher": "Daily Tribune",
       "title": "NCR's 5G coverage grows — Globe", "url": "https://tribune.net.ph/2026/12/28/ncrs-5g-coverage-grows-globe",
       "date": "2026-12-28",
       "provinces": ["Metro Manila"],
-      "note": "The number is for Metro Manila together with key cities in the Visayas and Mindanao, which the article does not name."
+      "note": "The figure covers Metro Manila and key cities in the Visayas and Mindanao, which the article doesn't name."
     },
     {
       "id": "smart-2021-02", "network": "smart", "kind": "news", "publisher": "MyCebu.ph",
@@ -101,7 +101,7 @@
       "title": "Smart expands 5G network to over 2,600 sites across Philippines", "url": "https://developingtelecoms.com/telecom-technology/wireless-networks/11057-smart-expands-5g-network-to-over-2-600-sites-across-philippines.html",
       "date": "2021-04-30",
       "provinces": ["Aklan", "Benguet", "Bulacan", "Cavite", "Cebu", "Iloilo", "Laguna", "Misamis Oriental", "Pampanga", "Rizal", "Zamboanga Sibugay"],
-      "note": "It also names Davao, which is not the name of one province."
+      "note": "Also mentions Davao, which doesn't match a single province."
     },
     {
       "id": "smart-2021-05", "network": "smart", "kind": "news", "publisher": "Inquirer Technology",
@@ -109,7 +109,7 @@
       "date": "2021-05-29",
       "towns": [["Pampanga", "Angeles City"], ["Benguet", "Baguio City"], ["Cavite", "Cavite City"], ["Cebu", "Cebu City"], ["Davao del Sur", "Davao City"], ["Negros Occidental", "Bacolod"], ["Aklan", "Malay"], ["Misamis Oriental", "Cagayan de Oro"], ["Cebu", "Argao"]],
       "provinces": ["Batangas", "Laguna", "Pampanga", "Pangasinan"],
-      "note": "Boracay belongs to the town of Malay. Batangas can be the city or the province: both are in the province. Quezon can be Quezon City or the province, so it is left out."
+      "note": "Boracay is part of Malay. Batangas could be the city or the province, and the province covers both. Quezon could be Quezon City or the province, so it's left out."
     },
     {
       "id": "smart-2021-06", "network": "smart", "kind": "news", "publisher": "Tech Patrol",
@@ -122,7 +122,7 @@
       "title": "PLDT & Smart speeds up Visayas rollout", "url": "https://mb.com.ph/2021/07/16/pldt-smart-speeds-up-visayas-rollout/",
       "date": "2021-07-16",
       "towns": [["Leyte", "Tacloban"], ["Leyte", "Ormoc"], ["Leyte", "Baybay"], ["Leyte", "Villaba"], ["Leyte", "Tolosa"], ["Leyte", "Albuera"], ["Leyte", "Tanauan"], ["Samar", "Calbayog"], ["Samar", "Santa Margarita"], ["Eastern Samar", "Borongan"], ["Northern Samar", "Catarman"], ["Northern Samar", "Bobon"]],
-      "note": "It also names Bangkerohan, which is not a town."
+      "note": "Also mentions Bangkerohan, which isn't a town."
     },
     {
       "id": "smart-2022-08", "network": "smart", "kind": "news", "publisher": "Manila Bulletin",
@@ -141,7 +141,7 @@
       "title": "PGBh Convenes Internet Service Providers Roundtable", "url": "https://boholinvest.bohol.gov.ph/2026/08/26/pgbh-convenes-internet-service-providers-roundtable/",
       "date": "2026-08-26",
       "provinces": ["Bohol"],
-      "note": "Smart said that most towns of Bohol have 5G. It named none."
+      "note": "Smart said most towns in Bohol have 5G but didn't name any."
     },
     {
       "id": "smart-2026-11-siargao", "network": "smart", "kind": "news", "publisher": "Inquirer Technology",

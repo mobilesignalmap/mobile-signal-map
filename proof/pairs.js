@@ -86,7 +86,7 @@ if (isStarted(import.meta.url)) {
   console.log(`In the Philippines, ${ALL.join(' to ')}: ${home.filter(isRight).length} of ${home.length}. In other countries, ${THEN.join(' to ')}:`);
   const found = Object.fromEntries(Object.entries(votes).map(([name, some]) => [name, compare(some)]));
   const words = {
-    '"Good signal likely" and "4G likely"': 'good,4g', '"Good signal likely" and "Not enough records"': 'good,unknown', '"4G likely" and "Not enough records"': '4g,unknown',
+    '"Good signal likely" and "4G likely"': 'good,4g', '"Good signal likely" and "Not enough data"': 'good,unknown', '"4G likely" and "Not enough data"': '4g,unknown',
   };
   const of = (test) => Object.fromEntries(Object.entries(found).map(([name, pairs]) => [name, says(pairs.filter(test))]));
   show('Our words', [

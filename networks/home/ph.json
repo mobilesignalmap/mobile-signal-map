@@ -75,13 +75,13 @@
     { "name": "Zafra Cable", "also": ["ZCTN"], "how": "fibre", "source": "http://zafra-cable.tv/about/", "towns": { "Bohol": ["Panglao"] } }
   ],
   "notes": [
-    "Not complete. The regulator (NTC) registers internet providers, but its website refuses scripts (403), so its list was not read. These are companies whose own page we opened, or that PeeringDB lists as an internet provider for homes in the Philippines.",
-    "\"closed\": the company's website refuses scripts (403), so we did not read where it sells. The page says so, because an empty row would look like the company's fault.",
-    "\"site\" is where a visitor should land when the source is not a page of the company, or not one for visitors.",
-    "\"towns\" has only cities and towns that the company names on its page as places it serves. It may serve others, and not every street in these.",
-    "\"parts\" has the provinces in which a company sells, when it does not name towns. It is the same as the words in \"area\", as a list.",
-    "SKY said in July 2024 that it uses the fibre network of Converge (https://mysky.com.ph/sky-converge).",
-    "Home Wi-Fi with a SIM inside, such as DITO Home WoWFi and PLDT Home WiFi, runs on a mobile network and is in networks/ph.json.",
-    "Companies that sell only to businesses are left out."
+    "Incomplete. The regulator (NTC) registers internet providers, but its website blocks scripts (403), so its list isn't included. The providers here have a website that was checked, or are listed in PeeringDB as home internet providers in the Philippines.",
+    "\"closed\": the provider's website blocks scripts (403), so its service area couldn't be read. The website mentions this, to make clear that the missing data isn't the provider's fault.",
+    "\"site\": link for visitors, if the source isn't a page of the provider or isn't meant for visitors.",
+    "\"towns\": only cities and towns that the provider lists as served. It may serve others, and may not reach every street in these.",
+    "\"parts\": provinces where the provider operates, if it doesn't list towns. Same content as \"area\", as a list.",
+    "SKY said in July 2024 that it uses Converge's fiber network (https://mysky.com.ph/sky-converge).",
+    "Home Wi-Fi with a SIM, such as DITO Home WoWFi and PLDT Home WiFi, runs on a mobile network and is listed in networks/ph.json.",
+    "Providers that only sell to businesses are left out."
   ]
 }

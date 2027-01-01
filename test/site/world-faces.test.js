@@ -37,32 +37,32 @@ describe('the networks at the top, and the two faces', { skip: noChrome, concurr
   test('while the map moves, the same: a message for the network that is missing, and none once it is there again', () => visit(async (page) => {
     await row(page, 'O2', 'Telekom', 'Vodafone');
     for (let i = 0; i < 9; i++) await page.click('.zoom button:last-child');
-    await says(page, '.networks', 'Go closer for networks');
-    await says(page, '#message', 'From this far away the map shows only the speed.');
+    await says(page, '.networks', 'Zoom in to see networks');
+    await says(page, '#message', 'Zoom in to see networks. Only speed is shown at this zoom level.');
     assert.equal(await page.$eval('[name=network]:checked', ({ value }) => value), 'speed');
     for (let i = 0; i < 9; i++) await page.click('.zoom button:first-child');
     await row(page, 'O2', 'Telekom', 'Vodafone');
     assert.equal(await page.$eval('[name=network]:checked', ({ value }) => value), 'telekom');
     await soon(async () => assert.equal(await text(page, '#message'), ''));
     await page.click('.brand'); // where the reader lives, and there are other networks
-    await says(page, '#message', 'Telekom is not among the networks we can show here, so the map shows the speed.');
+    await says(page, '#message', 'Telekom isn’t available here. Showing speed instead.');
   }, { ...COMPUTER, zone: 'America/Chicago', hash: `#network=telekom&map=11/${PLACES.berlin.lat}/${PLACES.berlin.lon}` }));
 
   test('in a country that we leave out the buttons do not have the networks of its neighbours, and the key of a network says that there are such countries', () => Promise.all([
     visit(async (page) => {
-      await says(page, '.networks .hint', 'We show no networks here');
+      await says(page, '.networks .hint', 'Networks aren’t shown here');
       assert.deepEqual([await buttons(page), await cut(page)], [['Speed'], []]);
       await press(page, 'About this map');
-      await says(page, '#panel', 'where a war is fought or masts are targets: Sudan and Ukraine.');
+      await says(page, '#panel', 'because of an armed conflict or attacks on cell towers: Sudan and Ukraine.');
     }, { width: 320, height: 568, hash: '#network=speed&map=5/49.2/30.3' }), // 130 km from Kyiv, and 270 km from Chisinau
     visit(async (page) => {
       await row(page, 'Orange');
       await pick(page, 'orange');
-      await says(page, '#legend', 'Some countries are left out: see About this map.');
+      await says(page, '#legend', 'Some countries aren’t shown, see About this map.');
     }, { hash: '#network=speed&map=5/47.2/28.9' }),
     visit(async (page) => {
       await says(page, '#legend h2', 'Globe, estimated 4G signal');
-      assert.doesNotMatch(await text(page, '#legend'), /left out/);
+      assert.doesNotMatch(await text(page, '#legend'), /aren’t shown/);
     }, { zone: 'Asia/Manila', hash: '#network=globe' }),
   ]));
 
@@ -185,8 +185,8 @@ describe('the networks at the top, and the two faces', { skip: noChrome, concurr
     await says(page, '#panel', 'Sources');
     const words = await text(page, '#panel');
     assert.doesNotMatch(words, /undefined|null|\{/);
-    for (const part of ['in 6 to 9 of 10 places', 'no networks in countries where a war is fought or masts are targets: Sudan and Ukraine.', 'Both are our own rules', 'say only “4G likely”: Angola.', 'at 20, 50, 100 and 200 Mbps', 'and the map marks it.', 'No borders', 'GeoNames, CC BY 4.0', 'Natural Earth']) assert.ok(words.includes(part), part);
-    assert.doesNotMatch(words, /694 places|TM and GOMO/); // what is only true at home
+    for (const part of ['in 6 to 9 of 10 locations', 'attacks on cell towers: Sudan and Ukraine.', 'They also aren’t shown in Russia, Belarus, Iran, Cuba and North Korea', 'wrong too often in Angola, which only show “4G likely”.', 'marked on the map.', 'Borders and names', 'GeoNames, CC BY 4.0', 'Natural Earth']) assert.ok(words.includes(part), part);
+    assert.doesNotMatch(words, /157 test locations|TM and GOMO/); // what is only true at home
   }, COMPUTER));
 });
 

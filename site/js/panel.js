@@ -47,7 +47,7 @@ export const nothing = (title, texts, kind = 'none') => h('section', { class: 'n
 
 /** The same with the reason: no word about any network, but maybe one about mobile internet. */
 function unknown(here, works, count, all) {
-  const [title, ...texts] = here === HERE ? [t(count ? 'works.shareTitle' : 'works.here', { count, all }), t(count ? 'works.shareWhy' : 'works.hereWhy', months(works)), t('works.network')]
+  const [title, ...texts] = here === HERE ? [t(count ? 'works.shareTitle' : 'works.here', { count, all }), t('works.why', months(works)), t('works.network')]
     : here === NEARBY ? [t('signal.nothing'), t('works.nearby', months(works)), t('signal.nothingWhy')]
       : [t('signal.nothing'), here === 0 ? t('works.nowhere', months(works)) : t('signal.nothingWhy')]; // null: we could not look
   return nothing(title, texts, here === HERE ? 'works' : 'none');
@@ -56,23 +56,25 @@ function unknown(here, works, count, all) {
 /** A colour of the key in front of a sentence. */
 const withDots = (words) => h('p', { class: 'small dotted' }, h('i', { class: 'dot works', 'aria-hidden': 'true' }), h('span', {}, words));
 
-/** One network: name, colour and word. few: only that a mast was recorded. works: without a level, mobile internet works at least. */
+/** The note below the networks: an estimate, how often it was right, and its limits. until: the month of the last record. */
+const signalNote = (networks, gaps, until) => small(t('signal.source', { until: monthName(until) }), ` ${t('signal.tested')} ${t('signal.noRank')}`,
+  networks.map(({ name, few }) => few && ` ${t('legend.few', { network: name })}`), gaps && ` ${t('signal.gap')}`);
+
+/** One network: name, color and level. few: only that there is a tower. works: without a level, mobile internet works at least. */
 export const signalRow = (name, level, few = false, works = false) => h('tr', { class: level ? null : 'gap' }, h('th', { scope: 'row' }, name),
   h('td', {}, h('i', { class: `dot ${level ? `signal-${few ? 1 : level}` : works ? 'works' : 'none'}`, 'aria-hidden': 'true' })), h('td', {}, level && few ? t('mast') : t(`level.${level}`))); // the colour is that of the map
 
-/** One row per network. seen is what signalAt gives, works is what readWorks gave. */
-export function signalPart({ levels, works: here }, networks, works) {
+/** One row per network. seen is what signalAt gives, works is what readWorks gave, and until is as in signalNote. */
+export function signalPart({ levels, works: here }, networks, works, until) {
   if (!levels.some(Boolean)) return unknown(here, works);
   const rows = networks.map(({ name, few }, i) => signalRow(name, levels[i], few, here === HERE));
   const gaps = levels.includes(0);
-  return h('section', {}, h('h3', {}, t('signal.title')), h('table', { class: 'strength' }, h('tbody', {}, rows)), small(t('signal.noRank')), small(t('signal.tested')),
-    networks.map(({ name, few }, i) => few && levels[i] > 0 && small(t('signal.few', { network: name }))),
-    gaps && small(t('signal.gap'), networks.map(({ name, few }, i) => few && !levels[i] && ` ${t('signal.fewGap', { network: name })}`)),
-    gaps && here === HERE && withDots(t('works.also', months(works))));
+  return h('section', {}, h('h3', {}, t('signal.title')), h('table', { class: 'strength' }, h('tbody', {}, rows)),
+    gaps && here === HERE && withDots(t('works.also', months(works))), signalNote(networks, gaps, until));
 }
 
 /** A city or town: in how many of its barangays each network has which level. all has what signalAt gives for every barangay. */
-export function sharePart(all, networks, works) {
+export function sharePart(all, networks, works, until) {
   const count = all.filter(({ works: here }) => here === HERE).length;
   const most = works && Math.max(...all.map(({ works: here }) => here));
   if (!all.some(({ levels }) => levels.some(Boolean))) return unknown(most, works, count, all.length);
@@ -84,9 +86,7 @@ export function sharePart(all, networks, works) {
     return h('div', { class: 'share' }, h('b', {}, name),
       h('span', { class: 'split', 'aria-hidden': 'true' }, shares.map(([look, one]) => h('i', { class: look, style: `flex-grow: ${one}` }))),
       shares.map(([look, one, words]) => small(look === 'none' && one === all.length ? t('level.0') : t(words, { count: one, all: all.length }))));
-  }), small(t('signal.noRank')), small(t('signal.tested')),
-  gaps && small(t('signal.gap'), networks.map(({ name, few }, i) => few && all.some(({ levels }) => !levels[i]) && ` ${t('signal.fewGap', { network: name })}`)),
-  gaps && count > 0 && withDots(t('works.share', { count, all: all.length, ...months(works) })));
+  }), gaps && count > 0 && withDots(t('works.share', { count, all: all.length, ...months(works) })), signalNote(networks, gaps, until));
 }
 
 // 5G
@@ -121,7 +121,7 @@ export function fivegPart(facts, place, networks) {
   const known = rows.some((one) => one.seen || one.said);
   return h('section', {}, h('h3', {}, t('fiveg.title')),
     unnamed && test('unnamed', unnamed),
-    known ? h('table', { class: 'fiveg' }, h('tbody', {}, rows.map(row))) : [!unnamed && h('p', {}, t('fiveg.nothing')), small(rows.map((one) => [closed(one), ' ']))],
+    known ? h('table', { class: 'fiveg' }, h('tbody', {}, rows.map(row))) : !unnamed && h('p', {}, t('fiveg.nothing')),
     little && h('p', {}, t('fiveg.look'), ' ', networks.map(({ id }, i) => [i > 0 && ', ', away(lists[id], t(`fiveg.lists.${id}`))])),
     known && small(t('fiveg.note')),
     seen && small(away(facts.tests.url, t('fiveg.credit')), ', ', away(facts.tests.licenceUrl, facts.tests.licence)));
@@ -152,7 +152,7 @@ function speedWords(speed, { months, url, licenceUrl, licence }, { kind, name, t
   return [
     shown?.km && h('p', {}, t('speed.near', { km: shown.km, barangay: name })),
     shown ? speedFigures(shown, STEPS[set]) : h('p', {}, t('speed.none', { months })),
-    shown && isRough(shown) && h('p', {}, t(shown.km ? 'speed.fewTestsThere' : 'speed.fewTests')),
+    shown && isRough(shown) && h('p', {}, t('speed.fewTests')),
     small(shown && [t(shown.km ? 'speed.testsThere' : 'speed.tests', { tests: shown.tests, place: name, months, whom: t(`speed.whom.${set}`) }), ' '], credit),
     kind === 'barangay' && speed.town && h('p', {}, t(isRough(speed.town) ? 'speed.wholeRough' : 'speed.whole', { town, down: down(speed.town, STEPS[set]) })),
   ];
@@ -183,5 +183,5 @@ export function companyPart({ name, how, uses, wide, area, towns, closed, site, 
 
 // The rest
 
-/** Where the signal comes from, when there is one, and the way to About. */
-export const lastPart = (source, openAbout) => h('section', { class: 'last' }, small(source && `${source} `, h('button', { type: 'button', class: 'link', onclick: openAbout }, t('aboutLink'))));
+/** The way to About. */
+export const lastPart = (openAbout) => h('section', { class: 'last' }, small(h('button', { type: 'button', class: 'link', onclick: openAbout }, t('aboutLink'))));

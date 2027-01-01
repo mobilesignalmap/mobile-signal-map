@@ -128,7 +128,7 @@ const bytesOf = (numbers) => [Uint8Array.from(numbers, (number) => number & 255)
 export async function makeWorldSignal({ mozilla, outlines, tests, world, towns, never, out, folder = BUILD }) {
   const { features } = readJson(outlines);
   const missing = new Set([...world.lines.flat(), ...world.leftOut, ...never]).difference(new Set(features.map(({ properties }) => codeOf(properties))));
-  if (missing.size) throw new Error(`Natural Earth has no country with the code ${[...missing].join(', ')}. Look at networks/world.json.`);
+  if (missing.size) throw new Error(`Natural Earth has no country with the code ${[...missing].join(', ')}. Check networks/world.json.`);
   console.time('records');
   readRecords({ mozilla, outlines, tests, towns, world, folder });
   console.timeEnd('records');
@@ -192,6 +192,6 @@ if (isStarted(import.meta.url)) {
     world, towns: await readTowns(), never: readTested(world)?.never ?? [], out: join(root, 'data/world/signal'),
   });
   for (const [what, words] of Object.entries(made)) console.log(`${what}: ${words}`);
-  console.log(`${networks} networks from ${masts} masts. In ${other} of ${dots} dots (${((100 * other) / dots).toFixed(2)}%) the smooth map says something else than the estimate.`);
-  if (without.length) console.log(`On the list, but shown nowhere: ${without.map(({ name }) => name).join(', ')}.`);
+  console.log(`${networks} networks from ${masts} towers. The smoothed map differs from the estimate in ${other} of ${dots} pixels (${((100 * other) / dots).toFixed(2)}%).`);
+  if (without.length) console.log(`Listed but not shown anywhere: ${without.map(({ name }) => name).join(', ')}`);
 }

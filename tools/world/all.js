@@ -10,7 +10,7 @@ const together = (...rows) => Promise.all(rows.map(async (files) => { for (const
 
 const run = (file) => new Promise((resolve, reject) => {
   spawn(process.execPath, [join(import.meta.dirname, file)], { stdio: 'inherit' }).on('error', reject)
-    .on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`tools/world/${file} stopped with an error`))));
+    .on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`tools/world/${file} failed`))));
 });
 
 console.time('everything');

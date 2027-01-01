@@ -11,7 +11,7 @@ const PLACES = [
 export const chrome = process.env.CHROME_PATH || PLACES.find(existsSync);
 
 export async function open() {
-  if (!chrome) throw new Error('This needs Google Chrome or Chromium. If it is not in the usual place, write its path into CHROME_PATH.');
+  if (!chrome) throw new Error('Google Chrome or Chromium not found. Set CHROME_PATH if it\'s in a non-standard location.');
   const browser = await puppeteer.launch({ executablePath: chrome, headless: true, timeout: 120_000, protocolTimeout: 100_000, args: ['--enable-unsafe-swiftshader'] }); // draws the map also where there is no graphics chip. A busy computer may need long to start it
   // Chrome's crash reporter and updater live on for minutes after it, with the same outputs. Without this our program would wait for them.
   for (const output of [browser.process().stdout, browser.process().stderr]) output?.unref();

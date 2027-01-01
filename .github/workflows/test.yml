@@ -25,15 +25,15 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm ci --prefix server
-      # The website's own data, of the Philippines and of the rest of the world: about 96 MB. There is none before its first release, and a change that needs new
-      # data comes before that is there. Then the tests that need it say that they are skipped.
+      # Prebuilt data, about 96 MB. If the release is missing or outdated, the tests that need the data are skipped.
       - run: npm run get-data
         continue-on-error: true
-      - name: A quarter of the tests. Each of them opens the real page in Chrome many times, and all at once are too much for one of these machines
+      # Split into four parts, because the browser tests are too heavy for a single runner.
+      - name: Run tests
         run: node --test --test-shard="$PART" --test-concurrency=2 "test/**/*.test.js"
         env:
           PART: ${{ matrix.part }}/4
-          NEWER_LIST: yes # somebody may correct networks/world.json, and the maintainers make the data from it later
+          NEWER_LIST: yes # networks/world.json can be newer than the data, which is rebuilt later
 
   android:
     runs-on: ubuntu-24.04

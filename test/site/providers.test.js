@@ -27,8 +27,8 @@ test('every SIM and Wi-Fi brand leads to its network, however people write it', 
 test('the sentence below a name says why', () => {
   const words = Object.fromEntries(['TNT', 'GOMO', 'DITO Home WoWFi', 'Sun', 'Cherry Prepaid', 'Converge', 'Globe'].map((name) => [name, providerWords(first(name))]));
   assert.deepEqual(words, {
-    TNT: 'TNT uses Smart’s network.', GOMO: 'GOMO uses Globe’s network.', 'DITO Home WoWFi': 'DITO Home WoWFi uses DITO’s mobile network.', Sun: 'Sun is part of Smart now.',
-    'Cherry Prepaid': 'Cherry Prepaid stopped in March 2023.', Converge: 'Home internet', Globe: 'Mobile network',
+    TNT: 'TNT uses Smart’s network.', GOMO: 'GOMO uses Globe’s network.', 'DITO Home WoWFi': 'DITO Home WoWFi uses DITO’s mobile network.', Sun: 'Sun is now part of Smart.',
+    'Cherry Prepaid': 'Cherry Prepaid was discontinued in March 2023.', Converge: 'Home internet', Globe: 'Mobile network',
   });
 });
 

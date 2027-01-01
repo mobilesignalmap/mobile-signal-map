@@ -63,5 +63,5 @@ if (isStarted(import.meta.url)) {
   rmSync(out, { recursive: true, force: true });
   const made = Object.entries(files).sort().map(([name, towns]) => writePacked(join(out, `${name}.json.gz`), towns));
   const all = Object.values(files).flatMap((towns) => Object.values(towns));
-  console.log(`5G: from ${tests.length} places, ${all.length} towns, ${all.filter(([[network]]) => network === 'unknown').length} of them without the name of a network. ${sizes(made)}`);
+  console.log(`5G: ${tests.length} locations, ${all.length} towns, ${all.filter(([[network]]) => network === 'unknown').length} without a network name. ${sizes(made)}`);
 }

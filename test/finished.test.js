@@ -96,7 +96,7 @@ describe('the finished data', { skip: noData }, () => {
     assert.equal(frame.world, 2 ** 16); // the squares of web maps at zoom level 16, in which Ookla publishes
   });
 
-  test('"many before 2020" stands only at networks whose masts are that old', () => {
+  test('"Many towers were last seen before 2020" stands only at networks whose towers are that old', () => {
     assert.deepEqual(frame.networks.map(({ id, before2020 }) => [id, before2020 > 0.25]), [['dito', false], ['globe', true], ['smart', true]]);
   });
 
@@ -149,10 +149,10 @@ describe('the finished data', { skip: noData }, () => {
       const { licence, credit } = json(about);
       assert.equal(licence, 'CC BY-NC-SA 4.0');
       const text = read(`${folder}/LICENSE.txt`).toString();
-      assert.ok(text.includes(credit) && text.includes('do not use it to make money'), folder);
+      assert.ok(text.includes(credit) && text.includes('Non-commercial use only'), folder);
     }
     const ours = read('data/ph/LICENSE.txt').toString();
-    for (const part of ['public domain', 'What people and phones reported', 'still needs', 'CC BY 3.0 IGO', 'James Faeldon', 'RTR-Netztest', 'OpenStreetMap contributors', 'not ours to license']) assert.ok(ours.includes(part), part);
+    for (const part of ['public domain', 'Signal reports, grouped', 'needs their credit', 'CC BY 3.0 IGO', 'James Faeldon', 'RTR-Netztest', 'OpenStreetMap contributors', 'Not licensed by this project']) assert.ok(ours.includes(part), part);
   });
 
   test('both sets of speeds have a file for every place they name', () => {
@@ -254,7 +254,7 @@ describe('the finished data', { skip: noData }, () => {
     const month = (text) => new Date(text).toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     const { months } = json('data/ookla/mobile/about.json');
     const method = JSON.stringify(json('site/i18n/en.json').method);
-    for (const words of [months, `Until ${month(frame.until)}`, `between ${month(works.about.from)} and ${month(works.about.to)}`]) assert.ok(method.includes(words), words);
+    for (const words of [months, month(frame.until), `between ${month(works.about.from)} and ${month(works.about.to)}`]) assert.ok(method.includes(words), words);
     for (const words of [months, `ends in ${month(frame.until)}`]) assert.ok(readme.includes(words), words);
   });
 

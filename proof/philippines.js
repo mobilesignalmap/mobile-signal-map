@@ -30,7 +30,7 @@ const places = placesOf(readVotes(table, networks, { all: ALL }, { code: 'coales
 
 const atLeast = (dbm) => (place) => place.dbm >= dbm;
 const saying = (list, answer) => list.filter(({ line }) => answerOf(line) === answer);
-const bySaying = (list) => Object.entries({ good: 'Good signal likely', '4g': '4G likely', unknown: 'Not enough records' }).map(([answer, word]) => {
+const bySaying = (list) => Object.entries({ good: 'Good signal likely', '4g': '4G likely', unknown: 'Not enough data' }).map(([answer, word]) => {
   const some = saying(list, answer);
   return { 'we say': word, places: some.length, strong: range(some, atLeast(-98)), 'strong or good': range(some, atLeast(-108)), 'fair or better': range(some, atLeast(-118)), 'on 4G': range(some, ({ dbm }) => dbm > NO_4G) };
 });

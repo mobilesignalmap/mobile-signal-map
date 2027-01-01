@@ -129,10 +129,10 @@ const compared = (zip, towns) => rowsOf(`
 
 /** Fails when the files do not have every barangay once, with the shape it should have. */
 export function checkShapes(rows, count = COUNT) {
-  if (new Set(rows.map(({ code }) => code)).size !== rows.length) throw new Error('a barangay is there twice');
-  if (rows.length !== count) throw new Error(`there are ${rows.length} barangays, not ${count}`);
+  if (new Set(rows.map(({ code }) => code)).size !== rows.length) throw new Error('duplicate barangay');
+  if (rows.length !== count) throw new Error(`found ${rows.length} barangays, expected ${count}`);
   const bad = rows.filter(({ known, change, centered }) => !known || !(Math.abs(change) <= MAX_CHANGE) || !centered);
-  if (bad.length) throw new Error(`${bad.length} shapes are not good enough. The first ones:\n${bad.slice(0, 20).map(describe).join('\n')}`);
+  if (bad.length) throw new Error(`${bad.length} shapes failed the accuracy check. First ones:\n${bad.slice(0, 20).map(describe).join('\n')}`);
 }
 
 const describe = ({ code, known, area, change, centered }) =>
@@ -189,5 +189,5 @@ if (isStarted(import.meta.url)) {
   writeJson(join(root, 'build/ph/barangays.json'), more);
   writeIndex(data, { countries: { ph: { name: 'Philippines', bbox: boxAround([...boxes.values()]), reports: true, edition: EDITION } } });
   rmSync(work, { recursive: true });
-  console.log(`${towns.size} cities and towns, ${changes.length} barangays. Areas that changed most:\n${changes.slice(0, 10).map(describe).join('\n')}`);
+  console.log(`${towns.size} cities and towns, ${changes.length} barangays. Largest area changes from simplification:\n${changes.slice(0, 10).map(describe).join('\n')}`);
 }

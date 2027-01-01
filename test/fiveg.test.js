@@ -42,8 +42,8 @@ test('a name gets a code only when one place can be meant', () => {
   assert.equal(places.findBarangay('Barangay 176', CALOOCAN), null); // divided into six
   assert.equal(places.findBarangay('Barangay', MAKATI), null);
   assert.equal(townCode(['Batangas', 'Talisay'], places), '0401031000');
-  assert.throws(() => townCode([undefined, 'Talisay'], places), /2 towns have this name/);
-  assert.throws(() => townCode(['Batangas', 'Bangkerohan'], places), /0 towns/);
+  assert.throws(() => townCode([undefined, 'Talisay'], places), /2 matching towns/);
+  assert.throws(() => townCode(['Batangas', 'Bangkerohan'], places), /0 matching towns/);
 });
 
 test('DITO’s list: a town in the wrong area is found by its barangays, moved ones have their new code, and doubts stay doubts', () => {
@@ -69,8 +69,8 @@ test('sources: news as it is written down, a list as it is read, and a list that
     { id: 'news', network: 'globe', kind: 'news', publisher: 'A paper', url: 'https://a.example', month: '2026-06', towns: [MAKATI], provinces: ['Cebu', 'Metro Manila'] },
     { id: 'a-list', network: 'dito', kind: 'list', url: 'https://b.example', month: '2025-03', barangays: [SAMBAG], unsure: [], towns: [CEBU], provinces: ['Cebu'] },
   ]);
-  await assert.rejects(readSources([{ ...list, names: 4 }], places, lists), /3 names, not 4/);
-  await assert.rejects(readSources([{ ...news, provinces: ['Quezon City'] }], places, lists), /no province is called Quezon City/);
+  await assert.rejects(readSources([{ ...list, names: 4 }], places, lists), /3 names, expected 4/);
+  await assert.rejects(readSources([{ ...news, provinces: ['Quezon City'] }], places, lists), /unknown province Quezon City/);
 });
 
 test('the network of a test: its number, its name, or the SIM of the phone', () => {

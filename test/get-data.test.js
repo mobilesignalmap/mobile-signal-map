@@ -60,9 +60,9 @@ test('the ready-made data is downloaded once, checked, and put in the place of t
   const { code, asked } = await hostOf(t, made.path);
   const { path: folder, write, read } = folderFor(t, { 'data/ph/old.json': 'old', 'data/world/old.json': 'old', 'data/ookla/world/old.json': 'old', 'data/ookla/old.json': 'old' });
 
-  await assert.rejects(getData({ folder, code: '', sums }), /Put data-ph\.tar\.gz into/);
+  await assert.rejects(getData({ folder, code: '', sums }), /Can't download data-ph\.tar\.gz, because "code" in site\/config\.json is empty/);
   write('data-ph.tar.gz', 'something else');
-  await assert.rejects(getData({ folder, code, sums }), /is not the file that belongs to this version/);
+  await assert.rejects(getData({ folder, code, sums }), /data-ph\.tar\.gz doesn't match tools\/base-data\.sha256\. Delete it/);
   assert.equal(read('data/ph/old.json'), 'old');
   rmSync(join(folder, 'data-ph.tar.gz'));
 
@@ -71,7 +71,7 @@ test('the ready-made data is downloaded once, checked, and put in the place of t
   assert.deepEqual([read('data/ph/towns.json'), existsSync(join(folder, 'data/ph/old.json')), existsSync(join(folder, 'data/ookla/old.json'))], ['towns', false, false]);
   assert.deepEqual([read('data/world/old.json'), read('data/ookla/world/old.json')], ['old', 'old']);
   assert.deepEqual(missingParts(join(folder, 'data')), ['world']);
-  assert.match(howToGet('world'), /nothing about the rest of the world in this copy yet\. "npm run get-data -- world" gets it\./);
+  assert.match(howToGet('world'), /^No data for the rest of the world\. Run "npm run get-data -- world" to download it\.$/);
   for (let time = 0; time < 2; time++) await getData({ folder, code, sums });
   assert.deepEqual(missingParts(join(folder, 'data')), []);
   assert.deepEqual(filesOf(folder), filesOf(made.path));
@@ -88,7 +88,7 @@ test('a download that breaks off says so, and goes on where it stopped', async (
   const get = () => getData({ folder, code: host.code, sums, only: ['world'] });
 
   host.breaks = join(folder, 'data-world.tar.gz.part');
-  await assert.rejects(get(), /The download broke off after 0 of 0 MB\. Run this again, and it goes on where it stopped\./);
+  await assert.rejects(get(), /The download was interrupted after 0 of 0 MB\. Run this again to resume\./);
   const here = statSync(join(folder, 'data-world.tar.gz.part')).size;
   assert.ok(here > 0 && !existsSync(join(folder, 'data-world.tar.gz')) && !existsSync(join(folder, 'data')));
   await get();
@@ -98,13 +98,13 @@ test('a download that breaks off says so, and goes on where it stopped', async (
   // The rest of an older version does not fit to the new one. It goes, and the next try takes the whole file.
   rmSync(join(folder, 'data-world.tar.gz'));
   write('data-world.tar.gz.part', 'from an older version');
-  await assert.rejects(get(), /it is not the file that belongs to this version of the code.*run this again/);
+  await assert.rejects(get(), /The downloaded data-world\.tar\.gz doesn't match tools\/base-data\.sha256\. Run this again/);
   assert.equal(read('data/world/zones.json'), 'zones');
   await get();
   write('data-world.tar.gz.part', readFileSync(join(folder, 'data-world.tar.gz'))); // all of it was here, and nobody had looked
   rmSync(join(folder, 'data-world.tar.gz'));
   await get();
-  await assert.rejects(getData({ folder: folderFor(t).path, code: 'http://127.0.0.1:9/', sums }), /does not answer\. Is there internet\?/);
+  await assert.rejects(getData({ folder: folderFor(t).path, code: 'http://127.0.0.1:9/', sums }), /Couldn't connect to .* Check your internet connection\./);
 });
 
 test('the same files always give the same archives, whoever packs them and when', (t) => {
@@ -122,9 +122,9 @@ test('the same files always give the same archives, whoever packs them and when'
   assert.notEqual(packData(other.path), sums);
 
   other.write('data/index.json', JSON.stringify({ results: { week: 2974, files: [] } }));
-  assert.throws(() => packData(other.path), /There are answers from reports in data\//);
+  assert.throws(() => packData(other.path), /data\/ contains report results/);
   rmSync(join(other.path, 'data/world'), { recursive: true });
-  assert.throws(() => packData(other.path), /nothing about the rest of the world/);
+  assert.throws(() => packData(other.path), /No data for the rest of the world/);
 });
 
 test('tools/base-data.sha256 has a line for each archive, as shasum reads it', () => {

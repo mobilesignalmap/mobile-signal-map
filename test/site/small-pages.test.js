@@ -17,7 +17,7 @@ const PAGES = [ // title in the page, address, whether we take reports, and the 
   [en.report.mine.title, 'report.html#mine', true, 'My reports: Mobile Signal Map Philippines'],
   [en.report.form.closed, 'report.html', false, 'Report your signal: Mobile Signal Map Philippines'],
   [en.privacy.heading, 'privacy.html', true, 'Privacy: Mobile Signal Map'],
-  [en.method.heading, 'method.html', false, 'How this map is made: Mobile Signal Map'],
+  [en.method.heading, 'method.html', false, 'Methodology: Mobile Signal Map'],
 ];
 
 describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
@@ -67,10 +67,10 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
         assert.equal(await page.$('.note'), null);
       }, { path: 'privacy.html', reports: true }),
       visit(async (page) => {
-        await says(page, '.note', 'We do not take reports yet.');
-        assert.match(await text(page, 'main'), /Nobody is named yet, so we do not take reports yet\.$/);
-        assert.match(await text(page, 'main'), /That computer belongs to GitHub, which stores the internet addresses of visitors for security\./);
-        assert.match(await text(page, 'main'), /shows you on the map, and forgets it when you close the page\. The exact position is never sent\./); // see findMe() in app.js
+        await says(page, '.note', 'Reports aren’t open yet.');
+        assert.match(await text(page, 'main'), /Nobody has been named as responsible for reports yet, so they aren’t open\.$/);
+        assert.match(await text(page, 'main'), /GitHub receives your IP address and the files you request, and stores IP addresses for security\./);
+        assert.match(await text(page, 'main'), /forgets it when you close the page\. Your exact position is never sent/); // see findMe() in app.js
         assert.equal(await page.$('a[href*="report"]'), null);
       }, { path: 'privacy.html' }),
     ]);
@@ -118,7 +118,7 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
   test('a page whose words or settings do not arrive says so', async () => {
     await Promise.all([/i18n/, /config\.json/].map((fail) => visit(async (page) => {
       await page.waitForSelector('#no-words', { visible: true });
-      assert.equal(await text(page, '#no-words'), 'This page did not load. Check your internet and load it again.');
+      assert.equal(await text(page, '#no-words'), 'This page didn’t load. Check your connection and reload it.');
     }, { path: 'method.html', fail })));
   });
 
@@ -130,16 +130,16 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
     try {
       await website(async ({ page, show }) => {
         await show(SAMBAG);
-        for (const [name, words] of [['brand', 'GOMO'], ['level', 'Internet works well'], ['inside', 'Outside'], ['powercut', 'It stays']]) await answer(page, name, words);
+        for (const [name, words] of [['brand', 'GOMO'], ['level', 'Internet works well'], ['inside', 'Outdoors'], ['powercut', 'It stays on']]) await answer(page, name, words);
         await page.click('[type=checkbox]');
-        await press(page, 'Send the report');
+        await press(page, 'Send report');
         await says(page, '.note', 'is saved');
         assert.deepEqual(rows(), ['ph:0730600000', 'ph:0730600064'].map((area) => ({ area, network: 'globe', kind: 'person', level: 3, inside: null, powercut: 1 })));
         await page.click('.tabs a:last-child');
         await says(page, '.mine', 'GOMO: Internet works well');
         await press(page, 'Delete');
         await press(page, 'Yes, delete');
-        await says(page, 'main', 'Deleted here and on our server.');
+        await says(page, 'main', 'Deleted here and on the server.');
         assert.deepEqual(rows(), []);
       }, { reports: async (address) => {
         server = await serve({ DB, PORT: '0', OPEN: 'yes', OPERATOR_NAME: OPERATOR.name, OPERATOR_EMAIL: OPERATOR.email, ORIGINS: address });

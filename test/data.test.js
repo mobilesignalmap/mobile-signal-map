@@ -69,8 +69,8 @@ test('places: rounding keeps neighbours together and drops what becomes nothing'
 test('places: the build fails when a shape is lost, doubled or changed too much', () => {
   const good = { code: '0500506012', known: true, area: 1000, change: 0.01, centered: true };
   checkShapes([good], 1);
-  assert.throws(() => checkShapes([good], 2), /1 barangays, not 2/);
-  assert.throws(() => checkShapes([good, good], 2), /twice/);
+  assert.throws(() => checkShapes([good], 2), /found 1 barangays, expected 2/);
+  assert.throws(() => checkShapes([good, good], 2), /duplicate barangay/);
   for (const bad of [{ change: -0.051 }, { change: null, known: false }, { centered: false }]) {
     assert.throws(() => checkShapes([{ ...good, ...bad }], 1), /0500506012/, JSON.stringify(bad));
   }

@@ -18,15 +18,15 @@ describe('the language of the page, and reports on the map', { skip, concurrency
     await Promise.all([
       visit(async (page) => {
         assert.equal(await page.evaluate(() => (2587.5).toLocaleString()), '٢٬٥٨٧٫٥'); // that is how this browser writes by itself
-        await says(page, '#welcome h2', 'How good is the signal in Sambag I?');
+        await says(page, '#welcome h2', 'Mobile signal in Sambag I');
         assert.deepEqual([await page.evaluate(() => document.documentElement.lang), await page.title()], ['en', en.map.title]);
-        await press(page, 'See Sambag I');
+        await press(page, 'Show Sambag I');
         const said = await place(page, 'Sambag I');
         assert.deepEqual(Object.keys(said), PARTS);
         assert.match(said[en.map.speed.title.mobile], /110 Mbps .* 974 tests in and around Sambag I, all networks, July to September 2026\./);
         await press(page, en.map.aboutLink);
         await says(page, '#panel h2', en.about.title);
-        assert.match(await text(page, '#panel'), /Until March 2024, phones recorded/);
+        assert.match(await text(page, '#panel'), /using Mozilla Location Service data up to March 2024/);
       }, { ...COMPUTER, locale: 'ar-EG', closed: false, hash: `#network=globe${SAMBAG}`, asked }),
       visit(async (page) => {
         await place(page, 'Berlin');
@@ -51,7 +51,7 @@ describe('the language of the page, and reports on the map', { skip, concurrency
 
   test('without the words the map page says that it did not load', () => visit(async (page) => {
     await page.waitForSelector('#no-words', { visible: true });
-    assert.equal(await text(page, '#loading'), 'This page did not load. Check your internet and load it again.');
+    assert.equal(await text(page, '#loading'), 'This page didn’t load. Check your connection and reload it.');
   }, { fail: /i18n/, map: false }));
 
   // Reports

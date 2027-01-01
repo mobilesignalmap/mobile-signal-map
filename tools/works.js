@@ -37,13 +37,13 @@ if (isStarted(import.meta.url)) {
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'works.bin.gz'), gzipSync(bytes, { level: 9 }));
   writeJson(join(out, 'works.json'), {
-    about: 'Where people ran speed tests on mobile internet. The tests do not say which network was used.', from: WORKS_YEAR.from, to: WORKS_YEAR.to,
+    about: 'Squares where people ran speed tests on mobile data. The tests do not include the network.', from: WORKS_YEAR.from, to: WORKS_YEAR.to,
     ...licenceOf('ookla-mobile'), credit: credit(WORKS_YEAR.months), world: WORLD, left, top, width, height,
   });
   writeFileSync(join(out, 'LICENSE.txt'), notice({
-    title: 'Where mobile internet works, from speed tests', months: WORKS_YEAR.months,
-    changes: `We took the mobile squares of the Philippines with an average download of 1 Mbps or more, and kept only where they are. We marked
-the squares that touch them and those up to 2 km away. No speeds, no numbers of tests or phones.`,
+    title: 'Where mobile data works, based on speed tests', months: WORKS_YEAR.months,
+    changes: `Kept only the positions of the mobile tiles in the Philippines with an average download of 1 Mbps or more, and marked the tiles next to them
+and those up to 2 km away. Speeds and the numbers of tests and devices are not included.`,
   }));
-  console.log(`${squares.length} squares with a test.`);
+  console.log(`${squares.length} squares with a speed test`);
 }

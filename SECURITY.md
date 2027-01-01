@@ -1,29 +1,27 @@
-# Security and privacy problems
+# Security Policy
 
-Please do not write about these in a public issue. Open the tab **Security and quality** of this repository on GitHub and
-choose **Report a vulnerability**. Only the maintainers can read it. If the button is not there, open an issue that says
-only that you found a problem and need a private way to describe it.
+Please don't report security or privacy problems in a public issue. Go to the repository's **Security and quality** tab and choose **Report a vulnerability**. Only the maintainers can see the report. If the button is missing, open an issue that asks for a private contact, without any details.
 
-We want to know when someone could:
+Include the steps to reproduce, what you saw and the version. Test on your own copy, not with other people's data. The website and the [server](server) both run locally.
 
-- find out where a person was, or which reports came from the same phone;
-- read, change or delete reports of others;
-- get numbers for an area and network where fewer than 5 phones reported;
-- find an exact position, a token or an antenna number in anything we publish;
-- see on the map or in the downloads where a network has masts in a country that we leave out because of a war;
-- change the website or the downloads.
+Only the latest version gets fixes. There are no paid rewards.
 
-It helps to say what you did, what you saw, and which version it was. Please try it on your own copy, not with other
-people's data: [`server/`](server) and the website both run on one computer.
+## Scope
 
-Only the newest version gets fixes. We cannot pay rewards.
+Reports are especially useful if someone could:
 
-Already known, because there are no accounts:
+- find out where a person was, or which reports came from the same phone
+- read, change or delete someone else's reports
+- get numbers for an area and network where fewer than 5 phones reported
+- find an exact location, a token or a cell ID in published data
+- see where a network has towers in a country that's left out because of a war
+- change the website or the downloads
 
-- One person can pretend to be several phones. [docs/method.md](docs/method.md#6-what-the-answers-cannot-say) says how far
-  that goes, and [docs/design.md](docs/design.md#storage) says what slows it down.
-- With made-up reports, by comparing two weeks, or by taking small areas away from the big one around them, somebody can
-  work out what a single report said, but not whose it is.
-  [docs/privacy.md](docs/privacy.md#what-becomes-public) explains it.
+## Known limitations
 
-A way around the limits that are there is still worth a report.
+There are no accounts, which leaves two known gaps:
+
+- One person can pose as several phones. [docs/reports.md](docs/reports.md#limitations) covers the effect on results and the [limits per address](docs/reports.md#storage).
+- By sending fake reports, comparing two weeks, or subtracting small areas from the larger one around them, someone can work out what a single report said, but not whose it is. See [docs/privacy.md](docs/privacy.md#published-numbers).
+
+Ways to get around the existing limits are still worth reporting.

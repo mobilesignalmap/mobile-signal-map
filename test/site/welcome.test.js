@@ -4,7 +4,7 @@ import { describe, test } from 'node:test';
 import { skip } from '../needs.js';
 import { AT_ONCE, COMPUTER, PHONE, SAMBAG, drawn, hash, pause, pick, place, press, says, visit as anyVisit } from './visit.js';
 
-const TITLE = 'How good is the signal in your barangay?';
+const TITLE = 'Check the signal in your barangay';
 const isOpen = (page) => page.evaluate(() => Boolean(document.querySelector('#welcome')?.open));
 const atMap = (page) => page.waitForFunction(() => document.activeElement.className.includes('maplibregl-canvas'));
 const visit = (run, options) => anyVisit(run, { closed: false, ...options });
@@ -14,7 +14,7 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
   test('it comes back until somebody closed it, and then never again', () => visit(async (page) => {
     await again(page);
     assert.equal(await isOpen(page), true);
-    await press(page, 'Look around the map');
+    await press(page, 'Explore the map');
     assert.equal(await isOpen(page), false);
     await again(page);
     assert.equal(await isOpen(page), false);
@@ -50,7 +50,7 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
     await page.keyboard.press('Tab');
     assert.equal(await at(), 'Use my location');
     await page.keyboard.press('Tab');
-    assert.equal(await at(), 'Look around the map');
+    assert.equal(await at(), 'Explore the map');
     for (let i = 0; i < 6; i++) {
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => document.activeElement === document.body || document.querySelector('#welcome').contains(document.activeElement)), true);
@@ -62,30 +62,30 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
     const all = [];
     (function walk(node) { all.push(node); (node.children ?? []).forEach(walk); })(tree);
     assert.equal(all.find(({ role }) => role === 'dialog')?.name, TITLE);
-    assert.deepEqual(all.filter(({ role }) => role === 'button').map(({ name }) => name), ['Use my location', 'Look around the map']);
+    assert.deepEqual(all.filter(({ role }) => role === 'button').map(({ name }) => name), ['Use my location', 'Explore the map']);
     const words = all.filter(({ role }) => role === 'StaticText').map(({ name }) => name).join(' ');
-    for (const part of ['Mobile Signal Map', 'Philippines', 'DITO, Globe, Smart', 'Estimated 4G signal. Darker is better.', 'All networks together, 4G and 5G.', 'TM, GOMO: tap Globe. TNT: tap Smart.', 'We do not know. There may be signal.', 'Tap a place for 5G and home internet.']) assert.ok(words.includes(part), part);
+    for (const part of ['Mobile Signal Map', 'Philippines', 'DITO, Globe, Smart', 'Estimated 4G signal. Darker is better.', 'All networks combined, 4G and 5G.', 'TM and GOMO: Globe. TNT: Smart.', 'Gray: not enough data', 'You may still get a signal.', 'Tap a place for 5G and home internet.']) assert.ok(words.includes(part), part);
   }));
 
   test('without permission it says what to do instead', () => visit(async (page) => {
     await press(page, 'Use my location');
-    await says(page, '#message', 'Search a place');
+    await says(page, '#message', 'Search for a place');
   }, { allow: false }));
 
   test('where location is switched off in the browser it says the same', () => visit(async (page) => {
     await press(page, 'Use my location');
-    await says(page, '#message', 'Search a place');
+    await says(page, '#message', 'Search for a place');
   }, { before: () => Object.defineProperty(navigator, 'geolocation', { value: undefined }) }));
 
   test('"About this map" brings it back, and the map stays where it was', () => visit(async (page) => {
-    await press(page, 'Look around the map');
+    await press(page, 'Explore the map');
     await pause(1000); // the country moves into the free room
     await pick(page, 'globe');
     const before = await hash(page);
     await press(page, 'About this map');
     await press(page, 'Show the introduction');
     assert.equal(await isOpen(page), true);
-    await press(page, 'Look around the map');
+    await press(page, 'Explore the map');
     await pause(1000);
     assert.equal(await isOpen(page), false);
     assert.equal(await hash(page), before);

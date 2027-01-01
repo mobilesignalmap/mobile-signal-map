@@ -1,9 +1,9 @@
-// Puts the website together in build/site: our own files, the libraries it uses, and the data.
-//   node tools/site.js                                 build it
-//   node tools/site.js --serve                         build it and show it at http://127.0.0.1:8137, as it will be online
-//   node tools/site.js --serve reports                 the same with the report form, and a pretend server that keeps the reports in memory
-//   node tools/site.js --serve http://127.0.0.1:8080   the same with the report form and a real server
-// A number after --serve is another port.
+// Builds the website into build/site from site/, the libraries and the data.
+//   node tools/site.js                                 build only
+//   node tools/site.js --serve                         build and serve at http://127.0.0.1:8137
+//   node tools/site.js --serve reports                 with the report form and a mock server that keeps reports in memory
+//   node tools/site.js --serve http://127.0.0.1:8080   with the report form and a real server
+// Add a number after --serve to use another port.
 
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ const OTHERS = {
  * serveSite(), which reads them from there.
  */
 export function buildSite({ out = join(ROOT, 'build/site'), data = DATA, settings = {}, withData = true } = {}) {
-  if (!existsSync(data)) throw new Error(`There is no data in ${data}. Get it first: npm run get-data`);
+  if (!existsSync(data)) throw new Error(`No data in ${data}. Run "npm run get-data" first.`);
   rmSync(out, { recursive: true, force: true });
   cpSync(join(ROOT, 'site'), out, { recursive: true, filter: (path) => basename(path) !== '.DS_Store' });
   if (withData) cpSync(data, join(out, 'data'), { recursive: true });
@@ -200,7 +200,7 @@ if (isStarted(import.meta.url)) {
   const port = Number(more.find((one) => /^\d+$/.test(one)) ?? PORT);
   const reports = more.find((one) => /^(reports|https?:.*)$/.test(one));
   const address = `http://127.0.0.1:${port}`;
-  const operator = { name: 'Nobody (only a test)', email: 'test@example.org' };
+  const operator = { name: 'Test operator', email: 'test@example.org' };
   const settings = reports ? { server: reports === 'reports' ? address : reports, operator } : {};
   const dir = buildSite(option === '--serve' ? { withData: false, settings } : {});
   console.log(`Built ${dir}`);
@@ -208,10 +208,10 @@ if (isStarted(import.meta.url)) {
   for (const id of missing) console.log(howToGet(id));
   if (option === '--serve') {
     await serveSite({ dir, port, log: (...what) => console.log(...what) }).catch((error) => {
-      console.error(error.code === 'EADDRINUSE' ? `Another program uses ${address}. Try npm start -- ${port + 1}` : error);
+      console.error(error.code === 'EADDRINUSE' ? `Port ${port} is already in use. Try "npm start -- ${port + 1}".` : error);
       process.exit(1);
     });
-    if (reports) console.log(`Reports go to ${settings.server}${reports === 'reports' ? ', and are forgotten when it stops' : ''}.`);
-    console.log(`Open ${address}${missing.includes('world') ? '/ph.html' : ''}. After a change, load the page twice: first the browser shows what it has kept. Stop with Ctrl+C.`);
+    if (reports) console.log(`Reports are sent to ${settings.server}${reports === 'reports' ? ' and kept in memory until you stop it' : ''}.`);
+    console.log(`Serving at ${address}${missing.includes('world') ? '/ph.html' : ''} (Ctrl+C to stop). After a change, reload twice, because the first load comes from the cache.`);
   }
 }

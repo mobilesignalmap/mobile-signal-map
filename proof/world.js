@@ -26,7 +26,7 @@ const NOW = ['2025-10', LAST];
 const MANY = 100; // independent places that a country needs for a number of its own
 const SOME = 10; // with fewer, a share says nothing at all
 const FEW = 10; // masts of a network around a place
-const WORDS = { good: 'Good signal likely', '4g': '4G likely', unknown: 'Not enough records' };
+const WORDS = { good: 'Good signal likely', '4g': '4G likely', unknown: 'Not enough data' };
 
 const isGood = ({ dbm }) => dbm >= -108; // strong or good
 const on4g = ({ dbm }) => dbm > NO_4G;
@@ -73,7 +73,7 @@ export function verdicts(good, tested = []) {
 
 /** The file, with a line for each country. */
 const written = ({ others, countries }) => `{
- "about": "How often \\"Good signal likely\\" was right outside of the Philippines: in this share of the places phones measured strong or good 4G. Made by proof/world.js from the tests of RTR-Netztest (CC BY 4.0). It explains the words in show. places: only independent ones. right: that share, from 10 places on. model: the share of one model of phone, where it made most of the places.",
+ "about": "Accuracy of \\"Good signal likely\\" outside the Philippines, by country. Written by proof/world.js, which explains the values of show. Source: RTR-Netztest (CC BY 4.0). places: independent places tested. right: share of them where phones measured strong or good 4G, from 10 places. model: share of the most common phone model, if it is over half.",
  "from": "${THEN[0]}",
  "until": "${THEN[1]}",
  "others": ${JSON.stringify(others).replace(',', ', ')},

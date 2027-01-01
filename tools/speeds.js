@@ -139,16 +139,15 @@ if (isStarted(import.meta.url)) {
   const folder = join(root, 'data/ookla');
   for (const [name, id] of [['mobile', 'ookla-mobile'], ['home', 'ookla-fixed']]) {
     const counts = makeSpeeds({ tiles: await sourceFile(id), towns: join(root, 'data', COUNTRY, 'town/*.json'), out: join(folder, name) });
-    console.log(`${name}: ${counts.square} squares with ${MIN_PHONES} phones or more, ${counts.few} with fewer. Speeds for `
-      + `${counts.barangay} barangays and ${counts.town} towns, and the nearest one for ${counts.near} barangays.`);
+    console.log(`${name}: ${counts.square} squares with at least ${MIN_PHONES} phones, ${counts.few} with fewer. Speeds for `
+      + `${counts.barangay} barangays and ${counts.town} towns, nearest speed for ${counts.near} barangays.`);
   }
   writeFileSync(join(folder, 'LICENSE.txt'), notice({
-    title: 'Measured speeds of mobile internet (mobile) and of Wi-Fi (home)', months: SPEED_MONTHS,
-    changes: `We took the squares of the Philippines from the mobile and the fixed tiles, left out the numbers that come from fewer than ${MIN_PHONES} phones, joined squares
-into bigger ones, made averages for barangays, cities and towns, and rounded.`,
+    title: 'Mobile speeds (mobile/) and Wi-Fi speeds (home/) in the Philippines', months: SPEED_MONTHS,
+    changes: `Extracted the mobile and fixed tiles of the Philippines, removed values from fewer than ${MIN_PHONES} devices, merged tiles into larger ones,
+calculated averages for barangays, cities and towns, and rounded the values.`,
   }) + `
-The borders of the barangays come from NAMRIA and PSA, through OCHA, under CC BY 3.0 IGO
-(https://creativecommons.org/licenses/by/3.0/igo/), matched to the official codes by James Faeldon
-(https://github.com/faeldon/philippines-psgc-shapefiles, MIT).
+Barangay borders: NAMRIA and PSA, through OCHA, CC BY 3.0 IGO (https://creativecommons.org/licenses/by/3.0/igo/).
+Matched to the PSGC by James Faeldon (https://github.com/faeldon/philippines-psgc-shapefiles, MIT).
 `);
 }

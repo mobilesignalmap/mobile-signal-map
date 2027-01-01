@@ -1,4 +1,4 @@
-// Takes votes, groups them once a week, and gives out only the grouped numbers. docs/design.md is the contract.
+// Takes votes, groups them once a week, and gives out only the grouped numbers. docs/reports.md is the contract.
 // This file knows nothing about its host. worker.js and node.js hand it:
 //   db(statements)    runs a list of [sql, ...values] in one transaction and returns the rows of each
 //   mayPost(address)  false when this address has sent too much in the last minute

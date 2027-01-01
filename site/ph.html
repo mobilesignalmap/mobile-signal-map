@@ -5,16 +5,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mobile Signal Map Philippines: DITO, Globe and Smart</title>
-  <meta name="description" content="See where DITO, Globe and Smart should have signal, what is known about 5G, and how fast mobile internet and Wi-Fi were in real tests. A free map of the Philippines.">
+  <meta name="description" content="Free map of the Philippines with estimated DITO, Globe and Smart 4G signal, mobile and Wi-Fi speeds, and 5G. Search by barangay, city or town.">
   <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="How good is the signal in your barangay?">
-  <meta property="og:description" content="A free map of the Philippines: estimated 4G signal of DITO, Globe and Smart, what is known about 5G, and real speed tests on mobile internet and Wi-Fi.">
+  <meta property="og:title" content="Check the signal in your barangay">
+  <meta property="og:description" content="Free map of estimated DITO, Globe and Smart 4G signal, mobile and Wi-Fi speeds, and 5G.">
   <!-- tools/site.js puts the address of the website in front of the picture, because Facebook and Messenger want the full one. -->
   <meta property="og:image" content="share/share.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Mobile Signal Map Philippines. A map of the country in blues, by measured mobile speed.">
+  <meta property="og:image:alt" content="Map of the Philippines colored by average mobile speed">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -36,11 +36,11 @@
   <header id="bar"></header>
   <main>
     <div id="map"></div>
-    <div id="loading" role="status"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(0 1.1)"><path fill="#17212a" d="M0 12.466A3.6 3.6 0 0 1 2.299 9.109L15.711 3.912A0.8 0.8 0 0 1 16.289 3.912L31.711 9.888A0.8 0.8 0 0 0 32.289 9.888L47.711 3.912A0.8 0.8 0 0 1 48.289 3.912L61.701 9.109A3.6 3.6 0 0 1 64 12.466L64 52.744A3.6 3.6 0 0 1 59.099 56.101L48.289 51.912A0.8 0.8 0 0 0 47.711 51.912L32.289 57.888A0.8 0.8 0 0 1 31.711 57.888L16.289 51.912A0.8 0.8 0 0 0 15.711 51.912L4.901 56.101A3.6 3.6 0 0 1 0 52.744ZM9.402 17.845A6.8 6.8 0 1 1 22.598 17.845A27.629 27.629 0 0 1 16.681 29.242A0.9 0.9 0 0 1 15.319 29.242A27.629 27.629 0 0 1 9.402 17.845ZM13.3 16.2a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0Z" fill-rule="evenodd"/><path fill="#ffffff" d="M6 41.634A1.4 1.4 0 0 1 6.894 40.329L13.494 37.771A1.4 1.4 0 0 1 15.4 39.076L15.4 45.074A1.4 1.4 0 0 1 14.506 46.379L7.906 48.936A1.4 1.4 0 0 1 6 47.631Z" class="bar"/><path fill="#ffffff" d="M20.2 32.471A1.4 1.4 0 0 1 22.106 31.166L28.706 33.724A1.4 1.4 0 0 1 29.6 35.029L29.6 49.026A1.4 1.4 0 0 1 27.694 50.331L21.094 47.774A1.4 1.4 0 0 1 20.2 46.469Z" class="bar"/><path fill="#ffffff" d="M34.4 27.029A1.4 1.4 0 0 1 35.294 25.724L41.894 23.166A1.4 1.4 0 0 1 43.8 24.471L43.8 46.469A1.4 1.4 0 0 1 42.906 47.774L36.306 50.331A1.4 1.4 0 0 1 34.4 49.026Z" class="bar"/><path fill="#ffffff" d="M48.6 15.076A1.4 1.4 0 0 1 50.506 13.771L57.106 16.329A1.4 1.4 0 0 1 58 17.634L58 47.631A1.4 1.4 0 0 1 56.094 48.936L49.494 46.379A1.4 1.4 0 0 1 48.6 45.074Z" class="bar"/></g></svg><p>Loading the map</p><p id="no-words" hidden>This page did not load. Check your internet and load it again.</p></div>
+    <div id="loading" role="status"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="translate(0 1.1)"><path fill="#17212a" d="M0 12.466A3.6 3.6 0 0 1 2.299 9.109L15.711 3.912A0.8 0.8 0 0 1 16.289 3.912L31.711 9.888A0.8 0.8 0 0 0 32.289 9.888L47.711 3.912A0.8 0.8 0 0 1 48.289 3.912L61.701 9.109A3.6 3.6 0 0 1 64 12.466L64 52.744A3.6 3.6 0 0 1 59.099 56.101L48.289 51.912A0.8 0.8 0 0 0 47.711 51.912L32.289 57.888A0.8 0.8 0 0 1 31.711 57.888L16.289 51.912A0.8 0.8 0 0 0 15.711 51.912L4.901 56.101A3.6 3.6 0 0 1 0 52.744ZM9.402 17.845A6.8 6.8 0 1 1 22.598 17.845A27.629 27.629 0 0 1 16.681 29.242A0.9 0.9 0 0 1 15.319 29.242A27.629 27.629 0 0 1 9.402 17.845ZM13.3 16.2a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0Z" fill-rule="evenodd"/><path fill="#ffffff" d="M6 41.634A1.4 1.4 0 0 1 6.894 40.329L13.494 37.771A1.4 1.4 0 0 1 15.4 39.076L15.4 45.074A1.4 1.4 0 0 1 14.506 46.379L7.906 48.936A1.4 1.4 0 0 1 6 47.631Z" class="bar"/><path fill="#ffffff" d="M20.2 32.471A1.4 1.4 0 0 1 22.106 31.166L28.706 33.724A1.4 1.4 0 0 1 29.6 35.029L29.6 49.026A1.4 1.4 0 0 1 27.694 50.331L21.094 47.774A1.4 1.4 0 0 1 20.2 46.469Z" class="bar"/><path fill="#ffffff" d="M34.4 27.029A1.4 1.4 0 0 1 35.294 25.724L41.894 23.166A1.4 1.4 0 0 1 43.8 24.471L43.8 46.469A1.4 1.4 0 0 1 42.906 47.774L36.306 50.331A1.4 1.4 0 0 1 34.4 49.026Z" class="bar"/><path fill="#ffffff" d="M48.6 15.076A1.4 1.4 0 0 1 50.506 13.771L57.106 16.329A1.4 1.4 0 0 1 58 17.634L58 47.631A1.4 1.4 0 0 1 56.094 48.936L49.494 46.379A1.4 1.4 0 0 1 48.6 45.074Z" class="bar"/></g></svg><p>Loading the map</p><p id="no-words" hidden>This page didn’t load. Check your connection and reload it.</p></div>
     <aside id="panel" hidden></aside>
     <div id="foot"><section id="legend"></section><div id="tools"></div></div>
   </main>
-  <noscript>Mobile Signal Map needs JavaScript to draw the map.</noscript>
+  <noscript>Mobile Signal Map needs JavaScript.</noscript>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

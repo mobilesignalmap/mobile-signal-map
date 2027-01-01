@@ -1,21 +1,21 @@
-The data in this folder
+Licenses of the files in this folder
 
-grid.json, grid/          Estimated 4G signal. Made from the final export of the Mozilla Location Service, March 2024, which is in the public domain.
-                          We ask for nothing: CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
-                          The shape of the land, in grid/land.bin.gz and as the edge of the others, comes from the borders below and still needs
-                          their credit: NAMRIA and PSA, through OCHA, CC BY 3.0 IGO.
-networks.json, home.json  Our own lists of networks, brands and home internet companies, with a source for each. Public domain (CC0 1.0).
-5g/facts.json             "tests" is made from RTR-Netztest, Austrian Regulatory Authority for Broadcasting and Telecommunications (RTR), CC BY 4.0:
+grid.json, grid/          Estimated 4G signal, calculated from the final export of the Mozilla Location Service, March 2024 (public domain).
+                          CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+                          The land outline in grid/land.bin.gz, which is also the edge of the other grids, comes from the borders below and
+                          needs their credit: NAMRIA and PSA, through OCHA, CC BY 3.0 IGO.
+networks.json, home.json  Lists of networks, brands and home internet providers, with sources. Public domain (CC0 1.0).
+5g/facts.json             "tests": RTR-Netztest, Austrian Regulatory Authority for Broadcasting and Telecommunications (RTR), CC BY 4.0:
                           https://creativecommons.org/licenses/by/4.0/, https://www.netztest.at/en/interface
-                          Changed: only 5G in the Philippines, only barangay, network and newest month.
-                          "sources" says which places the networks and the news name, each with its link. That is theirs, and not ours to license.
-results/                  What people and phones reported, grouped. It is there only when reports are open. Public domain (CC0 1.0).
-towns.json, names.json,   Cities, towns and barangays with their borders. NAMRIA and PSA, through OCHA, under CC BY 3.0 IGO:
+                          Changed: only 5G tests in the Philippines, reduced to the barangay, network and newest month.
+                          "sources": 5G locations published by networks and news sites, each with a link. Not licensed by this project.
+results/                  Signal reports, grouped. Only included when reports are open. Public domain (CC0 1.0).
+towns.json, names.json,   Cities, towns and barangays with their borders. NAMRIA and PSA, through OCHA, CC BY 3.0 IGO:
 town/                     https://creativecommons.org/licenses/by/3.0/igo/
-                          We made the borders simpler. James Faeldon matched them to the official codes and drew some of them:
+                          Changed: borders simplified. James Faeldon matched them to the PSGC and drew some of them:
                           https://github.com/faeldon/philippines-psgc-shapefiles, MIT, see philippines-psgc-shapefiles-MIT.txt.
-areas.json                Where well-known areas lie that are no city, town or barangay, such as BGC. © OpenStreetMap contributors, Open Database
-                          License (ODbL) 1.0: https://www.openstreetmap.org/copyright, https://opendatacommons.org/licenses/odbl/1-0/
-                          Changed: only the names and a box around each, rounded.
+areas.json                Well-known areas that aren't a city, town or barangay, such as BGC. © OpenStreetMap contributors, Open Database License
+                          (ODbL) 1.0: https://www.openstreetmap.org/copyright, https://opendatacommons.org/licenses/odbl/1-0/
+                          Changed: reduced to the names and a rounded box around each area.
 
-Nothing here comes from Ookla. Their data is in ../ookla/, under its own licence.
+There's no Ookla data in this folder. It's in ../ookla/, under a different license.

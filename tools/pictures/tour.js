@@ -89,10 +89,10 @@ async function tour(address, { name, width, height, scale, from, middle }) {
   await browser.close();
 
   const run = spawnSync('img2webp', ['-loop', '0', ...frames.flatMap(([file, ms]) => ['-d', String(ms), '-lossy', '-q', '70', '-m', '4', file]), '-o', out(`${name}.webp`)], { encoding: 'utf8' });
-  if (run.status !== 0) throw new Error(run.error?.code === 'ENOENT' ? 'This needs img2webp, from the package "webp".' : run.stderr);
+  if (run.status !== 0) throw new Error(run.error?.code === 'ENOENT' ? 'img2webp not found. It\'s part of the "webp" package.' : run.stderr);
   rmSync(folder, { recursive: true });
   for (const file of [`${name}.webp`, `${name}-still.webp`]) console.log(`brand/ookla/${file}`, Math.round(statSync(out(file)).size / 1000), 'KB');
-  console.log(frames.length, 'pictures,', frames.reduce((sum, [, ms]) => sum + ms, 0) / 1000, 'seconds');
+  console.log(frames.length, 'frames,', frames.reduce((sum, [, ms]) => sum + ms, 0) / 1000, 'seconds');
 }
 
 const dir = mkdtempSync(join(tmpdir(), 'mobile-signal-map-'));

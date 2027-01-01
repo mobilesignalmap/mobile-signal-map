@@ -44,7 +44,7 @@ test('where it is, without a name twice, and with nothing but the town at a disp
 
 test('a place outside of the nearest town says how far that is, and a street in a large city does not', () => {
   const near = (people, km) => thereWords({ near: { name: 'Jakarta', region: '', cc: 'ID', people, km }, big: null, isTown: false }).below;
-  assert.deepEqual([near(8_540_121, 11), near(8_540_121, 30), near(20_000, 1.2), near(20_000, 5)], ['Indonesia', 'Indonesia. The town is 30 km from here.', 'Indonesia', 'Indonesia. The town is 5 km from here.']);
+  assert.deepEqual([near(8_540_121, 11), near(8_540_121, 30), near(20_000, 1.2), near(20_000, 5)], ['Indonesia', 'Indonesia. 30 km from the town center', 'Indonesia', 'Indonesia. 5 km from the town center']);
 });
 
 test('distances as the signs on the road say them, and over the 180th meridian the short way', () => {

@@ -25,7 +25,7 @@ import { addSquares, drawSquares, readFar } from './squares.js';
 import { PH_PAGE, firstBox, isManila, isPhPage, livesIn, rememberHome, sent, startsAbroad } from './start.js';
 import { HERE, levelAt, readFrame, readGrid, readSignal, readWorks, signalAt, worksAt } from './strength.js';
 import { isNew, openWelcome } from './welcome.js';
-import { addWords, monthName, readWords, t } from './words.js';
+import { addWords, readWords, t } from './words.js';
 
 const FAR = 9; // below this zoom a tap also goes closer
 const CLOSER = 11; // to here
@@ -804,7 +804,7 @@ async function openPlace(place, { closer = true } = {}) {
   const reported = reports && part(null, reportsAt(place).catch(async (error) => { await renew(); throw error; }), (found) => (found === undefined ? failed(t('reports.title'), t('reports.failed')) : found));
   const signal = part(waiting(t('signal.title'), t('signal.waiting')), readSignal(), (data) => {
     if (!data) return failed(t('signal.title'), t(canUnpack ? 'failed.signal' : 'failed.oldSignal'));
-    return place.centers ? sharePart(place.centers.map(([x, y]) => signalAt(data, x, y)), ours, data.works) : signalPart(signalAt(data, lon, lat), ours, data.works);
+    return place.centers ? sharePart(place.centers.map(([x, y]) => signalAt(data, x, y)), ours, data.works, frame.until) : signalPart(signalAt(data, lon, lat), ours, data.works, frame.until);
   });
   const speed = (set) => kind && part(waiting(t(`speed.title.${set}`), t('speed.waiting')), Promise.all([speedOf(place, set), speedAbout(set)]),
     ([speed, about] = []) => speedPart(speed, about, place, set));
@@ -812,7 +812,7 @@ async function openPlace(place, { closer = true } = {}) {
     (facts) => (facts ? fivegPart(facts, place, ours) : failed(t('fiveg.title'), t('fiveg.failed'))));
   const around = { province: place.province, town: kind === 'barangay' ? place.town : name };
   const companies = kind && part(null, readHome(), (home) => (home ? companiesPart(homeProviders(home, { province: place.province, town: place.officialTown }), around, home.checked) : failed(t('provider.title'), t('provider.failed'))));
-  openPanel(heading(words.title, words.below, close, reports && reportLink(place.code)), placeParts({ reported, signal, mobile: speed('mobile'), fiveg, home: speed('home'), companies, last: lastPart(t('source', { until: monthName(frame.until) }), openAbout) }));
+  openPanel(heading(words.title, words.below, close, reports && reportLink(place.code)), placeParts({ reported, signal, mobile: speed('mobile'), fiveg, home: speed('home'), companies, last: lastPart(openAbout) }));
   moveTo(place, closer);
 }
 
@@ -834,11 +834,10 @@ async function openCode(code) {
 async function openArea({ name, area: { box, cc } }) {
   close();
   const { turn } = state;
-  const words = cc === undefined ? 'area' : 'areaAbroad';
-  say(t(words, { name }));
+  say(t('area', { name }));
   await opening; // the search can be faster than the map
   if (turn !== state.turn) return;
-  if (!map) return say(t(`noMap.${words}`, { name }));
+  if (!map) return say(t(`noMap.${cc === undefined ? 'ours' : 'abroad'}`, { name }));
   const show = (how) => { map.fitBounds([box.slice(0, 2), box.slice(2)], { padding: withAir(covered(), 8), duration: FLIGHT, ...how }, { aim: show }); aimAt(show); };
   show();
   state.said.box = box; // the words are true only there. Not before: the end of another move can still come

@@ -9,7 +9,7 @@ import { toMap } from './projection.js';
 export const HERE = 2; // somebody tested in this square or in one that touches it, and had 1 Mbps or more
 export const NEARBY = 1; // the same, up to 2 km away
 
-/** Where level 1, "4G likely", and level 2, "Good signal likely", begin in a grid (see tools/estimate.js). Level 0 is "Not enough records". The estimate
+/** Where level 1, "4G likely", and level 2, "Good signal likely", begin in a grid (see tools/estimate.js). Level 0 is "Not enough data". The estimate
  *  never says fair or weak: a mast that we do not know can only make the signal better. */
 export const LIMITS = [50, 147.5];
 

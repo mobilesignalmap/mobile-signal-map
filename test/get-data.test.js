@@ -1,4 +1,4 @@
-// The ready-made data: only the right files are unpacked, a wrong one does no harm, and a download that broke off goes on.
+// Tests for downloading and packing the prebuilt data archives.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,10 +15,10 @@ let chance = 1;
 const FILES = {
   'data/index.json': JSON.stringify({ results: { week: null, files: [] } }), 'data/ph/towns.json': 'towns', 'data/ph/town/0500506000.json': 'x'.repeat(5000), 'data/ookla/LICENSE.txt': 'Ookla', 'data/ookla/mobile/about.json': 'mobile',
   'data/world/zones.json': 'zones', 'data/world/signal/16/12022001.bin.gz': 'signal',
-  'data/ookla/world/mobile/far.bin.gz': Buffer.from(Array.from({ length: 300_000 }, () => (chance = (chance * 48271) % 2147483647) & 255)), // like chance, so it does not get smaller
+  'data/ookla/world/mobile/far.bin.gz': Buffer.from(Array.from({ length: 300_000 }, () => (chance = (chance * 48271) % 2147483647) & 255)), // pseudorandom, so it doesn't compress
 };
 
-/** An empty folder for a test, with { path, write, read }. files go into it. */
+/** Creates a temporary folder with these files. Returns { path, write, read }. */
 function folderFor(t, files = {}) {
   const path = mkdtempSync(join(tmpdir(), 'mobile-signal-map-'));
   t.after(() => rmSync(path, { recursive: true }));
@@ -28,8 +28,10 @@ function folderFor(t, files = {}) {
   return { path, write, read: (file) => readFileSync(join(path, file), 'utf8') };
 }
 
-/** A host with the two archives, as GitHub gives out the files of a release. asked: what somebody wanted. breaks: a file of the visitor. The next answer stops in
- *  the middle, as soon as something is in this file: a busy computer needs a moment for that. */
+/**
+ * Serves the two archives like a GitHub release. `asked` lists the requests. If `breaks` is set to a file,
+ * the next response is cut off as soon as that file has content.
+ */
 async function hostOf(t, folder) {
   const host = { asked: [], breaks: null };
   const server = createServer(({ url, headers }, response) => {
@@ -54,7 +56,7 @@ async function hostOf(t, folder) {
   return Object.assign(host, { code: `http://127.0.0.1:${server.address().port}/somebody/map/` });
 }
 
-test('the ready-made data is downloaded once, checked, and put in the place of the old', async (t) => {
+test('downloads the data once, verifies it and replaces the old files', async (t) => {
   const made = folderFor(t, FILES);
   const sums = packData(made.path);
   const { code, asked } = await hostOf(t, made.path);
@@ -66,7 +68,7 @@ test('the ready-made data is downloaded once, checked, and put in the place of t
   assert.equal(read('data/ph/old.json'), 'old');
   rmSync(join(folder, 'data-ph.tar.gz'));
 
-  // The Philippines alone, which is quick to get, and then the rest.
+  // Philippines first, then the rest.
   await getData({ folder, code, sums, only: ['ph'] });
   assert.deepEqual([read('data/ph/towns.json'), existsSync(join(folder, 'data/ph/old.json')), existsSync(join(folder, 'data/ookla/old.json'))], ['towns', false, false]);
   assert.deepEqual([read('data/world/old.json'), read('data/ookla/world/old.json')], ['old', 'old']);
@@ -76,11 +78,11 @@ test('the ready-made data is downloaded once, checked, and put in the place of t
   assert.deepEqual(missingParts(join(folder, 'data')), []);
   assert.deepEqual(filesOf(folder), filesOf(made.path));
   for (const file of Object.keys(FILES)) assert.deepEqual(readFileSync(join(folder, file)), Buffer.from(FILES[file]), file);
-  assert.ok(Date.now() - statSync(join(folder, 'data/ph/towns.json')).mtimeMs < 60_000); // else a browser would keep an old file of the same size
+  assert.ok(Date.now() - statSync(join(folder, 'data/ph/towns.json')).mtimeMs < 60_000); // otherwise browsers could keep an old file of the same size
   assert.deepEqual(asked, ['data-ph.tar.gz', 'data-world.tar.gz'].map((file) => [`/somebody/map/releases/download/base-data/${file}`, undefined]));
 });
 
-test('a download that breaks off says so, and goes on where it stopped', async (t) => {
+test('an interrupted download is reported and resumes', async (t) => {
   const made = folderFor(t, FILES);
   const sums = packData(made.path);
   const host = await hostOf(t, made.path);
@@ -95,26 +97,26 @@ test('a download that breaks off says so, and goes on where it stopped', async (
   assert.equal(read('data/world/zones.json'), 'zones');
   assert.deepEqual(host.asked.map(([, range]) => range), [undefined, `bytes=${here}-`]);
 
-  // The rest of an older version does not fit to the new one. It goes, and the next try takes the whole file.
+  // A partial file from an older version fails the checksum and is deleted. The next run downloads everything.
   rmSync(join(folder, 'data-world.tar.gz'));
   write('data-world.tar.gz.part', 'from an older version');
   await assert.rejects(get(), /The downloaded data-world\.tar\.gz doesn't match tools\/base-data\.sha256\. Run this again/);
   assert.equal(read('data/world/zones.json'), 'zones');
   await get();
-  write('data-world.tar.gz.part', readFileSync(join(folder, 'data-world.tar.gz'))); // all of it was here, and nobody had looked
+  write('data-world.tar.gz.part', readFileSync(join(folder, 'data-world.tar.gz'))); // complete, but not verified yet
   rmSync(join(folder, 'data-world.tar.gz'));
   await get();
   await assert.rejects(getData({ folder: folderFor(t).path, code: 'http://127.0.0.1:9/', sums }), /Couldn't connect to .* Check your internet connection\./);
 });
 
-test('the same files always give the same archives, whoever packs them and when', (t) => {
+test('archives are reproducible', (t) => {
   const [one, other] = [folderFor(t, FILES), folderFor(t, Object.fromEntries(Object.entries(FILES).reverse()))];
   utimesSync(join(other.path, 'data/ph/towns.json'), 1e9, 1e9);
   writeFileSync(join(other.path, 'data/.DS_Store'), 'of a Mac');
   const sums = packData(one.path);
   assert.equal(packData(other.path), sums);
   assert.deepEqual(filesOf(one.path).world, ['data/ookla/world/mobile/far.bin.gz', 'data/world/signal/16/12022001.bin.gz', 'data/world/zones.json']);
-  for (const [file, id] of [['data-ph.tar.gz', 'ph'], ['data-world.tar.gz', 'world']]) { // and any other tar can read them
+  for (const [file, id] of [['data-ph.tar.gz', 'ph'], ['data-world.tar.gz', 'world']]) { // readable with any tar
     const { stdout, status } = spawnSync('tar', ['-tzf', file], { cwd: one.path, encoding: 'utf8' });
     assert.deepEqual([status, stdout.trim().split('\n')], [0, filesOf(one.path)[id]]);
   }
@@ -127,6 +129,6 @@ test('the same files always give the same archives, whoever packs them and when'
   assert.throws(() => packData(other.path), /No data for the rest of the world/);
 });
 
-test('tools/base-data.sha256 has a line for each archive, as shasum reads it', () => {
+test('tools/base-data.sha256 has one line per archive in shasum format', () => {
   assert.match(readFileSync(join(root, 'tools/base-data.sha256'), 'utf8'), /^[0-9a-f]{64}  data-ph\.tar\.gz\n[0-9a-f]{64}  data-world\.tar\.gz\n$/);
 });

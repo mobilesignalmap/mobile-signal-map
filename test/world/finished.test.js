@@ -1,4 +1,4 @@
-// The finished files in data/world/ and data/ookla/world/: they agree with each other and with networks/world.json, and nothing in them that has to stay out.
+// Checks the finished files in data/world/ and data/ookla/world/: they match each other and networks/world.json, and include nothing that has to be left out.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +22,7 @@ const DATA = join(root, 'data/world');
 const SPEEDS = join(root, 'data/ookla/world');
 const skip = !existsSync(join(DATA, 'signal/index.bin.gz')) && 'needs data/world/, see "npm run data:world"';
 
-/** Numbers from 0 to 1 that look like chance, the same ones every time (Lehmer's rule). */
+/** Reproducible pseudorandom numbers from 0 to 1 (Lehmer generator). */
 function chance(seed) {
   let now = seed;
   return () => (now = (now * 48271) % 2147483647) / 2147483647;
@@ -32,17 +32,17 @@ const kept = new Map();
 const once = (path, read) => kept.get(path) ?? kept.set(path, read(path)).get(path);
 const namesIn = (folder) => readdirSync(folder).filter((name) => !name.startsWith('.')).map((name) => name.split('.')[0]).sort();
 
-describe('the finished world', { skip }, () => {
+describe('finished world data', { skip }, () => {
   const { networks } = readWorld();
   const ids = new Set(networks.map(({ id }) => id));
   const index = skip ? null : readTile(join(DATA, 'signal/index.bin.gz'));
-  // Somebody has corrected the list, and the data comes later. For a pull request that is fine: .github/workflows/test.yml says so with NEWER_LIST. Before the website goes online it is not.
+  // networks/world.json can be newer than the data. That's fine for pull requests, where .github/workflows/test.yml sets NEWER_LIST, but not before a deployment.
   const newer = Boolean(process.env.NEWER_LIST) && index?.head.networks.some(({ id }) => !ids.has(id)) && 'networks/world.json is newer than the data, see "npm run data:world"';
   const bit = (from, at) => (index.bytes[from + (at >> 3)] >> (at & 7)) & 1;
   const named = (from, figures) => { const names = []; for (let at = 0; at < 4 ** figures; at++) if (bit(from, at)) names.push(tileName(at % 2 ** figures, Math.floor(at / 2 ** figures), figures)); return names.sort(); };
   const close = skip ? null : new Set(named(0, 8));
 
-  /** The networks around a place: a list, or one of the three numbers. */
+  /** Networks listed for a position, or one of the three special values. */
   function hereAt(lat, lon) {
     const [column, row] = squareAt(lat, lon, 12);
     const name = tileName(column >> 8, row >> 8, 4);
@@ -53,7 +53,7 @@ describe('the finished world', { skip }, () => {
     return number > 0 && number < TOO_FEW ? head.sets[number - 1].map((n) => head.networks[n]) : number;
   }
 
-  /** The grids of the networks in a file: Map(id => { grid, frame }). */
+  /** Grids of all networks in a file: Map(id => { grid, frame }). */
   const gridsOf = (name) => once(name, () => {
     if (!close.has(name)) return new Map();
     const { head, bytes } = readTile(join(DATA, `signal/16/${name}.bin.gz`));
@@ -61,12 +61,12 @@ describe('the finished world', { skip }, () => {
     const frame = { world: WORLD, left: column * 256 - 2, top: row * 256 - 2, width: 260, height: 260 };
     return new Map(head.networks.map((id, n) => [id, { frame, grid: bytes.subarray(n * 67600, (n + 1) * 67600) }]));
   });
-  /** Every town outside of the Philippines: { id, name, country, region, really, lat, lon, people }. country and region as the panel says them, and really where it lies. */
+  /** All towns outside the Philippines: { id, name, country, region, really, lat, lon, people }. `country` and `region` are as shown in the panel, and `really` is also set in disputed areas. */
   const towns = skip ? [] : namesIn(join(DATA, 'towns/near')).flatMap((file) => {
     const { regions, towns: some } = readPacked(join(DATA, `towns/near/${file}.json.gz`));
     return some.map(([name, n, lat, lon, people, id]) => ({ id, name, country: regions[n][0], region: regions[n][1], really: regions[n][2] ?? regions[n][0], lat, lon, people, file: tileName(...squareAt(lat, lon, 7), 7) })).filter((town) => town.file === file && town.really !== 'PH');
   });
-  /** The town that the panel names at a place: the nearest one in its file. */
+  /** The town named in the panel for a position, which is the nearest one in its file. */
   const nearestAt = (lat, lon) => {
     const { regions, towns: some } = once(join(DATA, `towns/near/${tileName(...squareAt(lat, lon, 7), 7)}.json.gz`), readPacked);
     const [name, n] = some.reduce((a, b) => (kmBetween([lon, lat], [b[3], b[2]]) < kmBetween([lon, lat], [a[3], a[2]]) ? b : a));
@@ -74,8 +74,8 @@ describe('the finished world', { skip }, () => {
   };
   const levelsAt = (lat, lon) => new Map([...gridsOf(tileName(...squareAt(lat, lon, 8), 8))].map(([id, { frame, grid }]) => [id, levelAt(frame, grid, lon, lat)]));
 
-  test('there is a file for every name in the index, and a name for every file', { skip: newer }, () => {
-    assert.deepEqual(index.head.networks.map(({ id }) => id), networks.filter(({ id }) => index.head.networks.some((one) => one.id === id)).map(({ id }) => id)); // in the order of the list
+  test('the index matches the files', { skip: newer }, () => {
+    assert.deepEqual(index.head.networks.map(({ id }) => id), networks.filter(({ id }) => index.head.networks.some((one) => one.id === id)).map(({ id }) => id)); // in the order of networks/world.json
     assert.equal(index.bytes.length, 8192 + 2048 + 128 * index.head.networks.length);
     assert.deepEqual([index.head.leftOut, index.head.untested], ['leftOut', 'untested'].map((part) => Object.keys(readJson(root, 'networks/world.json')[part].countries)));
     assert.deepEqual([...close], namesIn(join(DATA, 'signal/16')));
@@ -92,14 +92,14 @@ describe('the finished world', { skip }, () => {
     }
   });
 
-  test('no network that is not on the list, in any file', { skip: newer }, () => {
+  test('files only contain networks from the list', { skip: newer }, () => {
     const said = new Set(index.head.networks.map(({ id }) => id));
     assert.ok([...said].every((id) => ids.has(id)));
     for (const name of index.head.here) for (const id of readTile(join(DATA, `signal/here/${name}.bin.gz`)).head.networks) assert.ok(said.has(id), id);
     for (const name of close) for (const id of readTile(join(DATA, `signal/16/${name}.bin.gz`)).head.networks) assert.ok(said.has(id), id);
   });
 
-  test('5G: the page has a name for every network, or says that no phone told it, and nothing in a country at war', { skip: newer }, () => {
+  test('5G: every network has a name or is unknown, and there is none in countries at war', { skip: newer }, () => {
     const named = new Set(index.head.networks.map(({ id }) => id));
     const { leftOut } = readWorld();
     const left = new Set(towns.filter(({ really }) => leftOut.includes(really)).map(({ id }) => String(id)));
@@ -109,15 +109,15 @@ describe('the finished world', { skip }, () => {
       if (some[0][0] === 'unknown') { assert.equal(some.length, 1, town); without++; }
       for (const [id, month] of some) assert.ok((named.has(id) || id === 'unknown') && /^202[5-9]-\d\d$/.test(month), `${id} in ${town}`);
     }
-    assert.ok(without > 1000, String(without)); // iPhones never tell it
+    assert.ok(without > 1000, String(without)); // iPhones never report it
   });
 
-  test('the buttons, the map and the panel agree in 200 places', { skip: newer }, () => {
+  test('buttons, map and panel agree in 200 places', { skip: newer }, () => {
     const next = chance(20261231);
     const files = [...close];
     let [networksSeen, colours] = [0, 0];
     for (let i = 0; i < 200; i++) {
-      // Half of them anywhere in a file, half where the map has a colour.
+      // Half of them are anywhere in a file, the other half where the map has a color.
       let place;
       do {
         const [column, row] = placeOf(files[Math.floor(next() * files.length)]);
@@ -125,7 +125,7 @@ describe('the finished world', { skip }, () => {
       } while (i % 2 && ![...levelsAt(...place).values()].some(Boolean));
       const [x, y] = squareAt(...place, 12);
       const here = hereAt(...place);
-      // The colours of the map in this square and the eight around it, read dot by dot as the page draws them.
+      // Colors of the map in this tile and the eight around it, read cell by cell like the page does.
       const seen = new Set();
       for (let down = -1; down <= 1; down++) for (let across = -1; across <= 1; across++) {
         const [left, top] = [(x + across + 4096) % 4096, y + down];
@@ -137,9 +137,9 @@ describe('the finished world', { skip }, () => {
         }
       }
       if (here !== LEFT_OUT) assert.deepEqual(Array.isArray(here) ? [...here].sort() : [], [...seen].sort(), place.join());
-      if (Array.isArray(here)) assert.deepEqual(here, networks.filter(({ id }) => here.includes(id)).map(({ id }) => id)); // in alphabetical order
+      if (Array.isArray(here)) assert.deepEqual(here, networks.filter(({ id }) => here.includes(id)).map(({ id }) => id)); // alphabetical
       networksSeen += seen.size;
-      // What the panel says is on the buttons, and on the map from farther away.
+      // Networks with a level in the panel have a button and are also on the map when zoomed out.
       for (const [id, level] of levelsAt(...place)) {
         if (!level) continue;
         colours++;
@@ -150,10 +150,10 @@ describe('the finished world', { skip }, () => {
         assert.ok(around.some((value) => value >= LIMITS[0]), `${id} at ${place} from farther away`);
       }
     }
-    assert.ok(networksSeen > 300 && colours > 150, `${networksSeen} networks, ${colours} colours`); // else we have looked at the sea
+    assert.ok(networksSeen > 300 && colours > 150, `${networksSeen} networks, ${colours} colours`); // otherwise most places were at sea
   });
 
-  test('beside a mast of a listed network there is an answer', { skip: noDuckdb || (!existsSync(mastsFile) && 'needs build/world/, see "npm run data:world"') }, () => {
+  test('there is an estimate next to every tower of a listed network', { skip: noDuckdb || (!existsSync(mastsFile) && 'needs build/world/, see "npm run data:world"') }, () => {
     const never = readTested(readWorld())?.never ?? [];
     const masts = rowsOf(`select network, lat, lon from ${quote(mastsFile)} where samples >= 100 and spread < 0.5 order by hash(lat, lon) limit 1000`);
     const said = masts.map(({ network, lat, lon }) => {
@@ -161,21 +161,21 @@ describe('the finished world', { skip }, () => {
       return levelsAt(lat, lon).get(network);
     });
     assert.ok(said.every((level) => level >= 1));
-    assert.ok(never.length > 0 && said.filter((level) => level === 2).length > 900); // the others are in the countries of never
+    assert.ok(never.length > 0 && said.filter((level) => level === 2).length > 900); // the rest are in countries without "Good signal likely"
   });
 
   const CITIES = { Khartoum: [15.59, 32.53], Kyiv: [50.45, 30.52], Yangon: [16.8, 96.15], 'Tel Aviv': [32.08, 34.78], Ramallah: [31.9, 35.2], Gaza: [31.5, 34.46], Damascus: [33.51, 36.29], Sanaa: [15.35, 44.2], Tripoli: [32.88, 13.18], Mogadishu: [2.04, 45.34],
     Juba: [4.85, 31.6], Kinshasa: [-4.33, 15.31], Goma: [-1.67, 29.22], Bamako: [12.64, -8], Ouagadougou: [12.37, -1.52], Niamey: [13.51, 2.11], 'Port-au-Prince': [18.55, -72.33], Kabul: [34.53, 69.17], Beirut: [33.89, 35.5], Bangui: [4.37, 18.56] };
 
-  test('no network in a country at war', () => {
+  test('no networks in countries at war', () => {
     for (const [name, place] of Object.entries(CITIES)) {
       const here = hereAt(...place);
-      assert.ok(here === LEFT_OUT || ['Kinshasa', 'Goma', 'Bangui'].includes(name), `${name}: ${here}`); // these three lie at a border, and there can be a network on the other side
+      assert.ok(here === LEFT_OUT || ['Kinshasa', 'Goma', 'Bangui'].includes(name), `${name}: ${here}`); // these three are at a border and can have a network from the other side
       assert.ok([...levelsAt(...place).values()].every((level) => level === 0), name);
     }
   });
 
-  /** The dots of the file `name` that lie in rows. */
+  /** Cells of a file that are inside these rows. */
   function dotsIn(rows, name) {
     const [column, row] = placeOf(name);
     const dots = [];
@@ -183,7 +183,7 @@ describe('the finished world', { skip }, () => {
     return dots;
   }
 
-  /** Reads every dot of these countries as the map does. most: the highest level that it may have. */
+  /** Reads every cell of these countries like the map does, and fails if a level is above `most`. */
   function checkCountries(countries, most) {
     const rows = rowsOfCountries(towns.map((town) => ({ ...town, country: town.really })), countries);
     let looked = 0;
@@ -201,7 +201,7 @@ describe('the finished world', { skip }, () => {
     return { rows, looked };
   }
 
-  test('no dot with an answer in any country at war', () => {
+  test('no cell in a country at war has an estimate', () => {
     const { rows, looked } = checkCountries(readWorld().leftOut, 0);
     assert.ok(looked > 50); // files at the borders
     assert.ok(isInside(rows, ...squareAt(...CITIES.Khartoum, 16)));
@@ -209,7 +209,7 @@ describe('the finished world', { skip }, () => {
 
   const NEVER = readTested(readWorld()).never;
 
-  test('"Good signal likely" on the map nowhere where the panel says that we never say it, also at the coast', () => {
+  test('"Good signal likely" is not on the map in countries where it is not used, including coasts', () => {
     assert.ok(checkCountries(NEVER, 1).looked > 100);
     const coast = { Lagos: 'NG', 'Puerto Plata': 'DO', 'Santa Teresita': 'AR', Luanda: 'AO' };
     for (const [name, country] of Object.entries(coast)) {
@@ -220,7 +220,7 @@ describe('the finished world', { skip }, () => {
     }
   });
 
-  test('the panel names the same country as the one that the map has used, in 2,000 places near borders and coasts', () => {
+  test('panel and map use the same country in 2,000 places near borders and coasts', () => {
     const really = towns.map((town) => ({ ...town, country: town.really }));
     const some = [...NEVER, ...readWorld().leftOut];
     const rows = rowsOfCountries(really, some);
@@ -240,16 +240,16 @@ describe('the finished world', { skip }, () => {
 
   const farAt = (set, lat, lon) => { const [column, row] = squareAt(lat, lon, 10); return once(join(SPEEDS, set, 'far.bin.gz'), readTile).bytes[row * 1024 + column]; };
 
-  test('Ookla gives out nothing in Moscow and Tehran, and it does in Berlin, Lagos and Beijing', () => {
+  test('Ookla data is missing in Moscow and Tehran, and present in Berlin, Lagos and Beijing', () => {
     for (const set of ['mobile', 'home']) {
       for (const place of [[55.75, 37.62], [35.7, 51.4], [53.9, 27.56], [23.12, -82.38], [44.95, 34.1], [33.51, 36.29], [59.94, 30.31], [68.97, 33.07], [53.02, 158.65]]) assert.equal(farAt(set, ...place), 12, `${set} at ${place}`);
       assert.equal(farAt(set, 39.02, 125.75), 13); // Pyongyang
       for (const place of [[52.52, 13.4], [6.52, 3.37], [39.9, 116.4], [14.6, 121], [50.45, 30.52], [15.6, 32.5]]) assert.ok(farAt(set, ...place) >= 1 && farAt(set, ...place) <= 5, `${set} at ${place}`);
-      assert.equal(farAt(set, 30, -40), 0); // the Atlantic
+      assert.equal(farAt(set, 30, -40), 0); // Atlantic
     }
   });
 
-  test('no small square with fewer than 5 phones in a country at war', () => {
+  test('no small square with fewer than 5 devices in countries at war', () => {
     const rows = rowsOfCountries(towns.map((town) => ({ ...town, country: town.really })), readWorld().leftOut);
     let five = 0;
     for (const set of ['mobile', 'home']) for (const name of namesIn(join(SPEEDS, set, '16'))) {
@@ -261,10 +261,10 @@ describe('the finished world', { skip }, () => {
         five++;
       });
     }
-    assert.ok(five > 1000); // the others stay
+    assert.ok(five > 1000); // squares with 5 or more stay
   });
 
-  test('towns: the list for the search has the capital of the Philippines, and only the name of a town at a disputed place', () => {
+  test('towns: the search list has Manila, and no country or region in disputed areas', () => {
     const { countries, regions, of, unit, towns: names, lats, lons, people } = readPacked(join(DATA, 'towns/search.json.gz'));
     const where = regions.flatMap(([country, region, count]) => Array.from({ length: count }, () => ({ country, region: region.split(';')[0] })));
     let [lat, lon] = [0, 0];
@@ -286,7 +286,7 @@ describe('the finished world', { skip }, () => {
     assert.ok(/\|Munich;[^|]*;München;/.test(names) && nameOf('cyrillic', 'Берлин').includes('Berlin') && nameOf('arabic', 'القاهرة').includes('Cairo') && nameOf('hangul', '서울').includes('Seoul'));
   });
 
-  test('no file is too large, and no tap', () => {
+  test('file sizes and the download per tap stay below their limits', () => {
     const size = (path) => (existsSync(path) ? statSync(path).size : 0);
     const everything = [DATA, SPEEDS].flatMap((folder) => readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile()).map((one) => join(one.parentPath, one.name)));
     for (const path of everything) assert.ok(size(path) <= (path.endsWith('search.json.gz') ? 420_000 : 400_000), `${path}: ${size(path)}`);
@@ -297,10 +297,10 @@ describe('the finished world', { skip }, () => {
     assert.ok(size(join(DATA, 'signal/index.bin.gz')) < 20_000);
   });
 
-  test('every folder says whose it is', () => {
+  test('folders have a license file with all credits', () => {
     assert.ok(existsSync(join(SPEEDS, 'LICENSE.txt')));
     assert.equal(readFileSync(join(DATA, 'LICENSE.txt'), 'utf8'), credits(), 'the credits in data/world are older than the tool that writes them: run tools/world/index.js');
-    // CC BY asks us to say what we changed, and the search has more than the towns of the list.
+    // CC BY requires a note about changes, and the search also includes places that aren't in the GeoNames list.
     for (const change of ['limited to places with at least 1,000 people', 'about 20 others', 'simplified characters']) assert.ok(credits().includes(change), change);
   });
 });

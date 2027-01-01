@@ -1,17 +1,17 @@
-// Finds the masts of the country in the final export of the Mozilla Location Service: build/ph/masts.ndjson, one line for each mast, and
-// build/ph/antennas.ndjson.
+// Calculates the positions of Philippine cell towers from the final export of the Mozilla Location Service. Writes build/ph/masts.ndjson,
+// with one line per tower, and build/ph/antennas.ndjson.
 //   node tools/masts.js
 // Needs DuckDB (see lib/duckdb.js) and downloads 1.6 GB the first time.
 //
-// One row of the export is one antenna (cell). Its position is the average of the places where phones heard it, so it lies
-// somewhere in front of the antenna, not at the mast. A 4G cell number divided by 256 is the number of the mast's radio
-// (eNodeB). Its antennas point in different directions, so their positions lie around the mast.
+// A row of the export is one antenna (cell). Its position is the average of the places where phones heard it, so it's somewhere in front of
+// the antenna, not at the tower. A 4G cell number divided by 256 is the number of the tower's radio (eNodeB). Its antennas point in
+// different directions, so their positions surround the tower.
 //
-// The mast is put in the middle of them: we take the median position, leave out the antennas that are more than 2.5 times
-// as far from it as half of them are (wrong readings can be hundreds of km off), and average the others.
+// The tower's position starts as the median of its antennas. Antennas more than 2.5 times the median distance away are dropped, because
+// wrong readings can be hundreds of km off, and the rest are averaged.
 //
-// Some radios serve antennas in towns far from each other. The middle of those is an empty place. So a mast is "far" when
-// half of its antennas or more lie farther than FAR_KM from its point, and is not used.
+// Some radios serve antennas in towns far from each other, and the middle of those is an empty place. A tower is marked `far` and not used
+// if at least half of its antennas are more than FAR_KM from its position.
 
 import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -21,7 +21,7 @@ import { readJson } from './lib/files.js';
 import { isStarted } from './lib/main.js';
 import { root, sourceFile } from './lib/sources.js';
 
-/** The columns of the export, for read_csv in DuckDB. */
+/** Columns of the export, for DuckDB's read_csv. */
 export const EXPORT_COLUMNS = `{
   radio: 'varchar', mcc: 'int', net: 'int', area: 'bigint', cell: 'bigint', unit: 'int', lon: 'double', lat: 'double',
   range: 'bigint', samples: 'bigint', changeable: 'int', created: 'bigint', updated: 'bigint', averageSignal: 'int' }`;
@@ -30,7 +30,7 @@ const FAR_KM = 3;
 export const mastsFile = join(root, 'build', COUNTRY, 'masts.ndjson');
 export const antennasFile = join(root, 'build', COUNTRY, 'antennas.ndjson');
 
-/** Writes a line for each mast: { mcc, network, antennas, samples, year, lat, lon, spread, far }. codes: [[mcc, mnc, network]]. */
+/** Writes and returns one row per tower: { mcc, network, antennas, samples, year, lat, lon, spread, far }. codes: [[mcc, mnc, network]]. */
 export function findMasts({ mozilla, codes, masts, antennas }) {
   mkdirSync(dirname(masts), { recursive: true });
   runSql(`
@@ -41,7 +41,7 @@ export function findMasts({ mozilla, codes, masts, antennas }) {
       where radio = 'LTE';
     create table middle as
       select mcc, net, mast, median(lat) as lat0, median(lon) as lon0 from antenna group by all;
-    -- East and north of the middle, in km.
+    -- Distance east and north of the center, in km.
     create table near as
       select *, (lon - lon0) * 111.32 * cos(radians(lat0)) as x, (lat - lat0) * 111.32 as y from antenna join middle using (mcc, net, mast);
     create table spread as

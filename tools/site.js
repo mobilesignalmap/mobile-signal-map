@@ -21,7 +21,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DATA = join(ROOT, 'data');
 const PORT = 8137;
 
-// Which files of each library the browser needs. The licence goes along, as every one of them asks.
+// The files of each library that the browser needs, including the license, which all of them require.
 const LIBRARIES = {
   'h3-js': { 'dist/browser/h3-js.es.js': 'h3-js.js', LICENSE: 'h3-js.LICENSE.txt', NOTICE: 'h3-js.NOTICE.txt' },
   'maplibre-gl': {
@@ -30,7 +30,7 @@ const LIBRARIES = {
   },
 };
 
-// Files that live elsewhere in this repository, and where they stand on the website.
+// Files from other folders of the repo, and their paths on the website.
 const OTHERS = {
   LICENSE: 'LICENSE.txt',
   'brand/icon/favicon.svg': 'favicon.svg', 'brand/icon/favicon-32.png': 'favicon-32.png', 'brand/icon/apple-touch-icon.png': 'apple-touch-icon.png',
@@ -39,15 +39,15 @@ const OTHERS = {
 };
 
 /**
- * Builds the website into the folder out. settings go on top of site/config.json. Without withData the big files of data stay where they are, for
- * serveSite(), which reads them from there.
+ * Builds the website into the folder `out`. settings: override site/config.json. withData: false if data/ shouldn't be copied, because
+ * serveSite() can read it from its original folder.
  */
 export function buildSite({ out = join(ROOT, 'build/site'), data = DATA, settings = {}, withData = true } = {}) {
   if (!existsSync(data)) throw new Error(`No data in ${data}. Run "npm run get-data" first.`);
   rmSync(out, { recursive: true, force: true });
   cpSync(join(ROOT, 'site'), out, { recursive: true, filter: (path) => basename(path) !== '.DS_Store' });
   if (withData) cpSync(data, join(out, 'data'), { recursive: true });
-  // The lists in networks/ are no part of the made data, so they come from there.
+  // The lists in networks/ aren't part of data/, so they're copied from there.
   for (const { country } of ownNetworks()) {
     for (const [from, to] of [[`${country}.json`, 'networks.json'], [`home/${country}.json`, 'home.json']]) {
       if (existsSync(join(ROOT, 'networks', from))) write(out, `data/${country}/${to}`, readFileSync(join(ROOT, 'networks', from)));
@@ -57,13 +57,13 @@ export function buildSite({ out = join(ROOT, 'build/site'), data = DATA, setting
 
   for (const file of readdirSync(join(ROOT, 'core'))) {
     const code = readFileSync(join(ROOT, 'core', file), 'utf8');
-    write(out, `core/${file}`, code.replace("from 'h3-js'", "from '../vendor/h3-js.js'")); // a browser needs the path
+    write(out, `core/${file}`, code.replace("from 'h3-js'", "from '../vendor/h3-js.js'")); // browsers can't resolve package names
   }
   for (const [library, files] of Object.entries(LIBRARIES)) {
     for (const [from, to] of Object.entries(files)) {
       const text = readFileSync(join(ROOT, 'node_modules', library, from), 'utf8')
-        .replace(/\n\/\/# sourceMappingURL=\S+\s*$/, '\n'); // we do not ship the map files
-      write(out, `vendor/${to}`, to.endsWith('.css') ? text.replace(/url\("data:[^"]*"\)/g, 'none') : text); // pictures of buttons that we do not have, most of the file
+        .replace(/\n\/\/# sourceMappingURL=\S+\s*$/, '\n'); // the source maps aren't copied
+      write(out, `vendor/${to}`, to.endsWith('.css') ? text.replace(/url\("data:[^"]*"\)/g, 'none') : text); // images of buttons that the map doesn't have, which are most of the file
     }
   }
 
@@ -75,7 +75,7 @@ export function buildSite({ out = join(ROOT, 'build/site'), data = DATA, setting
   const { website } = config;
   if (website) for (const page of ['index.html', 'ph.html']) write(out, page, readFileSync(join(out, page), 'utf8').replace('content="share/', `content="${website.replace(/\/*$/, '/')}share/`));
 
-  // Every page may talk to our own server too, when there is one, and asks for its scripts all at once.
+  // Allows connections to the report server, if there is one, and preloads all scripts of each page.
   for (const page of pagesOf(out)) {
     const text = readFileSync(join(out, page), 'utf8');
     const starts = [...text.matchAll(/<script type="module"[^>]* src="(.+?)">/g)].map(([, file]) => file);
@@ -89,7 +89,7 @@ export function buildSite({ out = join(ROOT, 'build/site'), data = DATA, setting
 
 const pagesOf = (out) => readdirSync(out).filter((file) => file.endsWith('.html')).sort();
 
-/** Nobody needs all words at once, so i18n/en.json becomes i18n/map.json, i18n/report.json and so on. Gives { map: {...}, report: {...}, ... }. */
+/** Splits i18n/en.json by page, because no page needs all texts: { map: {...}, report: {...}, ... }. */
 export function cutWords() {
   const { common, ...parts } = readJson(ROOT, 'site/i18n/en.json');
   return Object.fromEntries(Object.entries(parts).map(([part, words]) => [part, { ...common, ...words }]));
@@ -97,15 +97,15 @@ export function cutWords() {
 
 const hash = (...content) => content.reduce((all, one) => all.update(one), createHash('sha256')).digest('hex').slice(0, 10);
 
-/** What the files of a data folder have in them, in one short text. New results every week do not make the rest older: they are in the folders results/ and
- *  in index.json, which the website does not read. */
+/** A hash of the files in a data folder. Weekly results don't change it: results/ is skipped, and so is index.json, which the website doesn't
+ *  read. */
 const hashData = (folder, read = (file) => readFileSync(join(folder, file))) => hash(...(existsSync(folder) ? filesIn(folder) : []).filter((file) => file !== 'index.json' && !/(^|\/)results\//.test(file)).flatMap((file) => [file, read(file)]));
-/** The same for a folder that is only shown on this computer, by the sizes and times of its files: reading all of them takes seconds. */
+/** The same for a local server, from the sizes and times of the files, because reading all of them takes seconds. */
 const lookAtData = (folder) => hashData(folder, (file) => { const { size, mtimeMs } = statSync(join(folder, file)); return `${size} ${mtimeMs}`; });
-const known = new Map(); // of the big folder: the tests build many websites from the same one
+const known = new Map(); // cached, because the tests build many websites from the same data folder
 
-/** The last step: tells the service worker which files belong to this version. Call it again after a change in out. data: the folder with the data that is not in out,
- *  or null when all of it is there. */
+/** Last step: writes the list of files and their hashes into the service worker. Call it again after changing a file in `out`.
+ *  data: the folder with the data that isn't in `out`, or null if all of it is there. */
 export function finishSite(out, data = DATA) {
   const nameOf = (file) => (file === 'index.html' ? './' : file);
   const ours = filesIn(out).filter((file) => !/^(data|share)\//.test(file) && file !== 'sw.js' && extname(file) !== '.txt');
@@ -128,7 +128,7 @@ function write(out, file, content) {
   writeFileSync(join(out, file), content);
 }
 
-// All files a script needs before it can start, one after the other.
+// All modules that a script imports, directly or through other modules.
 function importsOf(out, file, found = new Set()) {
   for (const [, path] of readFileSync(join(out, file), 'utf8').matchAll(/^(?:import|export) .*from '(\..+)';$/gm)) {
     const next = posix.join(posix.dirname(file), path);
@@ -145,14 +145,14 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.woff2': 'font/woff2',
 };
-const PACKED = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.webmanifest', '.txt']); // as a real host does it
+const PACKED = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.webmanifest', '.txt']); // compressed, like on a real host
 
-/** The file that an address asks for, with "/" on every system, and never one above the first folder. */
+/** The file for a URL path, with "/" on every system. The result can't be outside the root folder. */
 export const pathOf = (pathname) => posix.normalize(decodeURIComponent(pathname).replaceAll('\\', '/')) + (pathname.endsWith('/') ? 'index.html' : '');
 
 /**
- * Serves the folder on this computer only, with a pretend version of our server next to it. What is not in it under data/ comes from the folder data. The
- * pretend server keeps the votes in memory, and log() shows exactly what a browser sent. The real rules are in server/, not here.
+ * Serves the folder `dir` on this computer only, along with a mock of the report server. Files under data/ that aren't in `dir` come from the
+ * folder `data`. The mock keeps the votes in memory, and log() receives what the browser sent. The real server's rules are in server/.
  */
 export function serveSite({ dir, data = DATA, port = PORT, log = () => {}, votes = new Map() }) {
   const answers = {
@@ -164,7 +164,7 @@ export function serveSite({ dir, data = DATA, port = PORT, log = () => {}, votes
     '/v1/forget': ({ tokens }) => [200, { removed: tokens.filter((token) => votes.delete(token)).length }],
   };
   const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile();
-  const kept = new Map(); // packed files, because packing them again for every visitor takes longer than all the rest
+  const kept = new Map(); // compressed files, because compressing them for every request takes longer than everything else
   const pack = (file, etag) => {
     if (kept.get(file)?.etag !== etag) kept.set(file, { etag, bytes: gzipSync(readFileSync(file)) });
     return kept.get(file).bytes;
@@ -182,13 +182,13 @@ export function serveSite({ dir, data = DATA, port = PORT, log = () => {}, votes
       const file = [join(dir, path), path.startsWith('/data/') && join(data, path.slice('/data/'.length))].find((one) => one && isFile(one));
       if (!file) return response.writeHead(404).end('Not found');
       const { mtimeMs, size } = statSync(file);
-      const etag = `"${mtimeMs}-${size}"`; // a browser that has the file asks if it is still the same
+      const etag = `"${mtimeMs}-${size}"`; // lets a browser check if its copy is current
       if (request.headers['if-none-match'] === etag) return response.writeHead(304).end();
       const kind = extname(file);
       const packed = PACKED.has(kind);
       response.writeHead(200, { 'content-type': TYPES[kind] ?? 'application/octet-stream', 'cache-control': 'no-cache', etag, ...(packed && { 'content-encoding': 'gzip' }) });
       response.end(packed ? pack(file, etag) : readFileSync(file));
-    } catch { // an address or a body that nobody can read
+    } catch { // invalid URL or body
       response.writeHead(400).end('Bad request');
     }
   });

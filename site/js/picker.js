@@ -1,4 +1,4 @@
-// The search box and the "use my location" button of the report form.
+// The search box and the "My location" button of the report form.
 
 import { COUNTRY } from './country.js';
 import { h, icon, refill } from './dom.js';
@@ -8,11 +8,11 @@ import { barangayAt, search, townCodes, townsAround } from './places.js';
 import { t } from './words.js';
 
 const SHOWN = 12;
-const WAIT_MS = 25_000; // some browsers inside other apps never answer, not even with "no"
+const WAIT_MS = 25_000; // some in-app browsers never answer, not even with an error
 
 const townFile = (code) => orNone(readJson(`data/${COUNTRY}/town/${code}.json`));
 
-/** The file of the city or town a place is in, or null when there is none. */
+/** The file of the city or town that a place is in, or null if there's none. */
 export async function townFileOf(code) {
   let failed;
   for (const town of townCodes(code)) {
@@ -27,20 +27,20 @@ export async function townFileOf(code) {
   return null;
 }
 
-/** The address of a place on the map. */
+/** Link to a place on the map. */
 export const placeLink = (code) => `./#${code.endsWith('000') ? 'town' : 'barangay'}=${code}`;
 
 /** "Bagong Abre, Legazpi City, Albay" for a barangay, "Legazpi City, Albay" for a city or town. */
 export const fullName = ({ code, name, town }) => `${code === town.code ? '' : `${name}, `}${everyday(town.name)}, ${town.province}`;
 
-let whole = null; // the list with all barangays, once it is there
+let whole = null; // the list with all barangays, once it has loaded
 
-/** What a list has for these words. An island with several towns is no answer to "Where?". */
+/** Search results for a text. An island with several towns is too vague for a report. */
 const find = (list, typed) => search(list, typed).filter(({ area, town }) => !area || town.code);
 
 /**
- * The search box. choose(place) is called with the place somebody picks. A well-known area, such as BGC, leads to its city, and there the form asks for the
- * barangay.
+ * The search box. choose(place) is called with the selected place. A well-known area such as BGC selects its city, and the
+ * form then asks for the barangay.
  */
 export function searchBox(choose) {
   const results = h('ul', { class: 'results' });
@@ -63,7 +63,7 @@ export function searchBox(choose) {
     } catch {
       return draw([], t('search.failed'));
     }
-    if (input.value !== typed) return; // more was typed while we waited
+    if (input.value !== typed) return; // the text has changed in the meantime
     const found = find(whole ?? list, typed);
     const n = found.length;
     const words = !n ? t('search.none') : n > SHOWN ? t('search.more', { shown: SHOWN, n }) : t('search.found', { n });
@@ -82,7 +82,7 @@ export function searchBox(choose) {
     }));
   }
 
-  // Arrow keys walk through the results, and Enter in the box takes the first one.
+  // The arrow keys move through the results, and Enter in the box selects the first one.
   function move(event) {
     const stops = [input, ...results.querySelectorAll('.result')];
     const at = stops.indexOf(event.currentTarget);
@@ -102,8 +102,8 @@ export function searchBox(choose) {
 }
 
 /**
- * The button that asks for the position. The position stays inside this function: found() gets the names of the places
- * and, only if asked with exact, the two hexagons.
+ * The button that asks for the location. The position stays inside this function: found() gets the names of the places, and
+ * the two hexagons only if exact is set.
  */
 export function locateButton({ label = t('locate.button'), found, outside, exact = false }) {
   const status = h('p', { class: 'small', role: 'status' });
@@ -120,7 +120,7 @@ export function locateButton({ label = t('locate.button'), found, outside, exact
     button.disabled = false;
   } }, icon('locate'), label);
 
-  const tell = (what) => button.isConnected && found(what); // else somebody went on while we were looking
+  const tell = (what) => button.isConnected && found(what); // not if the button is gone by now
 
   async function use(point, accuracy) {
     let hexagons = null;

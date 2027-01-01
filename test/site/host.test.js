@@ -1,4 +1,4 @@
-// The website as GitHub Pages has it: in a folder of the host, and from a server that only hands out files. It knows nothing of our paths, and gives a packed file as it is.
+// Runs the website like GitHub Pages: in a subfolder, on a plain file server without rewrites or Content-Encoding.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -35,17 +35,17 @@ describe('on GitHub Pages', { skip: noChrome, concurrency: AT_ONCE }, () => {
     rmSync(temp, { recursive: true });
   });
 
-  /** The only files of which the page does not know if they exist: a town of the Philippines where nobody tested has none. */
+  /** Files that are allowed to return 404. Philippine towns without speed tests have no file. */
   const mayBeMissing = /\/favicon\.ico$|\/data\/ookla\/\w+\/ph\/town\/\d+\.json$/;
 
-  /** run(page) for somebody who opens a link. Every file has to be there, and in our folder. */
+  /** Opens a link with a new visitor and fails on script errors and missing files. */
   async function open(path, run, { zone = 'Europe/Berlin' } = {}) {
     const visitor = await newVisitor();
     const page = await visitor.newPage();
     page.setDefaultTimeout(PATIENCE);
     const wrong = [];
     page.on('pageerror', (error) => wrong.push(error.message));
-    page.on('response', (answer) => { if (answer.url().startsWith(host) && answer.status() >= 400 && !mayBeMissing.test(answer.url())) wrong.push(`${answer.status()} ${answer.url()}`); }); // outside of our folder there is nothing
+    page.on('response', (answer) => { if (answer.url().startsWith(host) && answer.status() >= 400 && !mayBeMissing.test(answer.url())) wrong.push(`${answer.status()} ${answer.url()}`); }); // the server returns 404 for everything outside the folder
     await page.emulateTimezone(zone);
     await page.setViewport({ ...PHONE, isMobile: true, hasTouch: true });
     await page.evaluateOnNewDocument(() => localStorage.setItem('mobile-signal-map-welcome', 'closed'));
@@ -61,7 +61,7 @@ describe('on GitHub Pages', { skip: noChrome, concurrency: AT_ONCE }, () => {
     }
   }
 
-  test('without the last stroke of the address: the world, a town, and the way to the Philippines, which has an address of its own', () => open('', async (page) => {
+  test('works without the trailing slash, and switches to ph.html for the Philippines', () => open('', async (page) => {
     await drawn(page);
     assert.equal(await page.title(), en.world.title);
     assert.equal(await isAt(page, `${FOLDER}/`), true);
@@ -71,7 +71,7 @@ describe('on GitHub Pages', { skip: noChrome, concurrency: AT_ONCE }, () => {
     await soon(async () => assert.deepEqual(await buttons(page), ['DITO', 'Globe', 'Smart', 'Speed']));
   }));
 
-  test('a shared link to a place abroad, opened in the Philippines, and one to a place in the Philippines, opened abroad', () => Promise.all([
+  test('shared links work in the other map mode, in both directions', () => Promise.all([
     open(`/#network=vodafone&${at(PLACES.berlin)}`, async (page) => {
       const said = await place(page, 'Berlin');
       assert.match(said[en.map.signal.title], /O2 Good signal likely Telekom 4G likely Vodafone Good signal likely/);
@@ -87,7 +87,7 @@ describe('on GitHub Pages', { skip: noChrome, concurrency: AT_ONCE }, () => {
     }),
   ]));
 
-  test('the small pages, their links to the map, and all of it once more without internet', () => open(`/#${at(PLACES.berlin)}`, async (page, line) => {
+  test('method and privacy pages load, and the map opens offline afterwards', () => open(`/#${at(PLACES.berlin)}`, async (page, line) => {
     await place(page, 'Berlin');
     await hasCopies(page);
     for (const [file, title] of [['method.html', en.method.heading], ['privacy.html', en.privacy.heading]]) {
@@ -100,7 +100,7 @@ describe('on GitHub Pages', { skip: noChrome, concurrency: AT_ONCE }, () => {
     assert.match((await place(page, 'Berlin'))[en.map.speed.title.mobile], /280 Mbps download/);
   }));
 
-  test('the picture for Facebook and Messenger stands with its whole address', async () => {
+  test('share images have absolute URLs', async () => {
     for (const [file, picture] of [['', 'world.png'], ['ph.html', 'share.png']]) {
       const html = await (await fetch(`${host}${FOLDER}/${file}`)).text();
       assert.ok(html.includes(`property="og:image" content="https://somebody.github.io${FOLDER}/share/${picture}"`), file);

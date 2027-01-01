@@ -1,5 +1,6 @@
-// node tools/pictures/colours.js   Can the colours of the map be told apart, also by colour-blind people? Prints distances and contrasts, test/site/colours.test.js has the limits.
-// Distance is OKLab x 100. Colour blindness is simulated after Machado, Oliveira and Fernandes (2009), full strength.
+// Prints the distances and contrasts between the map's colors, also for color-blind people. test/site/colours.test.js has the limits.
+//   node tools/pictures/colours.js
+// Distance is OKLab x 100. Color blindness is simulated after Machado, Oliveira and Fernandes (2009), at full strength.
 import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../../site/css/tokens.css', import.meta.url), 'utf8');
@@ -23,7 +24,7 @@ function lab(rgb) {
 export const apart = (a, b, eye = 'usual') => 100 * Math.hypot(...lab(times(EYES[eye], linear(a))).map((v, i) => v - lab(times(EYES[eye], linear(b)))[i]));
 const light = (hex) => times([[0.2126, 0.7152, 0.0722]], linear(hex))[0];
 export const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-/** A colour at part strength on the land, as the map draws it close by. */
+/** A color blended with the land color, as on the map when it's zoomed in. share: the opacity. */
 export const tinted = (hex, share, on = land) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * share + parseInt(on.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
 
 export const eyes = Object.keys(EYES);

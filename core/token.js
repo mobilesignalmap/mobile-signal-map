@@ -1,6 +1,6 @@
-// One phone has one voice per area and network. The phone makes a random secret that never leaves it, and sends a
-// token made from the secret, the area and the network. The same phone in the same area gives the same token, so a new
-// vote replaces the old one. Tokens of different areas cannot be linked to each other without the secret.
+// A token identifies one phone's vote for one area and network, so a new vote replaces the old one. It's made from the
+// area, the network and a random secret that never leaves the phone. Tokens of different areas can't be linked to each
+// other without the secret.
 
 const text = new TextEncoder();
 

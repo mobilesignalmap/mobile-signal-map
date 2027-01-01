@@ -1,4 +1,4 @@
-// The page with the report form, and behind #mine the reports made in this browser.
+// The report page: the form, and the reports made in this browser at #mine.
 
 import { COUNTRY } from './country.js';
 import { h } from './dom.js';
@@ -11,7 +11,7 @@ import { outbox } from './sending.js';
 import { t } from './words.js';
 
 const address = () => new URLSearchParams(location.hash.slice(1));
-let map = './'; // where the reader came from
+let map = './'; // link back to the map, to the place the visitor came from
 const offline = h('p', { class: 'small', role: 'status' });
 
 const page = await showPage('report', draw, true);
@@ -22,7 +22,7 @@ if (page) {
   });
   outbox?.flush();
   addEventListener('online', () => outbox?.flush());
-  // Everything the form needs, so that somebody can fill it in where there is no signal.
+  // Everything the form needs, so it can be filled in without a signal.
   const ready = await keepLater(...['towns', 'names', 'areas', 'networks'].map((file) => `data/${COUNTRY}/${file}.json`), 'core/area.js', 'vendor/h3-js.js');
   if (ready && isOpen(page.config)) offline.textContent = t('form.offlineReady');
 }

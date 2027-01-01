@@ -14,13 +14,13 @@ import java.io.IOException
 import java.time.Duration
 import java.time.LocalDate
 
-/** Deletes on the server what the owner deleted, and sends what is new. Android runs it when there is a connection. */
+/** Sends deletions and new votes to the server. Android runs it when there's a connection. */
 class ShareWorker(context: Context, parameters: WorkerParameters) : Worker(context, parameters) {
     private val app = context.app
     private val store = app.store
     private val settings = app.settings
 
-    // One at a time: a request to delete must not overtake the votes it is about.
+    // One at a time, because a deletion must not overtake the votes it's for.
     override fun doWork(): Result = synchronized(ShareWorker::class.java) {
         try {
             work(settings.server ?: return Result.success())
@@ -47,7 +47,7 @@ class ShareWorker(context: Context, parameters: WorkerParameters) : Worker(conte
         return if (round.trouble == null && named) Result.success() else Result.retry()
     }
 
-    /** Without the barangays, the hexagons still go out, and the barangays follow later. */
+    /** If this fails, the votes for hexagons are still sent, and those for barangays follow later. */
     private fun namePlaces(): Boolean = try {
         store.namePlaces(app.places(ask = true))
         true
@@ -60,7 +60,7 @@ class ShareWorker(context: Context, parameters: WorkerParameters) : Worker(conte
     }
 
     companion object {
-        /** Asks for a round as soon as there is a connection, instead of one that may be waiting for its next try. */
+        /** Schedules a run for the next connection and replaces one that may be waiting to retry. */
         fun start(context: Context, waitS: Long = 0) {
             if (context.app.settings.server == null) return
             val request = OneTimeWorkRequest.Builder(ShareWorker::class.java)

@@ -1,4 +1,4 @@
-// "About this map" in the panel. Its words are the part "about" of i18n/. Nobody loads them before somebody asks.
+// "About this map" in the panel. Its text is the "about" part of i18n/, loaded when it's first opened.
 
 import { h } from './dom.js';
 import { small } from './panel.js';
@@ -6,8 +6,11 @@ import { town } from './pictures.js';
 import { countryNames } from './towns.js';
 import { monthName, put, t, withLinks } from './words.js';
 
-/** until: the month of the last record of a mast. world: what world.js gives while the map shows the world, else null. speeds and tests: the files about both kinds of data
- *  from Ookla. config: that of the website. answers: js/answer.js, or false where reports are not open. showWelcome() opens the introduction again. */
+/**
+ * until: last month of the tower data. world: from world.js while the world map is shown, otherwise null.
+ * speeds, tests: the about files of Ookla's speeds and of "Mobile data works here". config: site/config.json.
+ * answers: js/answer.js, or false if reports aren't open. showWelcome(): opens the introduction again.
+ */
 export function aboutPart({ until, world, speeds, tests, config: { code, downloads }, answers, showWelcome }) {
   const [low, high] = world?.tested.others ?? [];
   const values = {
@@ -18,7 +21,7 @@ export function aboutPart({ until, world, speeds, tests, config: { code, downloa
   return [
     h('section', {}, h('p', {}, t('about.lead')), h('button', { type: 'button', class: 'button', onclick: showWelcome }, t('about.again'))),
     answers && answers.aboutReports(),
-    // Some parts are the same everywhere: the world names them by their id.
+    // The world map refers to sections that are the same everywhere by ID.
     t(world ? 'about.world' : 'about.parts').map((one) => (one.title ? one : t('about.parts').find(({ id }) => id === one.id))).map(({ picture, title, text }) => h('section', { class: 'plain' }, h('h3', {}, picture && town(picture), title), text.map((one) => h('p', {}, words(one))))),
     h('section', {}, h('h3', {}, t('about.use.title')), [...t('about.use.lines'), code && t('about.use.code', values), downloads && t('about.use.downloads', values)].map((text) => text && h('p', {}, words(text)))),
     h('section', {}, h('h3', {}, t('about.credits')), t('about.list').map((text) => small(words(text)))),

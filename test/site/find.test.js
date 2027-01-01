@@ -1,4 +1,4 @@
-// The search among towns, regions and countries, in Node with a few made-up ones. The words that people really type are in search.test.js.
+// Tests for searching towns, regions and countries, with made-up entries. Real queries are in search.test.js.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { gzipSync } from 'node:zlib';
@@ -7,7 +7,7 @@ import { searchFiles } from '../../tools/world/towns.js';
 import { speak } from './speak.js';
 
 let id = 0;
-/** cc, region, name, latitude, longitude, thousands of people, names in other languages, and in other writing. */
+/** Country, region, name, latitude, longitude, thousands of people, names in other languages, names in other scripts. */
 const TOWNS = [
   ['DE', 'Bavaria', 'Munich', 48.1375, 11.575, 1500, { de: 'München', it: 'Monaco di Baviera' }], ['DE', 'Berlin', 'Berlin', 52.52, 13.41, 3400], ['DE', 'Berlin', 'Köpenick', 52.445, 13.575, 67],
   ['US', 'Texas', 'San Antonio', 29.425, -98.495, 1500], ['CL', 'Valparaíso', 'San Antonio', -33.595, -71.62, 91], ['US', 'New York', 'New York City', 40.715, -74.005, 8800, { en: 'New York', abbr: 'NYC' }], ['US', 'New York', 'Buffalo', 42.89, -78.88, 9000],
@@ -35,31 +35,31 @@ before(async () => {
 });
 after(() => { globalThis.fetch = fetch; });
 
-/** [name, where] of what is found. Regions and countries say "all". */
+/** Results as [name, region], with "all" for regions and countries. */
 const lines = (all) => all.map(({ town, name, as }) => [as ?? town?.name ?? name, town ? town.region : 'all']);
 const found = async (typed) => lines(await findPlaces(typed));
 
-test('exact names first, then larger towns, and words that say where it is', async () => {
+test('exact names come first, then larger towns, and a region or country narrows the search', async () => {
   assert.deepEqual(await found('san antonio'), [['San Antonio', 'Texas'], ['San Antonio', 'Valparaíso']]);
   assert.deepEqual(await found('San Antonio, tex'), [['San Antonio', 'Texas']]);
   assert.deepEqual(await found('san antonio tx'), [['San Antonio', 'Texas']]);
   assert.deepEqual((await found('moscow'))[0], ['Moscow', 'Moscow']);
   assert.deepEqual((await found('moscow usa')), [['Moscow', 'Idaho']]);
   assert.deepEqual((await found('sana')).map(([name]) => name), ["Sana'a", 'San Antonio', 'San Antonio']); // people also type "sanantonio"
-  assert.deepEqual((await found("sana'a yemen")).map(([name]) => name), ["Sana'a"]); // we do not say in which country it is, and do not contradict either
+  assert.deepEqual((await found("sana'a yemen")).map(([name]) => name), ["Sana'a"]); // disputed place: the country isn't shown, but it can be typed
   assert.deepEqual(await found('st petersburg'), [['Saint Petersburg', 'St. Petersburg'], ['St. Petersburg', 'Florida']]);
   assert.deepEqual([await found('antonio'), await found('hague')], [[['San Antonio', 'Texas'], ['San Antonio', 'Valparaíso']], [['The Hague', 'South Holland']]]);
   assert.deepEqual([await found('x'), await found('!?'), await found('10115')], [[], [], []]);
 });
 
-test('names as people type them, without the marks and special letters, and in other languages at once', async () => {
+test('ignores accents and special letters, and finds names in other languages', async () => {
   for (const [typed, name] of [['kopenick', 'Köpenick'], ['Köpenick', 'Köpenick'], ['lodz', 'Łódź'], ['Łódź', 'Łódź'], ['tromso', 'Tromsø'], ['sanaa', "Sana'a"], ['munchen', 'München'], ['münch', 'München'], ['mun', 'Munich'], ['monaco di b', 'Monaco di Baviera'], ['nyc', 'NYC']]) {
     assert.deepEqual((await found(typed)).map(([one]) => one)[0], name, typed);
   }
   assert.deepEqual(asked, ['data/world/towns/search.json.gz']);
 });
 
-test('countries and regions: above a town with the same name, but below the town that gave a region its name, and no region where that town is most of it', async () => {
+test('countries and regions rank above towns of the same name, except the town a region is named after', async () => {
   assert.deepEqual((await found('germany')), [['Germany', 'all']]);
   assert.deepEqual((await found('german')).map(([name]) => name), ['Germany', 'Germanpur']);
   assert.deepEqual((await found('Deutschland')), [['Deutschland', 'all']]);
@@ -68,19 +68,19 @@ test('countries and regions: above a town with the same name, but below the town
   assert.deepEqual((await found('florida')), [['Florida', 'all'], ['Florida', 'Camagüey']]);
   assert.deepEqual((await found('new york')).slice(0, 2), [['New York', 'New York'], ['New York', 'all']]);
   assert.deepEqual((await found('berlin')), [['Berlin', 'Berlin']]);
-  assert.deepEqual((await found('buenos aires')), [['Buenos Aires', 'Buenos Aires F.D.'], ['Buenos Aires', 'all']]); // the city lies in the province, but is no part of it
+  assert.deepEqual((await found('buenos aires')), [['Buenos Aires', 'Buenos Aires F.D.'], ['Buenos Aires', 'all']]); // the city isn't part of the province around it
   const [{ area, name }] = await findPlaces('Deutschland');
-  assert.deepEqual([name, area.cc, area.box], ['Germany', 'DE', [11.4, 47.6, 13.6, 53]]); // 11.575 to 13.41 and 48.14 to 52.52, with 12% more on each side. Köpenick is too small to count
+  assert.deepEqual([name, area.cc, area.box], ['Germany', 'DE', [11.4, 47.6, 13.6, 53]]); // 11.575 to 13.41 and 48.14 to 52.52, plus 12% on each side. Köpenick is too small to be included
 });
 
-test('other writing comes from files of its own, and only when it is needed', async () => {
+test('names in other scripts are loaded when needed', async () => {
   assert.deepEqual(await found('Моск'), [['Москва', 'Moscow'], ['Москва', 'Idaho']]);
   assert.deepEqual(await found('東京'), [['東京', 'Tokyo']]);
   assert.deepEqual(await found('Германия'), [['Германия', 'all']]);
   assert.deepEqual(asked.map((path) => path.split('towns/')[1]), ['search.json.gz', 'writing/cyrillic.json.gz', 'writing/han.json.gz']);
 });
 
-test('a mistake in one letter: another one, one too few or too many, and two that changed places', async () => {
+test('finds names with one wrong, missing, extra or swapped letter', async () => {
   for (const typed of ['Berlim', 'Berin', 'Berliin', 'Belrin', 'nerlin']) {
     assert.deepEqual(await found(typed), [], typed);
     assert.deepEqual(lines(await similarPlaces(typed))[0], ['Berlin', 'Berlin'], typed);

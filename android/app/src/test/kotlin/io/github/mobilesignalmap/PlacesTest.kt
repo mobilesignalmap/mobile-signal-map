@@ -13,7 +13,7 @@ class PlacesTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    // Two towns side by side near 13 N, 123 E. The first has a barangay with a hole, and the hole is another barangay.
+    // Two towns side by side near 13 N, 123 E. The first has a barangay with a hole, which is another barangay.
     // One degree is about 111 km, so 0.01 is about 1.1 km.
     private fun square(west: Double, south: Double, east: Double, north: Double) = "[[$west,$south],[$east,$south],[$east,$north],[$west,$north],[$west,$south]]"
 

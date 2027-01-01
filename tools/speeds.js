@@ -1,25 +1,24 @@
-// Writes the measured speeds from Ookla's open speed test data: data/ookla/mobile/ for mobile internet, data/ookla/home/ for Wi-Fi.
+// Writes the average speeds in the Philippines from Ookla's open data: data/ookla/mobile/ for mobile data, data/ookla/home/ for Wi-Fi.
 //   node tools/speeds.js
 // Run tools/places.js first. Needs DuckDB (see lib/duckdb.js) and downloads 555 MB the first time.
 //
-// Everything this file writes stays in that one folder, because its licence is not ours: CC BY-NC-SA 4.0. Nobody may use
-// it to make money, and whoever changes it must share it under the same licence. No other file may take numbers from it.
+// Everything written here stays in data/ookla/, because it's CC BY-NC-SA 4.0: no commercial use, and adaptations have to be shared under the
+// same license. Don't copy numbers from it into other files.
 //
-// The source has one row for each square of about 600 m in which somebody ran a speed test in three months, with the averages
-// of all tests there, for all companies together. There are two files, and a new pair comes out every three months. Both have
-// tests on phones: "mobile" those over the mobile network, "fixed" those over Wi-Fi. We call the second one "home", because
-// home internet is what people look for in it. But it does not say what is behind the Wi-Fi: it also has offices, schools,
-// shops, satellite dishes, and boxes with a SIM inside. And a weak Wi-Fi or a cheap plan makes a fast cable look slow.
+// The source has one row per square of about 600 m in which people ran speed tests, with averages over all tests and providers. A new pair
+// of files is published every quarter, both with tests made on phones: "mobile" over mobile data, "fixed" over Wi-Fi. "fixed" is called
+// "home" here, because people mostly look for home internet. But it also includes offices, schools, shops, satellite dishes and routers
+// with a SIM, and a weak Wi-Fi signal or a cheap plan can make a fast connection look slow.
 //
-// How many phones make an answer? proof/speeds.js compares April to June with July to September 2026, square by square. This is how
-// many times faster or slower mobile internet was in the same square three months later:
+// Minimum number of devices: proof/speeds.js compares April to June with July to September 2026, square by square. The mobile speed of a
+// square changed by this factor or more:
 //
-//   phones in the square              1     2     3     4   5-6   7-9  10-14  20-29  50-99
-//   half of the squares            2.26  1.91  1.72  1.65  1.55  1.45   1.34   1.24   1.14  or more
-//   one square in ten              10.2   5.7   4.4   3.7   3.1   2.5    2.2    1.8    1.4  or more
+//   devices in the square             1     2     3     4   5-6   7-9  10-14  20-29  50-99
+//   half of the squares            2.26  1.91  1.72  1.65  1.55  1.45   1.34   1.24   1.14
+//   one square in ten              10.2   5.7   4.4   3.7   3.1   2.5    2.2    1.8    1.4
 //
-// From 5 phones on, most squares keep their colour on the map or get the one next to it. 5 phones is also what we ask of people's
-// reports. So we never write down a speed that comes from fewer.
+// With 5 devices or more, most squares keep their color on the map or get the one next to it. Signal reports have the same minimum. Speeds
+// from fewer devices are never written.
 
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,19 +30,19 @@ import { isStarted } from './lib/main.js';
 import { SPEED_MONTHS, credit, licenceOf, notice } from './lib/ookla.js';
 import { root, sourceFile } from './lib/sources.js';
 
-// Squares have the names of the Bing Maps tile system, "quadkeys": each figure cuts a square into four, so the first
-// 12 figures of a small square are the name of the big one around it.
+// Squares are named by their Bing Maps quadkey. Each digit splits a square into four, so the first 12 digits of a small square are the name
+// of the large one around it.
 const SMALL = 16; // about 600 m, as in the source
-const BIG = 12; // about 9.5 km. A bigger one says little about a place
+const BIG = 12; // about 9.5 km. Larger squares say little about a place
 const FAR = 10; // about 38 km, only for the map of the whole country
-const FILE = 9; // one file covers about 76 km, so a phone needs one to four files
+const FILE = 9; // a file covers about 76 km, so the map needs one to four of them
 
-const COAST_KM = 5; // tests on piers and boats count if they are this close to a barangay
-const NEAR_KM = 50; // no nearest place from farther away than this
-const EDGE = 0.01; // a square that touches a barangay with less than this part is left out: our borders are not that exact
+const COAST_KM = 5; // tests on piers and boats count if they're this close to a barangay
+const NEAR_KM = 50; // maximum distance of the nearest speed
+const EDGE = 0.01; // squares with a smaller part in a barangay are left out, because the borders aren't that exact
 
-// An average in which some tests count more than others is only as steady as that of fewer phones that count the same
-// (Kish's effective sample size). For one square this is the number of phones in it.
+// A weighted average is only as reliable as one from fewer devices with equal weights, which is Kish's effective sample size. For a single
+// square, that's its number of devices.
 const average = (weight) => `
   sum(${weight} * down) / sum(${weight}) as down, sum(${weight} * up) / sum(${weight}) as up,
   sum(${weight} * delay) / sum(${weight}) as delay, sum(tests)::int as tests,
@@ -62,7 +61,7 @@ const speedRows = (tiles, towns) => rowsOf(`
       from read_json(${quote(towns)}, maximum_object_size = 100000000, columns = { code: 'varchar',
         barangays: 'struct(code varchar, center double[])[]', shapes: 'struct(features struct(id varchar, geometry json)[])' }));
 
-  -- The part of each square that lies in each barangay.
+  -- Share of each square that lies in each barangay.
   create table tile as
     select quadkey as key, avg_d_kbps / 1000 as down, avg_u_kbps / 1000 as up, avg_lat_ms as delay, tests, devices as phones,
       tile_x as lon, tile_y as lat, st_geomfromtext(tile) as square
@@ -86,7 +85,7 @@ const speedRows = (tiles, towns) => rowsOf(`
     from (select town, key, least(sum(part), 1) as part from part group by all having sum(part) >= ${EDGE}) join tile using (key)
     group by town;
 
-  -- For the other barangays, the nearest small square with enough phones, from middle to middle.
+  -- For the other barangays, the nearest small square with enough phones, measured between centers.
   create table nearest as
     select code, min(km) as km, arg_min(near, km) as near
     from (select code, struct_pack(down, up, delay, tests, phones) as near,
@@ -95,12 +94,12 @@ const speedRows = (tiles, towns) => rowsOf(`
       where code not in (select code from inside where phones >= ${MIN_PHONES}))
     where km <= ${NEAR_KM} group by code;`);
 
-const twoFigures = (number) => Number(number.toPrecision(2)); // more would look more exact than it is
+const twoFigures = (number) => Number(number.toPrecision(2)); // more digits would look more precise than the data is
 
-/** Download and upload in Mbps, delay in milliseconds, tests, and phones. */
+/** Download and upload in Mbps, latency in milliseconds, tests, and devices. */
 const speed = ({ down, up, delay, tests, phones }) => [twoFigures(down), twoFigures(up), Math.round(delay), tests, Math.floor(phones)];
 
-/** Writes one of the two folders in data/ookla. Returns how many of each kind it wrote. */
+/** Writes one of the two folders in data/ookla. Returns the number of entries of each kind. */
 export function makeSpeeds({ tiles, towns, out }) {
   const { licence, ...link } = licenceOf('ookla-mobile');
   const named = `${licence}, see LICENSE.txt in the folder ookla`; // in every file, because files get copied one by one

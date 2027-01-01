@@ -1,12 +1,12 @@
-// The towns of the world: data/world/towns/ for "near ..." and for the search, and data/world/zones.json with a box for each time zone.
+// Writes the towns worldwide: data/world/towns/ for "near ..." and the search, and data/world/zones.json with a box for each time zone.
 //   node tools/world/towns.js
 //
-//   near/<7 figures>.json.gz      every town that is the nearest one for some place in that square, so one file is always enough
-//   search.json.gz                towns with 15,000 people or more, regions and countries, also under their names in other languages. One file, so that nothing
-//                                 somebody types has to leave the phone
-//   writing/<writing>.json.gz     names of towns and countries in other writing, such as Cyrillic
+//   near/<7 digits>.json.gz       every town that's the nearest one for some point in the square, so one file is always enough
+//   search.json.gz                towns with 15,000 people or more, regions and countries, also with their names in other languages. It's a
+//                                 single file, so the search runs on the device and nothing typed is sent
+//   writing/<script>.json.gz      names of towns and countries in other scripts, such as Cyrillic
 //
-// docs/design.md says what is in each file. All of it comes from GeoNames, and from the Philippines too.
+// The formats are described in docs/design.md. The data is from GeoNames and includes the Philippines.
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -23,18 +23,18 @@ import { root, sourceFile } from '../lib/sources.js';
 import { placeOf, sizes, squareAt, tileName, writePacked } from '../lib/tiles.js';
 import { namesBeside, readTowns } from './geonames.js';
 
-export const NEAR = 7; // figures of the names in near/
-export const FAR_KM = 100; // a town farther away than this says nothing about a place
-const STEPS = 512; // so many places on each side of a square ask for their nearest town: one every 600 m at the equator
-const LARGE = PEOPLE.from; // for the search
-const FAMOUS = 100_000; // and for names in more languages
-const WELL_KNOWN = 4_000_000; // the same for a region, such as Bavaria or California
-// The search knows a place by its names in the language of its country and in these. "abbr" are short ones: NYC, TX.
+export const NEAR = 7; // digits in the file names of near/
+export const FAR_KM = 100; // maximum distance of the nearest town
+const STEPS = 512; // points on each side of a square for which the nearest town is looked up, one every 600 m at the equator
+const LARGE = PEOPLE.from; // minimum population for the search
+const FAMOUS = 100_000; // and for names in more languages, CITIES instead of TOWNS
+const WELL_KNOWN = 4_000_000; // the same for regions such as Bavaria or California, TOWNS instead of REGIONS
+// Languages in which the search finds a place, in addition to that of its country. "abbr" has short names such as NYC and TX.
 const REGIONS = ['en', 'abbr'];
 const TOWNS = [...REGIONS, 'de', 'fr', 'es', 'it', 'pt', 'nl', 'pl'];
 const CITIES = [...TOWNS, 'sv', 'da', 'nb', 'no', 'fi', 'cs', 'hu', 'ro', 'hr', 'tr', 'id', 'vi', 'ca'];
 const COUNTRIES = [...CITIES, 'fil', 'tl'];
-const ALSO = { CN: ['中國'], GB: ['Great Britain', 'Großbritannien'], KR: ['Korea'] }; // names of countries that people type, and that GeoNames does not have or not as the usual ones
+const ALSO = { CN: ['中國'], GB: ['Great Britain', 'Großbritannien'], KR: ['Korea'] }; // common country names that GeoNames doesn't have, or doesn't mark as usual
 export const UNIT = 200; // 1/200 degree is about 550 m
 const OTHER = { hiragana: 'kana', katakana: 'kana' };
 const WRITINGS = ['Arabic', 'Armenian', 'Bengali', 'Cyrillic', 'Devanagari', 'Ethiopic', 'Georgian', 'Greek', 'Gujarati', 'Gurmukhi', 'Han', 'Hangul', 'Hebrew', 'Hiragana', 'Kannada', 'Katakana', 'Khmer', 'Lao',
@@ -42,29 +42,31 @@ const WRITINGS = ['Arabic', 'Armenian', 'Bengali', 'Cyrillic', 'Devanagari', 'Et
 const LATIN = /^[\p{Script=Latin}\p{M}0-9 .,'’()-]+$/u;
 const HAN = /^\p{Script=Han}+$/u;
 
-const SMALLEST = 0.4; // degrees that a country or a region has on the map at least
+const SMALLEST = 0.4; // minimum size of a country or region on the map, in degrees
 
 const inOrder = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The country and region that stand beside a town. Where the country is left out, the third one says it for the numbers of a country, and is never shown. */
+/** The country and region shown next to a town. If the country isn't shown, it's the third value, which is only used for the accuracy per
+ *  country and never displayed. */
 const whereIs = ({ country, beside }) => (beside[0] ? beside : ['', '', country]);
 
-/** Gives each different value a number, in the order in which they come. */
+/** Numbers distinct values in the order in which they first appear. */
 function numbered() {
   const numbers = new Map();
   return { list: () => [...numbers.keys()].map((key) => JSON.parse(key)), of: (value) => { const key = JSON.stringify(value); return numbers.get(key) ?? numbers.set(key, numbers.size).get(key); } };
 }
 
-/** What stands in near/: { name of the file: [towns] }, the ones inside of the square and those that are the nearest for some place in it. When a town outside is the
- *  nearest one for a place inside, it is that too for every place on the way there. So it is enough to ask along the edge of the square. */
+/** The contents of near/: { file name: [towns] }, with the towns inside the square and those that are the nearest for some point in it. If a
+ *  town outside is the nearest one for a point inside, it's also the nearest for every point on the line between them. So it's enough to
+ *  check the edge of the square. */
 export function nearTowns(towns, figures = NEAR, steps = STEPS) {
-  const files = new Map(); // name -> a set of places in the list
+  const files = new Map(); // name -> set of indexes into towns
   const add = (name, n) => (files.get(name) ?? files.set(name, new Set()).get(name)).add(n);
   towns.forEach(({ lat, lon }, n) => add(tileName(...squareAt(lat, lon, figures), figures), n));
-  // West and east of the 180th meridian the towns of the other side are near too.
+  // Near the 180th meridian, towns on the other side count too.
   const points = towns.flatMap(({ lat, lon }, n) => [{ lat, lon, n }, ...(lon > 175 ? [{ lat, lon: lon - 360, n }] : []), ...(lon < -175 ? [{ lat, lon: lon + 360, n }] : [])]);
   const count = 2 ** figures;
-  // Only squares that can have a town within FAR_KM: those with towns and the ones around them.
+  // Only squares that can have a town within FAR_KM, which are those with towns and the ones around them.
   const squares = new Set([...files.keys()].flatMap((name) => {
     const [column, row] = placeOf(name);
     const reach = Math.ceil(FAR_KM / (40075 / count) * Math.cosh(Math.PI * (1 - (2 * (row + 0.5)) / count)));
@@ -84,7 +86,7 @@ export function nearTowns(towns, figures = NEAR, steps = STEPS) {
   return Object.fromEntries([...files].sort(([a], [b]) => inOrder(a, b)).map(([name, some]) => [name, [...some].sort((a, b) => a - b).map((n) => towns[n])]));
 }
 
-/** Gives a function (lat, lon) => n of the nearest point, or null when none is within km. It looks around in small circles first. */
+/** Returns (lat, lon) => n of the nearest point, or null if there's none within `km`. Tries smaller distances first. */
 function nearest(points, km) {
   const circles = [5, 25, km].map((reach) => around(points, reach));
   return (lat, lon) => {
@@ -102,17 +104,19 @@ export function nearFile(towns) {
   return { regions: regions.list(), towns: rows };
 }
 
-/** Without "Province of Trento" beside Trento, and "中国台湾省" beside 台湾. What is said with fewer words is enough to find a region or a country, and takes no side. */
+/** Drops names that contain a shorter one, such as "Province of Trento" with Trento, or "中国台湾省" with 台湾. The short name is enough to find
+ *  a region or a country, and doesn't take a side. */
 function shortest(names) {
   const words = names.map((name) => (HAN.test(name) ? name : ` ${(LATIN.test(name) ? plainWords(name) : name.split(/[^\p{L}\p{M}]+/u)).join(' ')} `));
   return names.filter((_, i) => !i || !words.some((one, n) => one !== words[i] && words[i].includes(one) && (n < i || one.length < words[i].length)));
 }
 
-/** The names of a country: in each language the usual one, where GeoNames says which that is, and in English all. The others are long, or take sides: see Taiwan. */
+/** The names of a country: the usual one in each language if GeoNames marks it, and all names in English. The others are long or take sides,
+ *  see Taiwan. */
 const usual = (all) => all.filter(([language, name, isUsual]) => !name.includes(', ') && (isUsual || language === 'en' || !all.some(([one, , is]) => is && one === language)));
 
-/** Every name of a place in letters like ours: ["Vienna", "Wien", "Vienne"]. The first one is its own. Of names with the same plain letters one is enough. The language of the country
- *  comes first, so it is "København" and not "Köbenhavn". */
+/** All names of a place in Latin script, starting with its own: ["Vienna", "Wien", "Vienne"]. Names with the same plain letters are only listed
+ *  once. The language of the country comes first, so it's "København" and not "Köbenhavn". */
 function allNames({ name, country }, others = [], languages) {
   const own = new Intl.Locale(`und-${country}`).maximize().language;
   const some = new Map([[lettersOf(name), name]]);
@@ -122,14 +126,15 @@ function allNames({ name, country }, others = [], languages) {
   return [...some.values()];
 }
 
-/** Writes Chinese names with the simple signs of today: 紐約 becomes 纽约. Many towns in GeoNames have only the older ones. Those with both, such as 倫敦 and 伦敦, say which sign
- *  belongs to which. lists: the names of each town. Gives a function that has no answer when it does not know a sign. */
+/** Returns a function that converts Chinese names to simplified characters: 紐約 becomes 纽约. Many towns in GeoNames only have traditional
+ *  ones. The conversion is derived from towns with both, such as 倫敦 and 伦敦. lists: the names of each town. The function returns null if
+ *  a character is unknown. */
 export function simpleSigns(lists) {
   const table = new TextDecoder('gb18030');
-  const simple = new Set(); // the first list of signs for computers in China has only the simple ones
+  const simple = new Set(); // this range is GB 2312, China's first character set, which only has simplified characters
   for (let a = 0xb0; a < 0xf8; a++) for (let b = 0xa1; b < 0xff; b++) simple.add(table.decode(Uint8Array.of(a, b)));
   const isSimple = (signs) => signs.every((sign) => simple.has(sign));
-  const pairs = {}; // "紐纽" -> how often
+  const pairs = {}; // "紐纽" -> count
   for (const list of lists) {
     const all = list.filter((name) => HAN.test(name)).map((name) => [...name]);
     for (const older of all.filter((one) => !isSimple(one))) for (const name of all) {
@@ -137,12 +142,12 @@ export function simpleSigns(lists) {
       older.forEach((sign, i) => { if (sign !== name[i]) pairs[sign + name[i]] = (pairs[sign + name[i]] ?? 0) + 1; });
     }
   }
-  const known = new Map(Object.entries(pairs).sort((a, b) => a[1] - b[1]).map(([pair]) => [...pair])); // the last one counts, and that is the most common
+  const known = new Map(Object.entries(pairs).sort((a, b) => a[1] - b[1]).map(([pair]) => [...pair])); // the last pair wins, which is the most common
   return (name) => { const signs = [...name].map((sign) => (simple.has(sign) ? sign : known.get(sign))); return signs.includes(undefined) ? null : signs.join(''); };
 }
 
-/** { search, writing: { cyrillic: ... } } of all large towns, their regions and all countries. countries: [{ code, name, id }]. regions: Map("DE Bavaria" => number at GeoNames).
- *  names: Map(number => [[language, name, whether it is the usual one]]). */
+/** The search files for all large towns, their regions and all countries: { search, writing: { cyrillic: ... } }. countries: [{ code, name,
+ *  id }]. regions: Map("DE Bavaria" => GeoNames ID). names: Map(GeoNames ID => [[language, name, whether it's the usual one]]). */
 export function searchFiles(towns, { countries: every, regions, names }) {
   const large = [...Map.groupBy(towns.filter(({ people }) => people >= LARGE), ({ beside }) => JSON.stringify(beside))].sort(([a], [b]) => inOrder(a, b))
     .map(([where, some]) => [...JSON.parse(where), some.sort((a, b) => a.lat - b.lat || a.lon - b.lon || a.id - b.id)]);
@@ -151,8 +156,8 @@ export function searchFiles(towns, { countries: every, regions, names }) {
   const [byCountry, byRegion] = [({ country }) => country, ({ beside }) => beside.join(' ')].map((key) => Map.groupBy(towns, key));
   const countries = every.filter(({ code }) => byCountry.has(code)).map((one) => ({ ...one, country: one.code, others: usual(names.get(one.id)) }));
   const count = (some) => some.reduce((sum, { people, part }) => sum + (part ? 0 : people), 0);
-  /** [country, its names, more..., box] of a country or a region. No box where most of the people live in the town with this name, as in Berlin and in Singapore: then the town is enough,
-   *  because it has a panel. */
+  /** A country or region as [country, names, ...more, box]. The box is left out if most of the people live in the town with the same name, such
+   *  as Berlin or Singapore. The town is enough then, because it has a panel. */
   const area = ({ name, country, others, code }, some, languages, ...more) => {
     const isTown = some.some((town) => !town.part && town.people * 2 > count(some) && lettersOf(name).includes(lettersOf(town.name)));
     const [west, south, east, north] = boxAround(some, SMALLEST).map((value) => Math.round(value * 10));
@@ -166,14 +171,14 @@ export function searchFiles(towns, { countries: every, regions, names }) {
       const [key, all] = [`${country} ${name}`, byRegion.get(`${country} ${name}`)];
       return area({ name, country, others: names.get(regions.get(key)) }, all, count(all) < WELL_KNOWN ? REGIONS : TOWNS, some.length);
     }),
-    // Of longer names only those that begin like the short one: people type "Palma de Mallorca", but not "Ciudad de Panamá" or "York (England)".
+    // Longer names are only kept if they start with the short one: people type "Palma de Mallorca", but not "Ciudad de Panamá" or "York (England)".
     towns: all.map((town) => allNames(town, names.get(town.id), town.people < FAMOUS ? TOWNS : CITIES).filter((name, i) => !i || !(name.includes('(') || lettersOf(name).includes(lettersOf(town.name), 1))).join(';')).join('|'),
     lats: steps(all.map(({ lat }) => lat)), lons: steps(all.map(({ lon }) => lon)),
     people: all.map(({ people }) => String.fromCharCode(48 + Math.round(Math.log(people / LARGE) / Math.log(PEOPLE.step)))).join(''),
   };
   const of = createHash('sha256').update(JSON.stringify(search)).digest('hex').slice(0, 6);
 
-  const writing = {}; // name of the writing -> { of, names: [[number of the town, names...]], countries: [[code, names...]] }
+  const writing = {}; // script -> { of, names: [[index of the town, names...]], countries: [[code, names...]] }
   const simpler = simpleSigns(all.map(({ others }) => others));
   const add = (list, key, others) => {
     const more = others.filter((one) => HAN.test(one)).map(simpler).filter(Boolean);
@@ -188,16 +193,16 @@ export function searchFiles(towns, { countries: every, regions, names }) {
   return { search: { of, writing: Object.keys(writing).sort(), ...search }, writing };
 }
 
-/** A box around most of the people of some towns: [west, south, east, north]. East can be more than 180. least: the smallest one, in degrees. */
+/** A box around most of the people in some towns: [west, south, east, north]. East can be over 180. least: minimum size in degrees. */
 function boxAround(towns, least) {
-  const AIR = 0.12; // room on each side
-  /** Where so many of the people live west or south of it. */
+  const AIR = 0.12; // margin on each side, as a share of the size
+  /** The coordinate that has this share of the people to its west or south. */
   const middle = (list, share) => {
     let left = list.reduce((sum, [, people]) => sum + people, 0) * share;
     return (list.find(([, people]) => (left -= people) <= 0) ?? list.at(-1))[0];
   };
   const home = towns.reduce((a, b) => (b.people > a.people ? b : a)).lon;
-  const side = (lon) => home + ((lon - home + 540) % 360) - 180; // so that Fiji does not reach around the world
+  const side = (lon) => home + ((lon - home + 540) % 360) - 180; // keeps Fiji from reaching around the world
   const range = (get) => {
     const list = towns.map((town) => [get(town), town.people || 500]).sort((a, b) => a[0] - b[0]);
     const [from, to] = [middle(list, 0.02), middle(list, 0.98)];
@@ -208,18 +213,19 @@ function boxAround(towns, least) {
   return [west, south, east, north].map((value) => Number(value.toFixed(1)));
 }
 
-/** A box for each time zone: { "Europe/Berlin": [west, south, east, north] }. No borders are needed for that. */
+/** A box for each time zone: { "Europe/Berlin": [west, south, east, north] }. */
 export function zoneBoxes(towns) {
   const boxes = {};
   for (const [zone, some] of [...Map.groupBy(towns, (town) => town.zone)].filter(([zone]) => zone).sort(([a], [b]) => inOrder(a, b))) boxes[zone] = boxAround(some, 1.2);
-  // Browsers have older names for some zones ("Asia/Calcutta"). What this computer calls one of ours, or the other way round, is the same zone.
+  // Browsers use older names for some zones ("Asia/Calcutta"). Names that Node resolves to the same zone get the same box.
   const now = (timeZone) => { try { return new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone; } catch { return null; } };
   const twins = Map.groupBy(Object.keys(boxes), now);
   for (const zone of [...Intl.supportedValuesOf('timeZone'), ...twins.keys()]) if (zone && !boxes[zone] && twins.has(now(zone))) boxes[zone] = boxes[twins.get(now(zone))[0]];
   return boxes;
 }
 
-/** What GeoNames knows about countries and regions, and the names of these and of all large towns in many languages: see searchFiles. The table has 16 million lines. */
+/** Reads the countries and regions of GeoNames, and the names of these and of all large towns in many languages, for searchFiles. The names
+ *  table has 16 million lines. */
 async function readNames(towns) {
   const rows = async (id) => readFileSync(await sourceFile(id), 'utf8').split('\n').filter((line) => line && !line.startsWith('#')).map((line) => line.split('\t'));
   const countries = (await rows('country-names')).map((row) => ({ code: row[0], name: row[4], id: Number(row[16]) }));
@@ -230,7 +236,7 @@ async function readNames(towns) {
   const end = once(unzip, 'close');
   for await (const line of createInterface({ input: unzip.stdout })) {
     const [, id, language, name, isUsual, , isColloquial] = line.split('\t', 7);
-    if (!isColloquial || name.split(' ').length < 3) names.get(Number(id))?.push([language, name, isUsual]); // "America", but not "Venice of the Philippines"
+    if (!isColloquial || name.split(' ').length < 3) names.get(Number(id))?.push([language, name, isUsual]); // colloquial names need fewer than three words: "America", but not "Venice of the Philippines"
   }
   if ((await end)[0] !== 0) throw new Error(`Failed to unpack ${zip}. Check that unzip is installed.`);
   return { countries, regions, names };

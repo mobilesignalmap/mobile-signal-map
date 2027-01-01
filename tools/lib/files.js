@@ -1,4 +1,4 @@
-// Reading and writing the website's data files.
+// Reads and writes the website's data files.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,7 +15,7 @@ export function writeText(path, text) {
 
 export const writeJson = (path, value) => writeText(path, JSON.stringify(value));
 
-/** Puts new parts into index.json, the record of what is in the data folder, and leaves the other parts as they are. */
+/** Updates the given parts of index.json, which describes the data folder, and keeps the others. */
 export function writeIndex(data, parts) {
   const path = join(data, 'index.json');
   const old = existsSync(path) ? readJson(path) : { results: { week: null, files: [] } };

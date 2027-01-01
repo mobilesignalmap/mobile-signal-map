@@ -1,9 +1,9 @@
-// Longer texts, as they stand in i18n/: sections with a title, and in each of them paragraphs, lists, tables and smaller titles.
+// Renders the longer texts in i18n/: sections with a title and paragraphs, lists, tables and subheadings.
 
 import { h } from './dom.js';
 import { put, withLinks } from './words.js';
 
-/** values: what goes into the {gaps} of the text. A part of it can also be { fill: name }: then the value itself stands there. */
+/** values: fills the {placeholders} in the text. A part { fill: name } is replaced with the value itself. */
 export function article(sections, values = {}) {
   const words = (text) => withLinks(put(text, values));
   const part = (one) => {

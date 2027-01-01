@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// The address of the website stands in one place for the whole project. Without one, the owner of the phone can type it.
+// Shared with the website. If it's empty, users can enter a URL in the app.
 val website = ((JsonSlurper().parse(file("../../site/config.json")) as Map<*, *>)["website"] as String)
     .trimEnd('/').let { if (it.isEmpty()) "" else "$it/" }
 
@@ -29,11 +29,11 @@ android {
         compose = true
     }
 
-    // The libraries bring words in 80 languages. The app speaks English.
+    // The libraries include 80 languages, but the app is English only.
     androidResources.localeFilters += "en"
 
-    // The country files are the same ones the server and the website use. The app reads every .json that it finds, and stops at one without a list of networks like
-    // theirs. So the networks of the rest of the world stay out, and so do the home internet companies and what networks say about 5G.
+    // Uses the same country files as the server and the website. The app reads every .json file here and crashes on one without a list of networks
+    // in this format, so the world networks, home internet providers and published 5G are left out.
     sourceSets["main"].assets.directories += "../../networks"
     androidResources.ignoreAssetsPatterns += listOf("world*", "home", "5g")
 
@@ -45,7 +45,7 @@ android {
         }
     }
 
-    // A list of the libraries that only Google can read. Nobody else has a use for it.
+    // Leaves out a list of the libraries that only Google can read.
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -53,12 +53,12 @@ android {
 
     lint {
         warningsAsErrors = true
-        // A new version somewhere else should not break this build. Newer AndroidX and Android 17 need compileSdk 37.
+        // New versions released elsewhere shouldn't break this build. Newer AndroidX and Android 17 need compileSdk 37.
         disable += listOf("GradleDependency", "OldTargetApi")
     }
 }
 
-// The tests read these too. Gradle has to know, or it takes the last result when only one of them changed.
+// The tests also read these files. Without this, Gradle would reuse old results when only they change.
 tasks.withType<Test>().configureEach {
     inputs.files("../../spec/vectors.json", "../../networks/ph.json").withPathSensitivity(PathSensitivity.NONE)
 }

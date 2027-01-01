@@ -13,21 +13,21 @@ import java.util.TreeSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
-/** One measurement as it is stored, with the position. */
+/** One stored measurement, including the exact position. */
 class Measured(val time: Long, val day: Long, val fix: Fix, val sim: Int, val home: String, val verdict: Verdict, val inside: Boolean?)
 
-/** Everything that was measured, in a database in the app's own storage. */
+/** Database with all measurements, in the app's private storage. */
 class Store(context: Context) : SQLiteOpenHelper(context, "mobile-signal-map.db", null, 1), Outbox {
-    /** Goes up when something changed that a screen may show. */
+    /** Increases with every change, to update the screens. */
     val changes = MutableStateFlow(0)
 
     override fun onConfigure(db: SQLiteDatabase) {
-        db.disableWriteAheadLogging() // that would keep deleted positions in a second file for a while
-        db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() } // and this overwrites them in the first
+        db.disableWriteAheadLogging() // a WAL file would keep deleted positions for a while
+        db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() } // overwrites deleted data in the main file
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        // barangay and town are official codes. Null means nobody looked yet, and '' that the position is in none.
+        // barangay and town are official codes. Null means not looked up yet, '' means the position is in none.
         db.execSQL(
             """CREATE TABLE readings (id INTEGER PRIMARY KEY, time INTEGER NOT NULL, day INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
             error REAL NOT NULL, sim INTEGER NOT NULL, home TEXT NOT NULL, kind TEXT NOT NULL, code TEXT, tech TEXT, dbm INTEGER, inside INTEGER,
@@ -43,7 +43,7 @@ class Store(context: Context) : SQLiteOpenHelper(context, "mobile-signal-map.db"
         db.execSQL("CREATE TABLE forget (token TEXT PRIMARY KEY)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit // there is only one version so far
+    override fun onUpgrade(db: SQLiteDatabase, old: Int, new: Int) = Unit // only one version so far
 
     fun changed() = changes.update { it + 1 }
 
@@ -73,13 +73,13 @@ class Store(context: Context) : SQLiteOpenHelper(context, "mobile-signal-map.db"
         changed()
     }
 
-    /** This SIM was on its own network in this hour. */
+    /** Records that this SIM was on its own network in this hour. */
     fun worked(sim: Int, hour: Long) = writableDatabase.execSQL("INSERT OR IGNORE INTO worked VALUES (?, ?)", arrayOf<Any>(sim, hour))
 
     fun workedHours(): Map<Int, NavigableSet<Long>> =
         rows("SELECT sim, hour FROM worked") { it.getInt(0) to it.getLong(1) }.groupBy({ it.first }, { it.second }).mapValues { TreeSet(it.value) }
 
-    /** The readings that count. Those on satellites or other networks are kept, but say nothing about the SIM's own network. */
+    /** Readings that count. Those on satellites or other networks are stored, but say nothing about the SIM's own network. */
     fun readings(networks: Networks): List<Reading> =
         rows("SELECT time, day, sim, home, cell, barangay, town, kind, tech, dbm, inside, showed5g FROM readings WHERE kind IN ('SERVICE', 'NONE', 'EMERGENCY')") {
             val level = if (it.getString(7) == Kind.SERVICE.name) levelOf(it.text(8), it.int(9))!! else 0
@@ -88,13 +88,13 @@ class Store(context: Context) : SQLiteOpenHelper(context, "mobile-signal-map.db"
             Reading(it.getLong(0), it.getLong(1), it.getInt(2), network, place, level, it.yes(10), it.yes(11) == true)
         }
 
-    /** How many readings of each hexagon do not count. */
+    /** Number of readings per hexagon that don't count. */
     fun uncounted(): Map<String, Int> =
         rows("SELECT cell, count(*) FROM readings WHERE kind IN ('SATELLITE', 'ROAMING') GROUP BY cell") { it.getString(0) to it.getInt(1) }.toMap()
 
     // Names of places
 
-    /** Fills in the barangay and the town of new readings. Fails with IOException when a file is missing and cannot be loaded. */
+    /** Looks up the barangay and town of new readings. Throws an IOException if a file is missing and can't be downloaded. */
     fun namePlaces(places: Places) {
         val nameless = rows("SELECT id, lat, lon FROM readings WHERE town IS NULL") { Triple(it.getLong(0), it.getDouble(1), it.getDouble(2)) }
         val found = LinkedHashMap<Long, Found?>()
@@ -115,18 +115,18 @@ class Store(context: Context) : SQLiteOpenHelper(context, "mobile-signal-map.db"
 
     fun names(): Map<String, String> = rows("SELECT code, name FROM names") { it.getString(0) to it.getString(1) }.toMap()
 
-    /** Every hexagon with readings, the latest first, and the barangay and town codes seen in it, the most common first. */
+    /** All hexagons with readings, latest first, with their barangay and town codes, most common first. */
     fun placesOfCells(): Map<String, List<Pair<String?, String?>>> =
         rows(
             """SELECT cell, barangay, town FROM readings JOIN (SELECT cell, max(time) AS last FROM readings GROUP BY cell) USING (cell)
             GROUP BY cell, barangay, town ORDER BY last DESC, cell, count(*) DESC""",
         ) { it.getString(0) to (it.text(1) to it.text(2)) }.groupBy({ it.first }, { it.second })
 
-    // Places never to measure
+    // Places that are never measured
 
     fun never(): Set<String> = rows("SELECT cell FROM never ORDER BY cell") { it.getString(0) }.toSet()
 
-    /** From now on nothing is measured in this hexagon, and what was measured there is deleted. */
+    /** Stops measuring in this hexagon and deletes its readings. */
     fun addNever(cell: String) {
         writableDatabase.execSQL("INSERT OR IGNORE INTO never VALUES (?)", arrayOf(cell))
         deleteCell(cell)
@@ -137,29 +137,29 @@ class Store(context: Context) : SQLiteOpenHelper(context, "mobile-signal-map.db"
         changed()
     }
 
-    // Deleting on this phone
+    // Deleting on the phone
 
     fun deleteCell(cell: String) {
         writableDatabase.delete("readings", "cell = ?", arrayOf(cell))
         changed()
     }
 
-    /** Everything that was measured. The places never to measure stay, and so do the deletions the server does not know of yet. */
+    /** Deletes all measurements. The places that are never measured and the pending deletions on the server are kept. */
     fun deleteMeasured() {
         for (table in listOf("readings", "worked", "names", "sent")) writableDatabase.delete(table, null, null)
-        writableDatabase.execSQL("VACUUM") // gives the space back to the phone
+        writableDatabase.execSQL("VACUUM") // frees the storage
         changed()
     }
 
     // The server
 
-    /** The last vote for each area and network that the server has ("saved") or did not want ("refused"). */
+    /** The last votes the server has accepted ("saved") or rejected ("refused"). */
     fun answered(state: String): Set<Ballot> =
         rows("SELECT area, network, week, level, inside, outside, usual, showed5g FROM sent WHERE state = ?", state) {
             Ballot(Key(it.getString(0), it.getString(1)), it.getLong(2), it.getInt(3), it.int(4), it.int(5), it.yes(6), it.yes(7))
         }.toSet()
 
-    /** Every area and network the server may know of. */
+    /** All areas and networks the server may have a vote for. */
     fun sent(): Set<Key> = rows("SELECT area, network FROM sent") { Key(it.getString(0), it.getString(1)) }.toSet()
 
     override fun sending(ballots: List<Ballot>): Boolean {
@@ -174,12 +174,12 @@ class Store(context: Context) : SQLiteOpenHelper(context, "mobile-signal-map.db"
 
     override fun answered(ballots: List<Ballot>, saved: Boolean) {
         val state = if (saved) "saved" else "refused"
-        // Not an insert: the owner may have deleted the votes while they were on their way.
+        // Not an insert, because the user may have deleted the votes while they were being sent.
         for ((key) in ballots) writableDatabase.execSQL("UPDATE sent SET state = ? WHERE area = ? AND network = ?", arrayOf(state, key.area, key.network))
         changed()
     }
 
-    /** Notes the tokens to delete on the server, and forgets where they were for. */
+    /** Saves the tokens to delete on the server and removes the areas they were for. */
     fun forgetLater(keys: Set<Key>, secret: String) {
         writableDatabase.transaction {
             for ((area, network) in keys) {
@@ -199,13 +199,13 @@ class Store(context: Context) : SQLiteOpenHelper(context, "mobile-signal-map.db"
 
     // Export
 
-    /** All readings as lines of a CSV file, oldest first. */
+    /** All readings as CSV lines, oldest first. */
     fun export(write: (String) -> Unit) {
         write("time_utc,latitude,longitude,error_m,sim,sim_network,registered_network,result,technology,dbm,inside,hexagon,barangay,town,showed_5g\r\n")
         val sql = "SELECT time, lat, lon, error, sim, home, code, kind, tech, dbm, inside, cell, barangay, town, showed5g FROM readings ORDER BY time, id"
         readableDatabase.rawQuery(sql, null).use {
             while (it.moveToNext()) {
-                // Not getString() for the position: Android then keeps only six digits, and that can be 50 metres off.
+                // getString() would only return six digits of a position, which can be off by 50 meters.
                 val position = "%.6f,%.6f,%.1f".format(Locale.ROOT, it.getDouble(1), it.getDouble(2), it.getDouble(3))
                 val inside = when (it.int(10)) { null -> "" 1 -> "yes" else -> "no" }
                 val phone = (4..9).map { i -> it.text(i).orEmpty().lowercase() }

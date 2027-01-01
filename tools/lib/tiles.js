@@ -1,8 +1,9 @@
-// The files of the world. The map is cut like every web map: at size 16 the world has 2^16 x 2^16 squares of about 600 m, and one file holds 256 x 256 of
-// them. The name of a file is the name of the big square it covers, as in site/js/speeds.js: each figure cuts a square into four.
+// Reads and writes the files for the rest of the world. They use the web map scheme: at size 16 the world has 2^16 x 2^16 squares of about
+// 600 m, and a file covers 256 x 256 of them. A file is named after the large square it covers, as in site/js/speeds.js: each digit splits a
+// square into four.
 //
-// Every file has the same form, packed with gzip: four bytes that say how long the text is, the text (JSON), and then plain bytes, most of the time one for
-// each square. site/js/world-tiles.js reads them on the page.
+// Format, compressed with gzip: four bytes with the length of the header, the header (JSON), then raw bytes, usually one per square.
+// site/js/world-tiles.js reads them on the page.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -12,7 +13,7 @@ import { placeOf, tileName } from '../../site/js/world-tiles.js';
 
 export { placeOf, tileName };
 
-/** Squares of this size are the smallest: 2^16 of them around the world. The grids of the estimate have one dot for each. */
+/** Number of the smallest squares around the world. The estimate's grids have one pixel for each. */
 export const WORLD = 2 ** 16;
 
 export function packTile(head, ...bytes) {
@@ -28,13 +29,13 @@ function write(path, packed) {
   return packed.length;
 }
 
-/** Writes a file and gives its size. */
+/** Writes a file and returns its size. */
 export const writeTile = (path, head, ...bytes) => write(path, packTile(head, ...bytes));
 
-/** The same for a file that is only text, a .json.gz. */
+/** The same for a file with only JSON (.json.gz). */
 export const writePacked = (path, value) => write(path, gzipSync(JSON.stringify(value), { level: 9 }));
 
-/** { head, bytes } of a file. */
+/** Reads a file as { head, bytes }. */
 export function readTile(path) {
   const all = gunzipSync(readFileSync(path));
   const start = 4 + all.readUInt32LE(0);
@@ -43,20 +44,20 @@ export function readTile(path) {
 
 export const readPacked = (path) => JSON.parse(gunzipSync(readFileSync(path)));
 
-/** Column and row of the square that a position is in, of a size with 2^size squares around the world. */
+/** Column and row of the square at a position, with 2^size squares around the world. */
 export const squareAt = (lat, lon, size) => toMap(lon, lat).map((at) => Math.floor(at * 2 ** size));
 
-/** How wide a square is in km, at the latitude of its middle. */
+/** Width of a square in km, at the latitude of its center. */
 export const widthOf = (row, size) => 40075.017 / 2 ** size / Math.cosh(Math.PI * (1 - (2 * (row + 0.5)) / 2 ** size));
 
-/** A list of bits, the lowest first, from the places of the ones. */
+/** A bit list with ones at the given positions, lowest bit first. */
 export function bitsOf(places, count) {
   const bits = new Uint8Array(count / 8);
   for (const at of places) bits[at >> 3] |= 1 << (at & 7);
   return bits;
 }
 
-/** One line that says how many files there are and how large. */
+/** Summarizes the number and size of files in one line. */
 export function sizes(list) {
   if (!list.length) return 'no files';
   const sorted = [...list].sort((a, b) => a - b);

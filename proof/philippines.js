@@ -1,11 +1,10 @@
-// What phones really had in the Philippines, against what we say there.
+// Compares the estimate in the Philippines with RTR-Netztest results.
 //   node proof/philippines.js
-// Run tools/estimate.js first.
+// Run tools/estimate.js first. tests.js defines which tests count and what a place is.
 //
-// tests.js says which tests count, and what a place is.
-//
-// The places are cut in two by the large hexagon they lie in (resolution 5, about 250 km2), so that neighbours are always on
-// the same side. We looked for the best method in the first half and in neighbouring countries, and decided everything before we opened the second one.
+// The places are split in half by hexagons of about 250 km2 (resolution 5), so neighbors are always in the same half. The method was
+// developed with the first half and with neighboring countries, and decided before the second half was used. docs/method.md explains why
+// the second half wasn't fully blind.
 
 import { createHash } from 'node:crypto';
 import { COUNTRY } from '../site/js/country.js';
@@ -41,7 +40,7 @@ const off = middle(first.filter(({ line }) => line !== null).map(({ dbm, line })
 console.log(`Phones measured ${off} dB against the line from France, in the middle place of the first half.`);
 show('The first half', bySaying(first));
 show('The half that was held back for the test', bySaying(second));
-// Nobody chose the places so that networks can be compared. This only shows that one share does not fit them all.
+// The places weren't sampled to compare networks. This only shows that one accuracy figure doesn't fit all of them.
 const byNetwork = networks.map(({ id, name }) => {
   const [before, held] = [first, second].map((list) => saying(list, 'good').filter(({ network }) => network === id));
   return { network: name, 'places held back': held.length, 'held back': range(held, atLeast(-108)), 'places in the first half': before.length, 'first half': range(before, atLeast(-108)) };

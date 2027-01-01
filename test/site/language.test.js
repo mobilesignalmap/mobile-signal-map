@@ -1,4 +1,4 @@
-// English for everybody, the parts of the page that come with reports, and what the pages load from elsewhere.
+// Tests for English output in all browsers, the report sections on the map, and requests to other hosts.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { skip } from '../needs.js';
@@ -7,17 +7,17 @@ import { PARTS } from './parts.js';
 import { PLACES } from './small-world.js';
 import { AT_ONCE, COMPUTER, SAMBAG, en, pause, pick, place, press, says, text, type, visit } from './visit.js';
 
-// Made-up results for Cebu City, as tools/pretend.js marks them.
+// Made-up results for Cebu City, marked like those of tools/pretend.js.
 const answer = (label, n, more) => ({ label, sure: 'likely', outage: false, n, people: 2, last: '2026-12', inside: null, outside: null, powercut: null, showed5g: null, ...more });
 const RESULTS = { week: 2974, pretend: true, areas: { 'ph:0730600064': { globe: answer('good', [1, 0, 0, 14], { showed5g: true, powercut: [5, 1] }), smart: answer('mixed', [4, 0, 2, 6]) } } };
 const reported = { reports: true, swap: { 'results/0730600000.json': JSON.stringify(RESULTS) } };
 
-describe('the language of the page, and reports on the map', { skip, concurrency: AT_ONCE }, () => {
-  test('a browser that speaks another language: words, numbers, dates and the names of countries are English', async () => {
+describe('page language and reports on the map', { skip, concurrency: AT_ONCE }, () => {
+  test('text, numbers, dates and country names are English in an Arabic browser', async () => {
     const asked = [];
     await Promise.all([
       visit(async (page) => {
-        assert.equal(await page.evaluate(() => (2587.5).toLocaleString()), '٢٬٥٨٧٫٥'); // that is how this browser writes by itself
+        assert.equal(await page.evaluate(() => (2587.5).toLocaleString()), '٢٬٥٨٧٫٥'); // the browser's own format
         await says(page, '#welcome h2', 'Mobile signal in Sambag I');
         assert.deepEqual([await page.evaluate(() => document.documentElement.lang), await page.title()], ['en', en.map.title]);
         await press(page, 'Show Sambag I');
@@ -43,20 +43,20 @@ describe('the language of the page, and reports on the map', { skip, concurrency
     assert.deepEqual([...new Set(words)].sort(), ['about', 'map', 'method', 'world'].map((part) => `/i18n/${part}.json`));
   });
 
-  test('a link to a place without a name of its own: the introduction asks about the signal there', () => visit(async (page) => {
+  test('the welcome dialog works for links to places without a name', () => visit(async (page) => {
     await place(page, en.map.sea);
     assert.equal(await page.$eval('#panel .heading p', (one) => one.textContent), 'Nearest town: Balabac, Palawan, 53 km');
     assert.equal(await text(page, '#welcome h2'), en.map.welcome.titleThere);
-  }, { closed: false, hash: '#place=8.27,118.0', streets: true })); // the streets have the water
+  }, { closed: false, hash: '#place=8.27,118.0', streets: true })); // the basemap has the water areas
 
-  test('without the words the map page says that it did not load', () => visit(async (page) => {
+  test('shows a message if the texts do not load', () => visit(async (page) => {
     await page.waitForSelector('#no-words', { visible: true });
     assert.equal(await text(page, '#loading'), 'This page didn’t load. Check your connection and reload it.');
   }, { fail: /i18n/, map: false }));
 
   // Reports
 
-  test('without a server nobody hears about reports: no link, no answers, and nobody asks for them', async () => {
+  test('without a server, reports are not mentioned or requested', async () => {
     const asked = [];
     await visit(async (page) => {
       assert.deepEqual(Object.keys(await place(page, 'Sambag I')), PARTS);
@@ -68,7 +68,7 @@ describe('the language of the page, and reports on the map', { skip, concurrency
     }, { hash: `#network=globe${SAMBAG}`, asked });
   });
 
-  test('with a server: what was reported stands first, marked as made up, with a mark for a level and none for a mixture', () => visit(async (page) => {
+  test('with a server, reports come first, are marked as test data, and have icons for levels', () => visit(async (page) => {
     const { map, answers, common } = en;
     await says(page, '.reported', answers.pretend);
     assert.deepEqual(Object.keys(await place(page, 'Sambag I')), [map.reports.title, ...PARTS]);
@@ -81,7 +81,7 @@ describe('the language of the page, and reports on the map', { skip, concurrency
     assert.deepEqual(await page.$$eval('#panel a.button', (all) => all.map((one) => [one.textContent, one.getAttribute('href')])), [[common.links.report, 'report.html'], [common.links.mine, 'report.html#mine']]);
   }, { hash: `#network=globe${SAMBAG}`, ...reported }));
 
-  test('a place without reports has the way to the form and no empty part, and reports that did not load are not "no reports"', async () => {
+  test('places without reports show the form link, and failed requests show an error', async () => {
     await Promise.all([
       visit(async (page) => {
         assert.deepEqual(Object.keys(await place(page, 'Alangilan')), PARTS);
@@ -93,14 +93,14 @@ describe('the language of the page, and reports on the map', { skip, concurrency
     ]);
   });
 
-  test('a link with the code of a barangay opens that barangay', () => visit(async (page) => {
+  test('links with a barangay code open that barangay', () => visit(async (page) => {
     await place(page, 'Sambag I');
     assert.match(await text(page, '.heading'), /^Sambag I Barangay in Cebu City, Cebu/);
   }, { hash: '#barangay=0730600064' }));
 
   // Other hosts
 
-  test('nothing comes from another host than the street map, on every page, with and without reports', async () => {
+  test('only the basemap is loaded from another host', async () => {
     const asked = [];
     const everything = async (page) => {
       await place(page, 'Sambag I');
@@ -111,7 +111,7 @@ describe('the language of the page, and reports on the map', { skip, concurrency
       await page.click('#panel .heading button');
       await press(page, en.map.aboutLink);
       await says(page, '#panel h2', en.about.title);
-      await pause(3000); // the copies for later
+      await pause(3000); // time for the service worker to cache files
     };
     await Promise.all([
       ...[false, true].map((reports) => visit(everything, { ...COMPUTER, hash: `#network=globe${SAMBAG}`, reports, asked, streets: true })),

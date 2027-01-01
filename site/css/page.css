@@ -1,9 +1,9 @@
-/* The map and everything that lies on it. The map asks for a weight of our font by a name of its own. */
+/* The map page. MapLibre finds the fonts of its labels by family name, so each weight has a family of its own. */
 @font-face { font-family: 'Label Medium'; src: url(../fonts/public-sans-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
 @font-face { font-family: 'Label Semibold'; src: url(../fonts/public-sans-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; }
 
 :root {
-  --gap: var(--space-3); /* around everything that lies on the map */
+  --gap: var(--space-3); /* around everything on the map */
   --column: 408px;
 }
 
@@ -13,9 +13,9 @@ h2:focus { outline: none; }
 #map { position: fixed; inset: 0; }
 #map:focus-within { outline: none; }
 .maplibregl-canvas:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-#loading { position: absolute; z-index: 1; top: 42%; left: 0; right: 0; display: grid; justify-items: center; gap: var(--space-4); padding: 0 var(--space-5); text-align: center; translate: 0 -50%; animation: appear 0.3s 0.5s backwards; } /* a fast connection never sees it */
+#loading { position: absolute; z-index: 1; top: 42%; left: 0; right: 0; display: grid; justify-items: center; gap: var(--space-4); padding: 0 var(--space-5); text-align: center; translate: 0 -50%; animation: appear 0.3s 0.5s backwards; } /* the delay hides it on fast connections */
 #loading svg { width: 72px; height: 72px; }
-/* The bars of the mark fill up one after another. The picture itself is in index.html, so that it is there before any script. */
+/* The bars of the logo fill one after another. The SVG is in index.html, so it shows before any script has loaded. */
 #loading .bar { animation: fill 1.8s infinite both; }
 #loading .bar:nth-of-type(3) { animation-delay: 0.22s; }
 #loading .bar:nth-of-type(4) { animation-delay: 0.44s; }
@@ -24,7 +24,7 @@ h2:focus { outline: none; }
 #loading:not(.failed) { color: var(--grey); pointer-events: none; }
 @keyframes appear { from { opacity: 0; } }
 
-/* The piece of a town */
+/* Town illustration */
 
 .town { flex: none; width: 48px; height: 48px; border-radius: var(--corner-m); background: var(--paper); }
 .town path { fill: var(--level); }
@@ -36,7 +36,7 @@ h2:focus { outline: none; }
 .icon:hover { color: var(--ink); }
 .icon svg { fill: none; stroke: currentcolor; stroke-width: 1.6; stroke-linecap: round; }
 
-.top { position: fixed; z-index: 3; top: var(--gap); left: var(--gap); width: calc(var(--column) - 2 * var(--gap)); min-height: 48px; display: flex; align-items: center; } /* the heights are the least: letters may be larger than ours */
+.top { position: fixed; z-index: 3; top: var(--gap); left: var(--gap); width: calc(var(--column) - 2 * var(--gap)); min-height: 48px; display: flex; align-items: center; } /* minimum heights, because the text can be larger */
 h1 { font-size: var(--text-m); white-space: nowrap; }
 h1 a { min-height: 48px; padding: 0 14px 0 12px; border-radius: var(--corner-m); }
 .search { flex: 1; display: flex; min-width: 0; border-left: 1px solid var(--line); }
@@ -60,7 +60,7 @@ h1 a { min-height: 48px; padding: 0 14px 0 12px; border-radius: var(--corner-m);
 .networks label { display: block; cursor: pointer; }
 .networks input { position: absolute; opacity: 0; }
 .networks .apart { border-left: 1px solid var(--line); padding-left: 4px; margin-left: 4px; }
-.half { display: none; } /* a phone with the answer open has no room for the two halves */
+.half { display: none; } /* replaces the switch on small screens with an open panel, see below */
 .halves { display: flex; margin-top: 10px; padding: 3px; border: 0; border-radius: 6px; background: var(--land); }
 .halves label { flex: 1; cursor: pointer; }
 .halves input { position: absolute; opacity: 0; }
@@ -71,15 +71,15 @@ h1 a { min-height: 48px; padding: 0 14px 0 12px; border-radius: var(--corner-m);
 #legend .steps { gap: 0; flex-wrap: nowrap; }
 #legend .steps li { position: relative; flex: 1; display: block; padding-bottom: calc(1.3em + 4px); font-size: var(--text-xs); }
 #legend .steps i { display: block; width: 100%; height: 12px; border-radius: 0; }
-#legend .steps b { position: absolute; right: 0; bottom: 0; translate: 50% 0; font-weight: 500; } /* below the border between two colours */
+#legend .steps b { position: absolute; right: 0; bottom: 0; translate: 50% 0; font-weight: 500; } /* below the border between two colors */
 #legend .steps + ul { margin-top: 8px; }
 .dot { flex: none; display: block; width: 14px; height: 14px; border-radius: var(--corner-s); background-color: var(--shown); }
 .networks span { display: grid; place-items: center; min-width: 76px; min-height: 40px; padding: 0 14px; border-radius: 6px; font-weight: 600; color: var(--grey); }
 .networks label:hover span { color: var(--ink); }
 .networks input:checked ~ span { background: var(--ink); color: #fff; }
 .networks input:focus-visible ~ span { outline: 2px solid var(--ink); outline-offset: 2px; }
-/* When there are more networks than room, js/row.js takes away space between the names, and if that is not enough, the row can be pushed sideways. Speed stays in sight at its
-   end. */
+/* If the networks don't fit, js/row.js first reduces the space between the names and then makes the row scroll sideways.
+   Speed stays visible at the end. */
 .networks { position: relative; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .networks::-webkit-scrollbar { display: none; }
 .networks label { flex: none; }
@@ -98,7 +98,7 @@ h1 a { min-height: 48px; padding: 0 14px 0 12px; border-radius: var(--corner-m);
 .locate { min-height: 48px; padding: 0 16px 0 12px; display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .locate svg { fill: none; stroke: currentcolor; stroke-width: 1.6; stroke-linecap: round; }
 .locate:hover { background: var(--land); }
-.open #away { display: none; } /* the panel needs the room, and it can be closed */
+.open #away { display: none; } /* the panel needs the room, and closing it brings this back */
 .zoom .icon + .icon { border-top: 1px solid var(--line); border-radius: 0 0 var(--corner-m) var(--corner-m); }
 
 #message { position: fixed; z-index: 2; top: 68px; left: calc(var(--column) + var(--gap)); max-width: 352px; display: flex; align-items: center; gap: var(--space-3); background: var(--ink); color: #fff; border-radius: var(--corner-m); padding: 10px 14px; text-wrap: balance; }
@@ -112,7 +112,7 @@ h1 a { min-height: 48px; padding: 0 14px 0 12px; border-radius: var(--corner-m);
 #legend:empty { display: none; }
 .legend-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
 .legend-title h2 { font-size: var(--text-s); font-weight: 600; text-wrap: balance; }
-.legend-title .link { margin: -8px; padding: 8px; font-size: var(--text-s); color: var(--grey); } /* larger for a finger than it looks */
+.legend-title .link { margin: -8px; padding: 8px; font-size: var(--text-s); color: var(--grey); } /* larger tap area */
 #legend ul { list-style: none; padding: 0; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
 #legend li { display: flex; align-items: center; gap: 7px; font-size: var(--text-s); line-height: 1.3; }
 #legend li i { width: 22px; height: 14px; border-radius: var(--corner-s); background-color: var(--shown); }
@@ -120,7 +120,7 @@ h1 a { min-height: 48px; padding: 0 14px 0 12px; border-radius: var(--corner-m);
 i.none, i.works { box-shadow: inset 0 0 0 1px #c9d0d5; }
 #legend[data-at='signal-1'] .signal-1 span, #legend[data-at='signal-2'] .signal-2 span, #legend[data-at='works'] .works span, #legend[data-at='none'] .none span { font-weight: 700; }
 
-/* A level as the map shows it at this zoom (see tint in layer.js), so that the key always has the colours of the map. */
+/* Level colors as shown on the map at this zoom (see tint in layer.js), so the legend always matches. */
 i { --shown: var(--level); }
 @supports (color: color-mix(in srgb, red, red)) { i { --shown: color-mix(in srgb, var(--level) calc(var(--tint, 1) * 100%), var(--land)); } }
 .none, .works { --level: var(--land); }
@@ -147,7 +147,7 @@ i.works { background-image: radial-gradient(circle, var(--dots) 1px, transparent
 /* Panel */
 
 #panel { position: fixed; z-index: 2; top: 0; bottom: 0; left: 0; width: var(--column); padding: 0 24px 24px; background: var(--paper); box-shadow: 1px 0 0 var(--line), 4px 0 16px rgb(23 33 42 / 0.06); overflow-y: auto; animation: from-left 0.22s ease-out; }
-#panel::before { content: ''; position: sticky; z-index: 1; top: 0; display: block; height: 72px; margin: 0 -24px 12px; background: var(--paper); } /* under the search field, so that no text shows around it */
+#panel::before { content: ''; position: sticky; z-index: 1; top: 0; display: block; height: 72px; margin: 0 -24px 12px; background: var(--paper); } /* behind the search field, so no text shows around it */
 @keyframes from-left { from { transform: translateX(-100%); } }
 @keyframes from-below { from { transform: translateY(100%); } }
 .open #foot { left: calc(var(--column) + var(--gap)); }
@@ -168,7 +168,7 @@ i.works { background-image: radial-gradient(circle, var(--dots) 1px, transparent
 .strength td:nth-child(2) { width: 28px; }
 .strength td:last-child { font-size: var(--text-l); text-wrap: balance; }
 .strength .gap td { font-weight: 400; font-size: var(--text-m); color: var(--grey); }
-.strength.there th { width: 1%; padding-right: var(--space-3); } /* names abroad can be longer than ours: where the panel is narrow they get two lines, so that the answer needs only one */
+.strength.there th { width: 1%; padding-right: var(--space-3); } /* names outside the Philippines can be longer: on a narrow panel they wrap, so the level fits on one line */
 .strength.there td:nth-child(2) { width: 22px; }
 .strength.there span { white-space: nowrap; }
 @media (min-width: 375px) and (max-width: 719px) and (min-height: 481px), (min-width: 960px) and (min-height: 481px) {
@@ -177,14 +177,14 @@ i.works { background-image: radial-gradient(circle, var(--dots) 1px, transparent
 .dotted { display: flex; gap: var(--space-2); }
 .dotted .dot { margin-top: 2px; }
 
-/* A line that opens for more. */
+/* Expandable lines */
 summary { position: relative; padding-right: 24px; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ''; position: absolute; top: 0.4em; right: 5px; width: 7px; height: 7px; border: solid var(--grey); border-width: 0 1.6px 1.6px 0; rotate: 45deg; }
 [open] > summary::after { top: 0.65em; rotate: 225deg; }
 summary:hover::after { border-color: var(--ink); }
 
-/* What was reported stands in the same columns as the estimate. */
+/* Reports use the same columns as the estimate. */
 .reported > table { width: 100%; border-collapse: collapse; }
 .reported > table > tbody > tr > * { padding: 8px 0; text-align: left; vertical-align: top; font-weight: 400; }
 .reported > table > tbody > tr > th { width: 64px; font-weight: 600; }
@@ -199,7 +199,7 @@ summary:hover::after { border-color: var(--ink); }
 #panel .pretend { margin-bottom: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--corner-m); background: var(--ink); color: var(--paper); font-weight: 600; }
 .report { color: var(--ink); }
 
-/* 5G has sentences. They begin where the words of the estimate begin. */
+/* 5G has full sentences. They're aligned with the level text of the estimate. */
 .fiveg { width: 100%; border-collapse: collapse; }
 .fiveg th, .fiveg td { padding: 5px 0; text-align: left; vertical-align: top; font-weight: 400; }
 .fiveg th { width: 92px; font-weight: 600; }
@@ -214,7 +214,7 @@ summary:hover::after { border-color: var(--ink); }
 .share p { line-height: 1.35; }
 #panel .share p + p { margin-top: 2px; }
 .share + .small { margin-top: var(--space-3); }
-.open .legend-title .link { display: none; } /* the panel has it */
+.open .legend-title .link { display: none; } /* the panel has one too */
 .split { display: flex; gap: 2px; height: 14px; margin-bottom: 5px; }
 .split i { flex: 1 1 0; min-width: 3px; border-radius: var(--corner-s); background-color: var(--shown); }
 
@@ -225,7 +225,7 @@ summary:hover::after { border-color: var(--ink); }
 .speed b { font-size: var(--text-2xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
 .speed dt { color: var(--grey); font-size: var(--text-s); }
 .speed p { text-wrap: pretty; }
-.speed .small a { white-space: nowrap; } /* CC BY-NC-SA 4.0 is one name */
+.speed .small a { white-space: nowrap; } /* keeps "CC BY-NC-SA 4.0" on one line */
 .waiting { min-height: 150px; }
 .waiting p { color: var(--grey); }
 
@@ -234,12 +234,12 @@ summary:hover::after { border-color: var(--ink); }
 .nothing h3, #panel .plain h3 { margin-bottom: 4px; font-size: var(--text-m); }
 #panel .plain h3:has(.town) { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
 
-/* The introduction. Behind it the map stays in sight. */
+/* Introduction. The map stays visible behind it. */
 
 #welcome { position: fixed; inset: 50% auto auto clamp(24px, 13vw, 216px); width: 432px; max-width: none; max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); padding: 0; border: 0; border-radius: var(--corner-l); background: var(--paper); color: inherit; box-shadow: var(--shadow-l); translate: 0 -50%; overflow-y: auto; animation: appear 0.18s ease-out; }
-#welcome.shared { left: var(--space-5); } /* over the panel, so that the place stays in sight on the map */
-body:has(#welcome) #legend { visibility: hidden; } /* it explains the colours itself */
-#welcome::backdrop { background: none; } /* the page stays white: the shadow is enough */
+#welcome.shared { left: var(--space-5); } /* over the panel, so the place stays visible on the map */
+body:has(#welcome) #legend { visibility: hidden; } /* the introduction explains the colors itself */
+#welcome::backdrop { background: none; } /* not dimmed, the shadow is enough */
 .inside { padding: 28px; }
 #welcome h2 { margin-top: var(--space-5); font-size: var(--text-xl); font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
 #welcome ul { display: grid; gap: var(--space-4); margin: var(--space-5) 0; padding: 0; list-style: none; }
@@ -247,24 +247,25 @@ body:has(#welcome) #legend { visibility: hidden; } /* it explains the colours it
 #welcome li b { display: block; font-weight: 700; }
 #welcome li p { line-height: 1.35; text-wrap: pretty; }
 #welcome ul + p { margin-bottom: var(--space-4); }
-#welcome .ways { position: sticky; bottom: 0; margin: 0; background: var(--paper); } /* in sight, however large the letters are */
-#welcome .ways .button { flex: 1 1 auto; min-height: 48px; padding: 2px var(--space-2); } /* side by side, or below each other where the words need more room */
+#welcome .ways { position: sticky; bottom: 0; margin: 0; background: var(--paper); } /* stays visible with large text */
+#welcome .ways .button { flex: 1 1 auto; min-height: 48px; padding: 2px var(--space-2); } /* side by side, or stacked if the text needs more room */
 #welcome .ways ~ p { margin-top: var(--space-4); text-align: center; }
 #welcome .elsewhere + p { margin-top: var(--space-1); }
 .elsewhere .link { min-height: 32px; font-weight: 600; }
 
-/* The layouts. js/app.js knows the one of phones too.
-   Wide, from 960 pixels on: the panel at the left, the controls beside it.
-   Middle, 720 to 959: the same with less room.
-   Low, up to 480 high and at least 480 wide, such as a phone on its side or a computer at 200%: the same, with the key in the column of the search.
-   Phone, all others below 720: the controls above, the answer from below. */
+/* Layouts. js/app.js has the media query for phones too.
+   Wide, from 960px: panel on the left, controls next to it.
+   Medium, 720 to 959px: the same with less room.
+   Low, up to 480px high and at least 480px wide, such as a phone in landscape or a computer at 200% zoom: the same, with
+   the legend in the column of the search.
+   Phone, everything else below 720px: controls at the top, panel at the bottom. */
 
 @media (max-width: 959px) {
   h1 { font-size: 14px; white-space: normal; }
-  h1 span { width: min-content; min-width: 5.4em; } /* the name in two lines leaves room for the search */
+  h1 span { width: min-content; min-width: 5.4em; } /* two lines leave room for the search */
   h1 small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   h1 .brand { gap: var(--space-2); }
-  .open #foot { bottom: 28px; } /* the credits of the map need the whole width now */
+  .open #foot { bottom: 28px; } /* the map credits need the full width here */
   .open #tools { margin: 0; }
 }
 
@@ -276,7 +277,7 @@ body:has(#welcome) #legend { visibility: hidden; } /* it explains the colours it
   .locate span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
-/* With the answer open, the key is only its title and its colours. */
+/* With an open panel, the legend only has its title and colors. */
 
 @media (max-width: 719px), (max-height: 480px) {
   .open .legend-title, .open #legend .small, .open .halves, .open #legend li.none { display: none; }
@@ -299,7 +300,7 @@ body:has(#welcome) #legend { visibility: hidden; } /* it explains the colours it
   .halves { margin-top: 8px; }
   .halves span { min-height: 28px; }
   #tools { margin-bottom: 20px; }
-  .search span.icon { display: none; } /* the hint needs the room */
+  .search span.icon { display: none; } /* the placeholder needs the room */
   .search input { padding: 0 0 0 10px; }
   #loading { left: var(--column); }
   /* The three explanations side by side. */
@@ -323,40 +324,40 @@ body:has(#welcome) #legend { visibility: hidden; } /* it explains the colours it
   #tools { display: none; }
   .locate { position: fixed; left: var(--gap); bottom: calc(var(--credit, 20px) + var(--legend, 0px) + 16px); min-height: 44px; }
   #away { left: auto; right: var(--gap); padding: 0 var(--space-3); }
-  .open .locate { left: auto; right: var(--gap); width: 44px; padding: 0; justify-content: center; bottom: calc(var(--sheet) + 28px); } /* above the credit */
+  .open .locate { left: auto; right: var(--gap); width: 44px; padding: 0; justify-content: center; bottom: calc(var(--sheet) + 28px); } /* above the map credits */
   .open .locate span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #foot { bottom: calc(var(--credit, 20px) + 8px); transition: none; }
   #legend { width: 100%; padding: 12px; }
   #legend ul { gap: 4px 16px; }
-  .open { --sheet: max(var(--panel, 0px) + var(--legend, 0px), var(--welcome, 0px)); } /* the introduction can be higher than the place under it */
-  /* The key stands on top of the sheet. */
+  .open { --sheet: max(var(--panel, 0px) + var(--legend, 0px), var(--welcome, 0px)); } /* the introduction can be taller than the panel under it */
+  /* The legend sits on top of the panel. */
   .open #foot { left: 0; right: 0; bottom: var(--panel, 0px); }
   .open #legend { border-radius: var(--corner-l) var(--corner-l) 0 0; padding: 9px 20px; box-shadow: 0 0 0 1px rgb(23 33 42 / 0.08), 0 -4px 16px rgb(23 33 42 / 0.1); }
   .maplibregl-ctrl-bottom-right { left: 0; }
   .open .maplibregl-ctrl-bottom-right { bottom: calc(var(--sheet) + 4px); }
   #panel { top: auto; width: auto; right: 0; max-height: 60vh; max-height: min(60dvh, 100dvh - var(--bar, 0px) - var(--legend, 0px) - 108px); padding: 18px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -1px 0 var(--line); animation-name: from-below; }
   #panel::before { display: none; }
-  /* Somebody reads about the map: then the words need the room more than the map does. */
+  /* "About this map" gets more room than the map. */
   .reading #panel { max-height: calc(100vh - 128px); max-height: calc(100dvh - 128px); border-radius: var(--corner-l) var(--corner-l) 0 0; }
-  .reading #legend, .reading .locate, .reading .maplibregl-ctrl-bottom-right { display: none; } /* nearly nothing of the map is left */
-  #loading { top: 34%; } /* over the introduction, when it is open */
+  .reading #legend, .reading .locate, .reading .maplibregl-ctrl-bottom-right { display: none; } /* almost nothing of the map is visible */
+  #loading { top: 34%; } /* above the introduction, if it's open */
   #loading.failed { top: 39%; }
   #welcome, #welcome.shared { inset: auto 0 0; width: auto; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); border-radius: var(--corner-l) var(--corner-l) 0 0; translate: none; animation: from-below 0.24s ease-out; }
   .inside { padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); }
   #welcome h2 { margin-top: var(--space-4); font-size: 23px; }
   #welcome ul { gap: 10px; margin: 14px 0 10px; }
   #welcome ul + p { margin-bottom: 14px; }
-  body:has(#welcome) #panel { visibility: hidden; } /* a shared place: its name stands on the map, and half a title above the introduction would only confuse */
-  body:has(#welcome) .locate { visibility: hidden; } /* the introduction has its own, and on the smallest phones this one would lie on the networks */
+  body:has(#welcome) #panel { visibility: hidden; } /* for a shared place, the name is on the map already, and half a title above the introduction would be confusing */
+  body:has(#welcome) .locate { visibility: hidden; } /* the introduction has its own button, and on the smallest phones this one would cover the networks */
   #welcome .ways ~ p { margin-top: var(--space-3); }
   #welcome .elsewhere + p { margin-top: 0; }
   #panel section { margin-top: 14px; padding-top: 14px; }
   #panel h3 { margin-bottom: 6px; }
   .strength th, .strength td { padding: 5px 0; }
-  .search input { font-size: 16px; } /* below this an iPhone zooms the page */
+  .search input { font-size: 16px; } /* iPhones zoom in on fields with text below 16px */
 }
 
-/* Lower than most phones: the introduction gets tighter, so that the map stays in sight. The header has the name. */
+/* Lower than most phones: a tighter introduction, so the map stays visible. The name is in the header. */
 
 @media (max-height: 720px) {
   .inside { padding: 18px 20px calc(14px + env(safe-area-inset-bottom)); }
@@ -378,11 +379,11 @@ body:has(#welcome) #legend { visibility: hidden; } /* it explains the colours it
 }
 
 @media (max-width: 719px) and (min-height: 481px) and (max-height: 820px) {
-  #panel { max-height: 50vh; max-height: min(50dvh, 100dvh - var(--bar, 0px) - var(--legend, 0px) - 108px); } /* the map needs the room, else one sees no street */
+  #panel { max-height: 50vh; max-height: min(50dvh, 100dvh - var(--bar, 0px) - var(--legend, 0px) - 108px); } /* leaves enough of the map to see streets */
 }
 
 @media (max-width: 479px) and (max-height: 520px) {
-  .open .locate { display: none; } /* no room for it above the sheet */
+  .open .locate { display: none; } /* no room above the panel */
 }
 
 @media (max-width: 374px) {

@@ -1,4 +1,4 @@
-// The finished files in data/: complete, in their own folders with their own licences, right for known places, and nothing in them that has to stay out.
+// Checks the finished files in data/: structure, licenses, known places, and nothing that has to be left out.
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,7 +16,7 @@ const read = (file) => readFileSync(join(root, file));
 const json = (file) => JSON.parse(read(file));
 const NETWORKS = json('networks/ph.json').networks.map(({ id }) => id);
 
-describe('the finished data', { skip: noData }, () => {
+describe('finished data', { skip: noData }, () => {
   const { provinces, towns: rows } = json('data/ph/towns.json');
   const towns = readTowns({ provinces, towns: rows });
   const townFile = (code) => json(`data/ph/town/${code}.json`);
@@ -28,7 +28,7 @@ describe('the finished data', { skip: noData }, () => {
 
   // Places
 
-  test('places: every barangay once, in one town, inside the country', () => {
+  test('places: every barangay is in exactly one town and inside the country', () => {
     const { bbox, edition } = json('data/index.json').countries.ph;
     const names = json('data/ph/names.json');
     const seen = new Set();
@@ -62,7 +62,7 @@ describe('the finished data', { skip: noData }, () => {
     assert.ok(old.every(([, name, before]) => before && before !== name));
   });
 
-  test('every well-known area lies in the town or province that the search shows', () => {
+  test('well-known areas are in the town or province shown in search', () => {
     const { areas } = json('data/ph/areas.json');
     for (const { name, also, town, province, box: [west, south, east, north], osm } of areas) {
       assert.ok(Array.isArray(also) && /^(node|way|relation)\/\d+$/.test(osm), name);
@@ -78,7 +78,7 @@ describe('the finished data', { skip: noData }, () => {
     for (const name of ['BGC', 'Bonifacio Global City', 'Boracay', 'Cubao', 'Diliman', 'Nuvali', 'Ortigas', 'Sampaloc', 'Siargao', 'Tondo']) assert.ok(names.includes(name), name);
   });
 
-  test('the files of the towns carry nothing that the page does not read', () => {
+  test('town files contain only the fields the page uses', () => {
     for (const code of ['1380600000', '0730600000', '0405636000']) {
       const { barangays, shapes, ...town } = townFile(code);
       assert.deepEqual(Object.keys(town), ['code', 'name', 'province']);
@@ -87,32 +87,32 @@ describe('the finished data', { skip: noData }, () => {
     }
   });
 
-  // The estimate, and where mobile internet works
+  // Estimate and working mobile data
 
-  test('one grid for each network and one for the land, all in the frame of the speed tests', () => {
-    assert.deepEqual(frame.networks.map(({ id }) => id), ['dito', 'globe', 'smart']); // by the alphabet
+  test('grids for networks, land and speed tests have the same size', () => {
+    assert.deepEqual(frame.networks.map(({ id }) => id), ['dito', 'globe', 'smart']); // alphabetical
     for (const one of [...grids, grid('land'), works.bytes]) assert.equal(one.length, frame.width * frame.height);
     for (const key of ['world', 'left', 'top', 'width', 'height']) assert.equal(works.about[key], frame[key], key);
-    assert.equal(frame.world, 2 ** 16); // the squares of web maps at zoom level 16, in which Ookla publishes
+    assert.equal(frame.world, 2 ** 16); // zoom 16 tiles, as in Ookla's data
   });
 
-  test('"Many towers were last seen before 2020" stands only at networks whose towers are that old', () => {
+  test('only networks with more than 25% old towers have the note about 2020', () => {
     assert.deepEqual(frame.networks.map(({ id, before2020 }) => [id, before2020 > 0.25]), [['dito', false], ['globe', true], ['smart', true]]);
   });
 
-  // Places in all parts of the country: their barangay, the levels of DITO, Globe and Smart, and what each says about its 5G there.
+  // Places across the country: barangay, levels of DITO, Globe and Smart, and the type of 5G information for each.
   const KNOWN = [
     ['Sambag I, Cebu City', 10.30086, 123.89176, '0730600064', [1, 2, 2], ['here', 'town', 'town']],
     ['La Huerta, Parañaque', 14.49972, 120.99231, '1381000003', [2, 2, 2], ['other', 'share', 'share']],
     ['Iloilo City', 10.7202, 122.5621, '0631000084', [0, 2, 2], [null, 'town', 'town']],
-    ['Basco, Batanes', 20.4487, 121.9702, '0200901006', [0, 0, 0], [null, null, null]], // no antenna in the records, but people tested
+    ['Basco, Batanes', 20.4487, 121.9702, '0200901006', [0, 0, 0], [null, null, null]], // no antennas recorded, but there are speed tests
     ['Tagbilaran', 9.6476, 123.8553, '0701242011', [0, 2, 2], [null, 'town', 'province']],
     ['General Luna, Siargao', 9.785, 126.156, '1606710010', [0, 2, 1], [null, null, 'town']],
     ['Cotabato City', 7.2236, 124.2464, '1908703016', [0, 1, 1], ['town', null, null]],
     ['Bongao, Tawi-Tawi', 5.0292, 119.7731, '1907002050', [0, 0, 0], [null, null, null]],
   ];
 
-  test('known places have their barangay, their signal, a speed of their own and the right word about 5G', () => {
+  test('known places have the expected barangay, signal, speeds and 5G information', () => {
     const facts = json('data/ph/5g/facts.json');
     for (const [name, lat, lon, code, levels, said] of KNOWN) {
       const files = townsAround([lon, lat], towns).map((town) => townFile(town.code));
@@ -128,20 +128,20 @@ describe('the finished data', { skip: noData }, () => {
     }
   });
 
-  test('the signal at difficult places', () => {
-    assert.deepEqual(at(17.05, 122.05), { levels: [0, 0, 0], works: 0 }); // the Sierra Madre
-    assert.deepEqual(at(8.5, 120), { levels: [0, 0, 0], works: 0 }); // the Sulu Sea
-    assert.equal(at(18.37497, 121.43575).works, NEARBY); // Santa Rosa, Abulug: somebody tested up to 2 km away
-    assert.equal(signalAt({ frame, grids, works: null }, 123.89176, 10.30086).works, null); // that is not "nobody tested"
-    assert.equal(worksAt(works, 16.37, 48.2), null); // Vienna is not in the file, so we do not know if somebody tested there
-    // Here a mast used to stand in the empty middle between antennas 20 km apart.
+  test('signal in remote areas and at sea', () => {
+    assert.deepEqual(at(17.05, 122.05), { levels: [0, 0, 0], works: 0 }); // Sierra Madre
+    assert.deepEqual(at(8.5, 120), { levels: [0, 0, 0], works: 0 }); // Sulu Sea
+    assert.equal(at(18.37497, 121.43575).works, NEARBY); // Santa Rosa, Abulug: speed test up to 2 km away
+    assert.equal(signalAt({ frame, grids, works: null }, 123.89176, 10.30086).works, null); // file missing, which isn't the same as no tests
+    assert.equal(worksAt(works, 16.37, 48.2), null); // Vienna is outside the file, so there's no information about tests
+    // Averaging antennas 20 km apart used to place a tower in the empty area between them.
     assert.equal(at(10.585, 119.425).levels[2], 0);
     assert.equal(at(8.536, 124.857).levels[1], 0);
   });
 
   // Speeds
 
-  test('everything of Ookla lies in its own folder, with the licence and the credit', () => {
+  test('Ookla data is in its own folder, with license and credit', () => {
     const others = readdirSync(join(root, 'data/ph'), { recursive: true, withFileTypes: true }).filter((one) => one.isFile() && !one.parentPath.endsWith('/town'));
     assert.ok(others.length > 8);
     for (const { parentPath, name } of others.filter(({ name }) => name.endsWith('.json'))) assert.doesNotMatch(readFileSync(join(parentPath, name), 'utf8'), /ookla|speedtest/i, name);
@@ -155,7 +155,7 @@ describe('the finished data', { skip: noData }, () => {
     for (const part of ['public domain', 'Signal reports, grouped', 'needs their credit', 'CC BY 3.0 IGO', 'James Faeldon', 'RTR-Netztest', 'OpenStreetMap contributors', 'Not licensed by this project']) assert.ok(ours.includes(part), part);
   });
 
-  test('both sets of speeds have a file for every place they name', () => {
+  test('speed files exist for all listed squares and towns', () => {
     for (const set of ['mobile', 'home']) {
       const { squares } = json(`data/ookla/${set}/about.json`);
       for (const name of squares) assert.ok(existsSync(join(root, squaresFile(name, set))), `${set} ${name}`);
@@ -166,7 +166,7 @@ describe('the finished data', { skip: noData }, () => {
     for (const set of ['mobile', 'home']) assert.deepEqual(readdirSync(join(root, `data/ookla/${set}/ph/town`)).filter((name) => !towns.has(name)), []);
   });
 
-  test('no speed from fewer than 5 phones: not of a town, a barangay, the nearest place, or a square', () => {
+  test('no speed comes from fewer than 5 devices', () => {
     let count = 0;
     const check = (file, speeds) => {
       const wrong = speeds.filter(([down, up, delay, tests, phones, ...more]) => !(phones >= 5 && tests >= phones && down > 0 && up >= 0 && delay >= 0) || more.length);
@@ -184,22 +184,22 @@ describe('the finished data', { skip: noData }, () => {
     assert.ok(count > 190_000, `${count}`);
   });
 
-  test('from far away the map draws squares of about 10 km, and none of the bigger ones that are also in the file', () => {
+  test('zoomed out, only the 10 km squares are drawn', () => {
     for (const set of ['mobile', 'home']) {
       const file = json(`data/ookla/${set}/far/ph.json`);
       const keys = squareFeatures(file, set, FAR).map(({ properties }) => properties.key);
       const all = Object.keys(file.squares).filter((key) => key.length === FAR);
       assert.ok(all.length > 1000 && all.every((key) => keys.includes(key)));
       assert.ok(keys.every((key) => key.length === FAR));
-      assert.notEqual(Object.keys(file.squares)[0].length, FAR); // so nobody may take the size from the first one
+      assert.notEqual(Object.keys(file.squares)[0].length, FAR); // the first key has a different size, so it can't be used to detect the size
       const [west, , east] = squareBox(all[0]);
       assert.ok(Math.abs((east - west) * 111.3 - 9.8) < 0.1);
     }
   });
 
-  // 5G and home internet
+  // 5G and home internet providers
 
-  test('5G: every fact is about a real place, with its month and a link, and a phone test tells only barangay, network and month', () => {
+  test('5G: entries have a known place, network and month, and sources have a link', () => {
     const facts = json('data/ph/5g/facts.json');
     const known = new Map(rows.map(([code]) => [code, null]));
     const inTown = (town, code) => {
@@ -224,13 +224,13 @@ describe('the finished data', { skip: noData }, () => {
     }
   });
 
-  test('5G: nothing comes from the websites that do not let us, and no streets were copied', () => {
+  test('5G: no data from restricted websites, and no street names', () => {
     const facts = json('data/ph/5g/facts.json');
     assert.doesNotMatch(JSON.stringify(facts.sources), /smart\.com\.ph|globe\.com\.ph/);
     assert.doesNotMatch(JSON.stringify(facts), /\b(St|Rd|Ave|Brgy|Street|Road)\b/);
   });
 
-  test('home internet companies: only in towns and provinces that exist', () => {
+  test('home internet providers: only existing towns and provinces', () => {
     const known = new Set([...towns.values()].map(({ name, province }) => `${province}/${name}`));
     for (const { name, towns: served = {}, parts = [], area = '' } of json('networks/home/ph.json').providers) {
       for (const [province, list] of Object.entries(served)) for (const town of list) assert.ok(known.has(`${province}/${town}`), `${name}: ${town}, ${province}`);
@@ -238,11 +238,11 @@ describe('the finished data', { skip: noData }, () => {
     }
   });
 
-  // The sentences of the README and of the pages about this data
+  // README and website text
 
-  test('the README and the page about the method speak of the data that is here', () => {
+  test('README and method page match the data', () => {
     const readme = String(read('README.md'));
-    const [town, code] = ['0730600000', '0730600064']; // Sambag I, which the demo of the README shows. When this fails, draw it again: tools/pictures/tour.js
+    const [town, code] = ['0730600000', '0730600064']; // Sambag I, shown in the README demo. If this fails, render it again with tools/pictures/tour.js
     const { center: [lon, lat] } = townFile(town).barangays.find((one) => one.code === code);
     assert.deepEqual(at(lat, lon).levels, [1, 2, 2]);
     const { own } = placeSpeed(json(`data/ookla/mobile/ph/town/${town}.json`), code);
@@ -260,7 +260,7 @@ describe('the finished data', { skip: noData }, () => {
 
   // The downloads
 
-  test('the downloads say what the page says, and pass the check', { skip: !existsSync(join(root, 'build/ph/estimate.ndjson')) && 'needs the files that tools/estimate.js leaves in build/' }, () => {
+  test('the estimate tables match the map and pass the release check', { skip: !existsSync(join(root, 'build/ph/estimate.ndjson')) && 'needs the files that tools/estimate.js leaves in build/' }, () => {
     const out = mkdtempSync(join(tmpdir(), 'mobile-signal-map-'));
     try {
       assert.deepEqual(makeRelease({ data: join(root, 'data'), build: join(root, 'build'), out, only: ['estimate'] }), []);
@@ -270,7 +270,7 @@ describe('the finished data', { skip: noData }, () => {
       for (const [name, , , code] of KNOWN) {
         const [lon, lat] = townFile(townCodes(code).find((town) => towns.has(town))).barangays.find((one) => one.code === code).center;
         at(lat, lon).levels.forEach((level, n) => {
-          const word = level && NETWORKS[n] === 'dito' ? 'mast' : ['unknown', '4g', 'good'][level]; // too few phones recorded DITO to say more
+          const word = level && NETWORKS[n] === 'dito' ? 'mast' : ['unknown', '4g', 'good'][level]; // DITO has too little data for a level
           assert.ok(barangays.has(`ph:${code},${NETWORKS[n]},${word}`), `${name}: ${NETWORKS[n]} ${word}`);
         });
       }

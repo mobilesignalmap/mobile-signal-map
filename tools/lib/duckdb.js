@@ -1,6 +1,6 @@
-// Runs SQL in DuckDB, for the work that is too big for JavaScript or needs real geometry.
-// Install the duckdb command line first (https://duckdb.org/install), version 2.0 or newer; we use 2.0.1. Its extensions
-// "spatial" and "h3" are downloaded into build/duckdb/ the first time.
+// Runs SQL in DuckDB, for large files and geometry.
+// Needs the DuckDB CLI (https://duckdb.org/install), version 2.0 or newer. The project uses 2.0.1. The extensions "spatial" and "h3" are
+// downloaded to build/duckdb/ the first time.
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -9,10 +9,10 @@ import { root } from './sources.js';
 
 const folder = join(root, 'build/duckdb');
 
-/** A text as it is written in SQL. */
+/** Quotes a string for SQL. */
 export const quote = (text) => `'${String(text).replaceAll("'", "''")}'`;
 
-/** Runs the statements in one new database in memory, and stops at the first one that fails. */
+/** Runs the statements in a new in-memory database and stops at the first error. */
 export function runSql(sql) {
   mkdirSync(folder, { recursive: true });
   const before = `
@@ -29,7 +29,7 @@ export function runSql(sql) {
   if (status !== 0) throw new Error('DuckDB exited with an error');
 }
 
-/** The rows of a select, as objects. The statements in `before` run first, in the same database. */
+/** Returns the rows of a select as objects. The statements in `before` run first, in the same database. */
 export function rowsOf(select, before = '') {
   mkdirSync(folder, { recursive: true });
   const temp = mkdtempSync(join(folder, 'rows-'));
@@ -42,5 +42,5 @@ export function rowsOf(select, before = '') {
   }
 }
 
-/** A file with one object per line, as DuckDB writes it. */
+/** Reads a file with one JSON object per line. */
 export const readLines = (path) => readFileSync(path, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line));

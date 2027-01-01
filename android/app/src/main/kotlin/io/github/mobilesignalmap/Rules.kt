@@ -1,6 +1,6 @@
 package io.github.mobilesignalmap
 
-// The same numbers as core/rules.js, as far as the phone needs them. VectorsTest compares the two.
+// The part of core/rules.js that the app needs. VectorsTest checks that the values match.
 
 const val GOOD_DBM = -108
 const val KEEP_WEEKS = 52

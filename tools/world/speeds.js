@@ -1,15 +1,20 @@
-// The measured speeds of the whole world: data/ookla/world/mobile/ and data/ookla/world/home/, from the same two files of Ookla as tools/speeds.js.
+// Writes the average speeds worldwide: data/ookla/world/mobile/ and data/ookla/world/home/, from the same two Ookla files as
+// tools/speeds.js.
 //   node tools/world/speeds.js      run tools/world/withheld.js first
 //
-// Three levels, as the map shows them. Each has one byte for a square:
-//   far.bin.gz        size 10, about 38 km at the equator, the whole world in one file. It also says which of the other files exist
-//   12/<4 figures>    size 12, about 9.5 km
-//   16/<8 figures>    size 16, about 600 m, and after the map the numbers for the place that somebody taps
+// Three zoom levels, each with one byte per square:
+//   far.bin.gz        size 10, about 38 km at the equator, the whole world in one file. Also shows which of the other files exist
+//   12/<4 digits>     size 12, about 9.5 km
+//   16/<8 digits>     size 16, about 600 m. The numbers for the place panel follow after the map
 //
-// The byte: 0 too few tests. 1 to 5 the colour, from 5 phones or more. 6 to 10 fewer phones, so the colour comes from the smallest square around with 5 phones
-// or more. 11 fewer phones, and none around either. 12 and 13 Ookla gives out no tests here, see withheld.js.
+// Values of the byte:
+//   0         too few tests
+//   1 to 5    the color, from 5 devices or more
+//   6 to 10   fewer devices, with the color of the smallest square around it that has 5 or more
+//   11        fewer devices, and no such square around it
+//   12, 13    no tests published by Ookla, see withheld.js
 //
-// The numbers are those of the squares that a place can have: about a kilometre wide or more, and 11 km at most.
+// The numbers are for the squares that the place panel can use, about 1 km to 11 km wide.
 
 import { createReadStream, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,19 +32,20 @@ import { rowsOfCountries } from './countries.js';
 import { readTowns } from './geonames.js';
 import { SIZE, withheldFile } from './withheld.js';
 
-const FAR = 10; // figures of the squares in far.bin.gz
-const LEVELS = [ // file: how many figures of the name of a square are the name of its file. around: how far out a colour may come from
+const FAR = 10; // digits of the squares in far.bin.gz
+const LEVELS = [ // file: how many digits of a square's name are the name of its file. around: digits of the largest square a color can come from
   { size: FAR, file: 0, around: 8 },
   { size: 12, file: 4, around: 10 },
   { size: 16, file: 8, around: 12, numbers: true },
 ];
-/** Sizes of the squares with numbers, the smallest first, and how wide one may be in km. "About a kilometre" begins at LEAST_KM. */
+/** Sizes of the squares with numbers, smallest first, and their minimum and maximum width in km. */
 const NUMBERS = [15, 14, 13, 12, 11, 10];
 const [LEAST_KM, MOST_KM] = [0.9, 11];
 
 const twoFigures = (number) => Number(number.toPrecision(2)); // as in tools/speeds.js
 
-/** The averages of all squares of a level and of those around it, sorted by file. first: only the squares whose names begin with this figure. */
+/** Writes the averages of all squares of a level and of the larger ones around them, sorted by file. first: only the squares whose names
+ *  start with this digit. */
 function squaresOf(tiles, { size, file, around, numbers }, first, out) {
   runSql(`
     set threads = 2; set memory_limit = '2GB';
@@ -52,7 +58,7 @@ function squaresOf(tiles, { size, file, around, numbers }, first, out) {
     ) to ${quote(out)} (header false);`);
 }
 
-/** The lines of a file, together for each first `figures` figures. */
+/** Yields the lines of a file, grouped by their first `figures` digits. */
 async function* together(path, figures) {
   let [rest, name, rows] = ['', null, []];
   for await (const chunk of createReadStream(path, { highWaterMark: 1 << 22, encoding: 'latin1' })) {
@@ -73,21 +79,22 @@ async function* together(path, figures) {
 
 const colour = (down, steps) => 1 + steps.filter((from) => down >= from).length;
 
-/** Gives a function that tells for a square with fewer than 5 phones if it stays out, because its middle lies in a country at war. When that is so for the
- *  large square of far.bin.gz around it, all in there stay out: the page asks only for files in which far.bin.gz shows something. */
+/** Returns a function that tells whether a square with fewer than 5 devices is hidden, because its center is in a country in leftOut. If that
+ *  applies to the large square of far.bin.gz around it, everything in there is hidden, because the page only requests files where far.bin.gz
+ *  has a value. */
 function hider(known, left) {
   const isLeft = (key) => isInside(left, ...placeOf(key).map((at) => Math.floor(((at + 0.5) * WORLD) / 2 ** key.length)));
   return (key) => isLeft(key) || (!known.has(key.slice(0, FAR)) && isLeft(key.slice(0, FAR)));
 }
 
-/** Whether far.bin.gz shows something in a file: only then the page asks for it. */
+/** Whether far.bin.gz has a value in the area of a file. Otherwise the page doesn't request it. */
 function isWanted(rows, left) {
   const isHidden = hider(new Map(), left);
   return rows.some(({ key, phones }) => key.length === FAR && (phones >= MIN_PHONES || !isHidden(key)));
 }
 
-/** What a file has: the map, and with `numbers` those of all squares that a place can have. left: rows of squares in countries where a square with fewer than 5
- *  phones is not drawn. withheld: what findWithheld gives. */
+/** The contents of a file: the map, and with `numbers` those of all squares that the place panel can use. left: rows of squares in countries
+ *  where a square with fewer than 5 devices isn't drawn. withheld: from findWithheld. */
 export function tileOf(name, rows, { size, file, around, numbers }, { steps, left, withheld }) {
   const known = new Map(rows.filter(({ phones }) => phones >= MIN_PHONES).map((row) => [row.key, row]));
   const width = 2 ** (size - file);
@@ -103,7 +110,8 @@ export function tileOf(name, rows, { size, file, around, numbers }, { steps, lef
   }
   markWithheld(map, name, size, withheld);
   if (!numbers) return [map];
-  // Which squares of each size have numbers, one byte each. Then all downloads, all uploads and so on, and of each the low bytes first: that packs best.
+  // First, which squares of each size have numbers, one byte each. Then all downloads, all uploads, tests and devices, each with the low bytes
+  // first. This order compresses best.
   const has = NUMBERS.map((one) => new Uint8Array(4 ** (one - file)));
   const sorted = NUMBERS.flatMap((one, i) => [...known.values()].filter(({ key }) => key.length === one && fits(key)).map((row) => ({ ...row, at: at(row.key) })).sort((a, b) => a.at - b.at)
     .map((row) => { has[i][row.at] = 1; return row; }));
@@ -116,7 +124,8 @@ function fits(key) {
   return km >= LEAST_KM && km <= MOST_KM;
 }
 
-/** Writes 12 or 13 into the squares of a map without a test where Ookla gives out nothing. A square that is larger than those of withheld needs most of its land. */
+/** Writes 12 or 13 into the squares without a test where Ookla doesn't publish any. A square larger than those of withheld gets the more
+ *  common value of its parts. */
 function markWithheld(map, name, size, withheld) {
   const width = Math.sqrt(map.length);
   const [left, top] = placeOf(name).map((at) => at * width);
@@ -127,14 +136,14 @@ function markWithheld(map, name, size, withheld) {
     if (size >= SIZE) map[at] = withheld[((top + row) >> (size - SIZE)) * all + ((left + column) >> (size - SIZE))];
     else {
       const wide = 2 ** (SIZE - size);
-      const count = [0, 0, 0]; // land that we know nothing about, and the two numbers
+      const count = [0, 0, 0]; // by value: 11 (not used in withheld), 12 and 13
       for (let j = 0; j < wide; j++) for (let i = 0; i < wide; i++) { const one = withheld[((top + row) * wide + j) * all + (left + column) * wide + i]; if (one) count[one - 11]++; }
       if (count[1] + count[2]) map[at] = count[1] >= count[2] ? 12 : 13;
     }
   }
 }
 
-/** One job: a level, or a quarter of it. Gives the sizes of its files. folder: for what is needed only on the way. */
+/** One job: a level, or a quarter of it. Returns the sizes of its files. folder: for temporary files. */
 export async function makeLevel({ set, tiles, size, first, out, licence }, { left, withheldPath, folder }) {
   const level = LEVELS.find((one) => one.size === size);
   const temp = join(folder, `${set}-${size}-${first}.csv`);

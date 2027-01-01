@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** When votes may leave the phone. No server address is set, so nothing is really sent. */
+/** Tests when votes are allowed to leave the phone. No server is set, so nothing is sent. */
 class AppTest {
     private val phone = InstrumentationRegistry.getInstrumentation()
     private val app = phone.targetContext.app
@@ -32,7 +32,7 @@ class AppTest {
         app.settings.sharing = true
         val secret = app.settings.secret
         assertTrue(app.sending(ballots, secret))
-        app.deleteMeasured(alsoSent = true) // while the upload is waiting for an answer
+        app.deleteMeasured(alsoSent = true) // while the upload is waiting for a response
         assertFalse(app.sending(ballots, secret))
         assertTrue(app.store.sent().isEmpty())
         assertEquals(listOf(makeToken(secret, "ph:0500506012", "globe")), app.store.toForget())

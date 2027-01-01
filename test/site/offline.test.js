@@ -1,5 +1,5 @@
-// Visits without internet, reports that have to wait for it, and a new version of the website after an old one. The server of this computer goes away for
-// real: a service worker does not notice when Chrome only pretends to be offline.
+// Tests for offline use, queued reports and updates of the website. The local server is stopped for real,
+// because Chrome's offline emulation doesn't affect service workers.
 import assert from 'node:assert/strict';
 import { appendFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer, get } from 'node:http';
@@ -10,26 +10,26 @@ import { skip } from '../needs.js';
 import { AT_ONCE, SAMBAG, drawn, en, hasCopies, hash, pause, place, press, says, text } from './visit.js';
 import { answer, website } from './website.js';
 
-/** Every script tells the page of which version it is. */
+/** Makes every script record its version on the page. */
 function mark(out, version) {
   for (const folder of ['js', 'core']) for (const file of readdirSync(join(out, folder))) appendFileSync(join(out, folder, file), `\n(globalThis.versions ??= []).push('${version}');\n`);
   finishSite(out);
 }
 const versions = (page) => page.evaluate(() => [...new Set(globalThis.versions)].join());
 
-describe('without internet, and after a change', { skip, concurrency: AT_ONCE }, () => {
-  test('the copies cost a first visitor nothing but sw.js, and that is small', () => website(async ({ page, asked, sent, show, kept }) => {
+describe('offline use and updates', { skip, concurrency: AT_ONCE }, () => {
+  test('caching on the first visit downloads less than 8 KB extra', () => website(async ({ page, asked, sent, show, kept }) => {
     await show('');
     await drawn(page);
     await page.waitForNetworkIdle();
     const before = sent();
     await kept();
     assert.ok(asked.includes('/sw.js'));
-    assert.ok(sent() - before < 8000, `${sent() - before} bytes for ${asked}`); // and the page of the other face, which has the same files
+    assert.ok(sent() - before < 8000, `${sent() - before} bytes for ${asked}`); // sw.js and the HTML of the other map page, which has the same files
     assert.deepEqual(asked.filter((url) => /h3-js|report|js\/about|answer/.test(url)), []);
   }));
 
-  test('the map opens again with the place that somebody has seen, and another place says that it did not load', () => website(async ({ page, show, kept, down }) => {
+  test('visited places open offline, and others show an error', () => website(async ({ page, show, kept, down }) => {
     await show(`#network=globe${SAMBAG}`);
     await drawn(page);
     const before = await place(page, 'Sambag I');
@@ -42,7 +42,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     await says(page, '#message', 'This place didn’t load.');
   }));
 
-  test('a file that is still on its way when the first copies are made gets its copy too', () => website(async ({ page, address }) => {
+  test('files still loading during the first caching are cached too', () => website(async ({ page, address }) => {
     const held = [];
     let isHeld = true;
     const host = createServer((request, response) => {
@@ -66,7 +66,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     }
   }));
 
-  test('a second visit on a line that takes every question and brings no answer: a place is there after one wait, and not after one for each file', () => website(async ({ page, address, kept }) => {
+  test('if the server does not respond, a place opens after a single timeout', () => website(async ({ page, address, kept }) => {
     let silent = false;
     const host = createServer((request, response) => {
       if (!silent) get(`${address}${request.url}`, { headers: request.headers }, (answer) => { response.writeHead(answer.statusCode, answer.headers); answer.pipe(response); });
@@ -83,17 +83,17 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
         assert.deepEqual(await place(page, 'Sambag I'), before);
         return (Date.now() - start) / 1000;
       };
-      const usual = await again(); // what this computer needs when the host answers
+      const usual = await again(); // baseline with a responding server
       silent = true;
       const seconds = await again();
-      assert.ok(seconds - usual < 10, `${seconds} seconds in place of ${usual}`); // one wait is 4 seconds, and four files in a row would take 16
+      assert.ok(seconds - usual < 10, `${seconds} seconds in place of ${usual}`); // one timeout is 4 seconds, and four files in a row would take 16
     } finally {
       host.close();
       host.closeAllConnections();
     }
   }));
 
-  test('a new version comes at the next visit, all of it at once, and the address stays', () => website(async ({ page, out, build, show, kept, down }) => {
+  test('a new version is used completely on the next visit, with the same URL', () => website(async ({ page, out, build, show, kept, down }) => {
     mark(out, 'one');
     await show(`#network=globe${SAMBAG}`);
     await drawn(page);
@@ -111,14 +111,14 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     assert.equal(await versions(page), 'two');
     assert.match(await hash(page), /^#network=globe&.*place=10\.30086,123\.89176$/);
     await pause(1500);
-    assert.equal(await page.evaluate(async () => (await caches.keys()).length), 2); // one for the website and one for the data: nothing old is left
-    down(); // and it has everything, although nobody has seen it before
+    assert.equal(await page.evaluate(async () => (await caches.keys()).length), 2); // one for the website and one for the data, no old ones
+    down(); // works offline, although this version was never opened before
     await page.reload({ waitUntil: 'domcontentloaded' });
     await place(page, 'Sambag I');
     assert.equal(await versions(page), 'two');
   }));
 
-  test('a new version also takes over when the old one is still busy, as on a slow line', () => website(async ({ page, address, out, build, kept }) => {
+  test('a new version takes over while the old one still has a request running', () => website(async ({ page, address, out, build, kept }) => {
     const host = createServer((request, response) => {
       const pass = () => get(`${address}${request.url}`, { headers: request.headers }, (answer) => { response.writeHead(answer.statusCode, answer.headers); answer.pipe(response); });
       setTimeout(pass, request.url === '/data/index.json' ? 2000 : 0);
@@ -145,7 +145,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     }
   }));
 
-  /** Visits a page, changes the website, and comes back: the page is of the old version, and the new one waits. */
+  /** Opens a page, updates the website and reloads. Afterwards the page still has the old version, and the new one is waiting. */
   async function comeBack({ page, out, build, show, kept }, path, ready) {
     mark(out, 'one');
     await show(path);
@@ -159,19 +159,19 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     assert.equal(await versions(page), 'one');
   }
 
-  test('a part of the page that nobody had opened before a change: the page comes back whole in the new version, with that part open', () => website(async (site) => {
+  test('opening an uncached section after an update reloads the page in the new version with that section', () => website(async (site) => {
     const { page } = site;
     await comeBack(site, `#network=globe${SAMBAG}`, () => drawn(page));
     await press(page, en.map.aboutLink);
     await page.waitForFunction(() => globalThis.versions?.includes('two'));
     await says(page, '#panel h2', en.about.title);
     assert.equal(await versions(page), 'two');
-    await page.reload({ waitUntil: 'domcontentloaded' }); // that was only for once
+    await page.reload({ waitUntil: 'domcontentloaded' }); // the section only opens once
     await drawn(page);
     assert.notEqual(await text(page, '#panel h2').catch(() => ''), en.about.title);
   }));
 
-  test('with the website open in two tabs the old version stays, so the page says what did not load and does not start again and again', () => website(async (site) => {
+  test('with two tabs open, the old version stays and shows an error without reloading repeatedly', () => website(async (site) => {
     const { page, show } = site;
     await comeBack(site, '', () => drawn(page));
     const other = await page.browserContext().newPage();
@@ -190,7 +190,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     await page.waitForFunction(() => globalThis.versions?.includes('two'));
   }));
 
-  test('a page that somebody opens for the first time after a change is never put together from old and new files', () => website(async ({ page, out, build, show, kept }) => {
+  test('a page opened for the first time after an update has no old files', () => website(async ({ page, out, build, show, kept }) => {
     mark(out, 'one');
     await show('');
     await drawn(page);
@@ -202,7 +202,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     assert.equal(await versions(page), 'two');
   }));
 
-  test('while the host is in the middle of a change, no copies are made, and the old ones stay whole', () => website(async ({ page, out, show, kept, down }) => {
+  test('no files are cached during an incomplete deployment', () => website(async ({ page, out, show, kept, down }) => {
     mark(out, 'one');
     await show('');
     await drawn(page);
@@ -219,7 +219,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     assert.equal(await versions(page), 'one');
   }));
 
-  test('in a folder of its host, as on GitHub Pages: every page works there, asks for nothing outside of it, and opens again without internet', () => website(async ({ page, address, kept }) => {
+  test('works in a subfolder, without requests outside it, and offline', () => website(async ({ page, address, kept }) => {
     const outside = [];
     const host = createServer((request, response) => {
       const [, path] = /^\/mobile-signal-map(\/.*)$/.exec(request.url) ?? [];
@@ -251,7 +251,7 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     }
   }));
 
-  test('a report without internet: it starts from the map, waits on the phone, goes out as soon as the map opens with internet, and is deleted in the same way', () => website(async ({ page, votes, show, kept, down, up }) => {
+  test('a report made offline is sent when the map opens online, and deleting works the same way', () => website(async ({ page, votes, show, kept, down, up }) => {
     const { report: { form, mine }, map } = en;
     const stored = (test) => page.waitForFunction(`(({ reports, forget }) => ${test})(JSON.parse(localStorage.getItem('mobile-signal-map-reports')))`);
     await show('#network=globe&barangay=0730600064');

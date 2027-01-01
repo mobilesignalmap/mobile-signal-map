@@ -1,4 +1,4 @@
-// Finding a place by its name or by a position, with a few made-up towns.
+// Tests for finding places by name and position, with made-up towns.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { barangayAt, distance, makeList, readTowns, search, townCodes, townsAround } from '../../site/js/places.js';
@@ -6,7 +6,7 @@ import { DATA } from './small-data.js';
 
 const towns = readTowns(DATA['ph/towns.json']);
 
-test('search: accents, dots, short forms and word order do not matter', () => {
+test('search ignores accents, dots, abbreviations and word order', () => {
   const list = makeList(towns, DATA['ph/names.json']);
   const first = (typed) => search(list, typed)[0]?.code;
   for (const typed of ['bagong abre legazpi', 'BAGONG ABRE, Legazpi City, Albay', 'legazpi bagong', 'Brgy. 48 Bagong Abre', 'barangay bagong abre']) assert.equal(first(typed), '0500506001', typed);
@@ -24,7 +24,7 @@ test('search: accents, dots, short forms and word order do not matter', () => {
   for (const typed of ['', 'barangay', 'city of', '...', 'zzz', 'isidro abre']) assert.deepEqual(search(list, typed), [], typed);
 });
 
-test('search: a name that several places share gives all of them, with town and province', () => {
+test('search returns all places with the same name, with town and province', () => {
   const found = search(makeList(towns, DATA['ph/names.json']), 'san isidro');
   assert.deepEqual(found.map(({ name, town }) => [name, town.name, town.province]), [
     ['San Isidro', 'City of Legazpi', 'Albay'],
@@ -33,12 +33,12 @@ test('search: a name that several places share gives all of them, with town and 
   assert.equal(search(makeList(towns, null), 'san')[0].name, 'San José', 'cities and towns can be found before the barangays are there');
 });
 
-test('every barangay code leads to its city or town, also in Manila', () => {
+test('barangay codes lead to their city or town, including Manila', () => {
   const town = (code) => townCodes(code).find((one) => towns.has(one));
   for (const [code, expected] of [['0500506001', '0500506000'], ['0500506000', '0500506000'], ['1380601001', '1380600000'], ['1380600000', '1380600000']]) assert.equal(town(code), expected);
 });
 
-test('a position is in the barangay around it, or in one close by, and never in one far away', () => {
+test('positions match the barangay around them or one close by', () => {
   const files = [DATA['ph/town/0500506000.json'], DATA['ph/town/0501724000.json']];
   const at = (lon, lat) => barangayAt([lon, lat], files);
   assert.equal(at(123.01, 13.01), '0500506001');

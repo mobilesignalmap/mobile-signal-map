@@ -1,14 +1,14 @@
-// The files of this website. Paths are relative, so it works in any folder of any host. Each file is read once.
+// Loads the files of this website, each of them once. Paths are relative, so it works in any folder on any host.
 
-const PATIENCE_MS = 20_000; // for the first byte; a slow file may take longer
+const PATIENCE_MS = 20_000; // until the first byte. A large file can take longer
 
 const asked = new Map();
 
-/** What load() gives, asked for only once under this name. */
+/** The result of load(), which is called only once per name unless it fails. */
 export function once(name, load) {
   if (!asked.has(name)) {
     const file = load();
-    file.catch(() => asked.delete(name)); // so that the next try asks again
+    file.catch(() => asked.delete(name)); // the next call tries again
     asked.set(name, file);
   }
   return asked.get(name);
@@ -22,40 +22,45 @@ async function answer(path) {
   return response;
 }
 
-/** Browsers from before 2023 may not unpack the grids. They get the search and the panel, without the map. */
+/** Browsers from before 2023 may not be able to unpack the grids. They get the search and the panel, without the map. */
 export const canUnpack = 'DecompressionStream' in globalThis;
 
 const unpacked = async (path) => new Response((await answer(path)).body.pipeThrough(new DecompressionStream('gzip')));
 
-/** For a file that is there only when somebody tested or reported: null when the server has none. A broken line is still an error. */
+/** For files that only exist where there are tests or reports: null on a 404. Other errors are still thrown. */
 export const orNone = (file) => file.catch((error) => { if (error.status === 404) return null; throw error; });
 
 export const readJson = (path) => once(path, async () => (path.endsWith('.gz') ? await unpacked(path) : await answer(path)).json());
 
-/** The bytes of a packed file, without keeping them. */
+/** The content of a gzipped file. It isn't kept in memory. */
 export const readPacked = async (path) => new Uint8Array(await (await unpacked(path)).arrayBuffer());
 
 export const readBytes = (path) => once(path, () => readPacked(path));
 
-/** What whoever publishes this website has filled in. */
+/** The settings of this copy of the website. */
 export const readConfig = () => readJson('config.json');
 
-/** Can we take reports? Only with a server and with somebody who is responsible for them. */
+/** Whether the website accepts reports. That takes a server, and an operator with a name and an email address. */
 export const isOpen = ({ server, operator }) => Boolean(server && operator?.name && operator.email);
 
-/** For a file of ours that does not come although there is internet. This page may be a copy of an older version, and the host has only the new one. Then no
- *  second try helps, but loading the page again does. before() runs first. Gives true when the page is on its way out. */
+/**
+ * For a file that doesn't load although there's a connection. This page may be a saved copy of an older version, while the
+ * host only has the files of the new one. Trying again doesn't help then, but reloading the page does.
+ * before() runs first. Resolves to true if the page is reloading.
+ */
 export async function renew(before = () => {}) {
   const registration = await navigator.serviceWorker?.getRegistration().catch(() => null);
-  if (!registration?.waiting || Date.now() - (history.state?.renewed ?? 0) < 60_000) return false; // the old version stays while it is open in another tab
+  if (!registration?.waiting || Date.now() - (history.state?.renewed ?? 0) < 60_000) return false; // at most once a minute, because the old version stays as long as it's open in another tab
   before();
   history.replaceState({ ...history.state, renewed: Date.now() }, '');
   location.reload();
   return true;
 }
 
-/** Asks sw.js for copies of this page and of every file it has read so far, for a visit without internet. more: other pages and files that somebody may need
- *  next. Gives true when all of them are kept. */
+/**
+ * Asks sw.js to save this page and every file it has read so far, for offline use. more: other pages and files that may be
+ * needed next. Resolves to true if all of them were saved.
+ */
 export async function keep(...more) {
   try {
     const isFirst = !navigator.serviceWorker.controller;
@@ -67,7 +72,8 @@ export async function keep(...more) {
       active.postMessage(urls, [port2]);
     });
     const seen = performance.getEntriesByType('resource').map(({ name }) => name);
-    // On a first visit a file can still be on its way now. It is not in this list, and sw.js sees only what begins after it came. So tell it when that file is here.
+    // On a first visit, some files may still be loading. They aren't in this list, and sw.js only sees requests that
+    // start after it's active. Report them once they're here.
     if (isFirst) {
       new PerformanceObserver((list) => {
         const late = list.getEntries().map(({ name }) => name).filter((name) => !seen.includes(name));
@@ -75,7 +81,7 @@ export async function keep(...more) {
       }).observe({ type: 'resource' });
     }
     return await ask([location.href, ...seen, ...more.map((file) => new URL(file, document.baseURI).href)]);
-  } catch { // this browser cannot do it, or it has no room for us
+  } catch { // not supported, or the storage is full
     return false;
   }
 }

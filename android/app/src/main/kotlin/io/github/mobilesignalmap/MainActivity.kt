@@ -74,7 +74,7 @@ private fun Pages() {
     }
 }
 
-/** Something read from the database, read again whenever it changes. Null until the first time is done. */
+/** A value from the database, read again after every change. Null until it has loaded. */
 @Composable
 fun <T> stored(app: App, read: () -> T): T? {
     val changes by app.store.changes.collectAsState()

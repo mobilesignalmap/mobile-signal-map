@@ -31,26 +31,26 @@ import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-/** An active SIM. id is a small number that Android gives it on this phone; it is not the number of the SIM card. */
+/** An active SIM. `id` is Android's subscription ID on this phone, not the number of the SIM card. */
 data class Sim(val id: Int, val slot: Int, val name: String)
 
-/** Asks Android what the SIMs have now, and puts the answers into the plain values that decide() works with. */
-@SuppressLint("MissingPermission") // each call is behind mayReadPhone or mayLocate, which lint cannot follow
+/** Reads the state of the SIMs from Android and converts it to the plain values used by decide(). */
+@SuppressLint("MissingPermission") // every call is guarded by mayReadPhone or mayLocate, which lint can't detect
 class PhoneReader(private val context: Context, private val networks: Networks) {
     private val telephony = context.getSystemService(TelephonyManager::class.java)
-    private val listeners = HashMap<Int, TelephonyCallback>() // Android itself does not keep them
+    private val listeners = HashMap<Int, TelephonyCallback>() // Android doesn't keep a reference to them
     private val shows5g = HashMap<Int, Boolean>()
 
     private fun may(permission: String) = context.checkSelfPermission(permission) == PERMISSION_GRANTED
     val mayReadPhone get() = may(READ_PHONE_STATE)
     val mayLocate get() = may(ACCESS_FINE_LOCATION)
 
-    /** SIMs that are in the phone and switched on. */
+    /** SIMs that are inserted and turned on. */
     fun sims(): List<Sim> {
         if (!mayReadPhone) return emptyList()
         val active = context.getSystemService(SubscriptionManager::class.java).activeSubscriptionInfoList ?: return emptyList()
         return active.map { sim ->
-            // Not SubscriptionInfo.carrierName: that becomes "No service" when there is none.
+            // Not SubscriptionInfo.carrierName, which becomes "No service" without a signal.
             val brand = telephony.createForSubscriptionId(sim.subscriptionId).simOperatorName.orEmpty()
             val network = networks.ofCode("${sim.mccString}${sim.mncString}")?.name
             val name = when {
@@ -63,9 +63,8 @@ class PhoneReader(private val context: Context, private val networks: Networks) 
     }
 
     /**
-     * What Android shows beside the bars, such as 5G, it tells only to a listener: at once, and again after every change. So
-     * this listens for each of these SIMs, and stops for all others. Android 11 has only an older kind of listener. We could
-     * not try that one, so there we do not ask.
+     * Android only reports the 5G icon through a callback, once when registering and then after every change. This registers one
+     * for each of these SIMs and removes all others. Android 11 only has an older, untested API, so 5G isn't read there.
      */
     fun listen(sims: List<Sim>, executor: Executor) {
         if (Build.VERSION.SDK_INT < 31) return
@@ -87,8 +86,8 @@ class PhoneReader(private val context: Context, private val networks: Networks) 
     }
 
     /**
-     * Asks the radio of this SIM for its cells, then hands over everything together. getAllCellInfo() would give old
-     * cells of all SIMs in one list.
+     * Requests fresh cells for this SIM and passes on the whole state. getAllCellInfo() would return old cells of all SIMs in
+     * one list.
      */
     fun read(sim: Sim, executor: Executor, done: (Phone) -> Unit) {
         val own = telephony.createForSubscriptionId(sim.id)
@@ -104,10 +103,10 @@ class PhoneReader(private val context: Context, private val networks: Networks) 
         )
     }
 
-    /** The same without new cells, for a quick look. */
+    /** Like read(), but without requesting cells. */
     fun glance(sim: Sim): Phone = phone(telephony.createForSubscriptionId(sim.id), emptyList(), shows5g = false)
 
-    /** The position now, or null when there is no exact one within half a minute. Do not call this on the main thread. */
+    /** Current position, or null if there's no accurate one. Blocks for up to 40 seconds, so don't call this on the main thread. */
     fun whereAmI(): Location? {
         val locations = context.getSystemService(LocationManager::class.java)
         val fused = if (Build.VERSION.SDK_INT >= 31) LocationManager.FUSED_PROVIDER else null
@@ -127,7 +126,7 @@ class PhoneReader(private val context: Context, private val networks: Networks) 
             locationOn = context.getSystemService(LocationManager::class.java).isLocationEnabled,
             simReady = own.simState == TelephonyManager.SIM_STATE_READY,
             home = plmn(own.simOperator),
-            radioOn = state?.state != ServiceState.STATE_POWER_OFF, // the only thing getState() is good for here
+            radioOn = state?.state != ServiceState.STATE_POWER_OFF, // the only reliable use of getState() here
             byHand = state?.isManualSelection == true,
             callOnOtherSim = mayReadPhone && context.getSystemService(TelecomManager::class.java).isInManagedCall && sims().size > 1,
             rows = state?.networkRegistrationInfoList.orEmpty().map { row(it, state!!) },
@@ -152,19 +151,19 @@ class PhoneReader(private val context: Context, private val networks: Networks) 
         )
     }
 
-    /** 5G on top of 4G: the SIM is registered on the 4G cell, and connected to this one too. */
+    /** 5G cell used in addition to 4G (non-standalone). The SIM is registered on the 4G cell. */
     private fun isAdded5g(info: CellInfo) = info is CellInfoNr && info.cellConnectionStatus == CellInfo.CONNECTION_SECONDARY_SERVING
 
     private fun cell(info: CellInfo): Cell? {
         val (mcc, mnc) = when (info) {
             is CellInfoLte -> info.cellIdentity.mccString to info.cellIdentity.mncString
             is CellInfoNr -> (info.cellIdentity as CellIdentityNr).let { it.mccString to it.mncString }
-            else -> return null // 2G and 3G count without a number
+            else -> return null // 2G and 3G don't need a signal strength
         }
         return cell(info.cellSignalStrength, info.timestampMillis, plmn("$mcc$mnc"))
     }
 
-    /** Android's own last numbers for this SIM. They stand in when the radio gives no new cells. */
+    /** Android's last known signal strengths for this SIM, in case the radio returns no new cells. */
     private fun strengths(own: TelephonyManager): List<Cell> =
         own.signalStrength?.let { now -> now.cellSignalStrengths.mapNotNull { cell(it, now.timestampMillis, null) } }.orEmpty()
 
@@ -178,8 +177,8 @@ class PhoneReader(private val context: Context, private val networks: Networks) 
     }
 }
 
-/** Android's network types. Wi-Fi (IWLAN) and unknown ones give null. */
-@Suppress("DEPRECATION") // old networks, still in the list Android gives us
+/** Converts Android's network types. Returns null for Wi-Fi (IWLAN) and unknown types. */
+@Suppress("DEPRECATION") // old network types that Android still reports
 private fun techOf(type: Int): String? = when (type) {
     TelephonyManager.NETWORK_TYPE_GSM, TelephonyManager.NETWORK_TYPE_GPRS, TelephonyManager.NETWORK_TYPE_EDGE,
     TelephonyManager.NETWORK_TYPE_CDMA, TelephonyManager.NETWORK_TYPE_1xRTT, TelephonyManager.NETWORK_TYPE_IDEN,

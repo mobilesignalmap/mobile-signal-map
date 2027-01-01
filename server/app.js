@@ -1,8 +1,8 @@
-// Takes votes, groups them once a week, and gives out only the grouped numbers. docs/reports.md is the contract.
-// This file knows nothing about its host. worker.js and node.js hand it:
+// Accepts votes, groups them once a week and returns only the totals. The API is specified in docs/reports.md.
+// It doesn't depend on the host. worker.js and node.js provide:
 //   db(statements)    runs a list of [sql, ...values] in one transaction and returns the rows of each
-//   mayPost(address)  false when this address has sent too much in the last minute
-//   settings          OPEN, COUNTRIES, ORIGINS, OPERATOR_NAME and OPERATOR_EMAIL, all text
+//   mayPost(address)  false if this address sent too many requests in the last minute
+//   settings          OPEN, COUNTRIES, ORIGINS, OPERATOR_NAME and OPERATOR_EMAIL, all strings
 
 import { cellToParent } from 'h3-js';
 import { parseArea } from '../core/area.js';
@@ -29,15 +29,15 @@ const MAX_NETWORKS = 4;
 const MAX_TOKENS = 500;
 const VOTES_BYTES = 16 * 1024;
 const FORGET_BYTES = 32 * 1024; // 500 tokens are more than 16 KB
-const CROWD_SMALL = 3; // new phones a day from one address, for one barangay or small hexagon and one network
-const CROWD_BIG = 10; // the same for a town or a big hexagon
+const CROWD_SMALL = 3; // new phones per day from one address, for one network in a barangay or small hexagon
+const CROWD_BIG = 10; // the same for a town or large hexagon
 const CROWD_DAY = 2000; // the same for all areas and networks together. A phone with two SIMs on a long trip makes about 800
 const PAGE = 1000;
 
 const HOUR = 3600000;
-const today = () => Math.floor(Date.now() / (24 * HOUR)); // days since 1970-01-01, in UTC
+const today = () => Math.floor(Date.now() / (24 * HOUR)); // days since 1970-01-01, UTC
 
-/** The last week that is over in Manila. When it changes, the results must be made again. */
+/** The last full week in Manila. When it changes, the results have to be rebuilt. */
 const lastFullWeek = () => weekOfDay(Math.floor((Date.now() + 8 * HOUR) / (24 * HOUR))) - 1;
 
 const COUNT_CROWD = `
@@ -48,7 +48,7 @@ const COUNT_DAY = `
   INSERT INTO crowds (key, day, n) SELECT ?, ?, count(*) FROM json_each(?) WHERE NOT EXISTS (SELECT 1 FROM votes WHERE token = value)
   HAVING count(*) > 0 ON CONFLICT (key) DO UPDATE SET n = n + excluded.n`;
 
-// A vote that is already there keeps its area, its network and its "held", also when two requests come at once.
+// An existing vote keeps its area, network and "held", even if two requests arrive at the same time.
 const SAVE_VOTE = `
   INSERT INTO votes (token, area, network, kind, week, level, inside, outside, usual, powercut, showed5g, held)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, EXISTS (SELECT 1 FROM crowds WHERE (key = ? AND n > ?) OR (key = ? AND n > ${CROWD_DAY})))
@@ -62,8 +62,8 @@ const levels = (column) => `
     'w', ${perLevel((level) => `sum((${column} = ${level}) * weight)`)}`;
 const whenEnough = (column, value, more = '') => `json(CASE WHEN count(${column}) >= ${MIN_PHONES} ${more} THEN ${value} END)`;
 
-// Phones that are in "n" but not in "inside" can be worked out by subtracting. So they must be none, or enough to hide in as
-// well. The same goes for those that are left after taking away both. tools/results.js and release-check.js look again.
+// Phones in "n" but not in "inside" can be calculated by subtraction, so there have to be none or at least MIN_PHONES. The
+// same goes for "outside", and for phones in neither. tools/results.js and release-check.js check this again.
 const HIDES = (left) => `(${left} = 0 OR ${left} >= ${MIN_PHONES})`;
 const INSIDE = HIDES('count(*) - count(inside)');
 const OUTSIDE = `${HIDES('count(*) - count(outside)')}
@@ -84,7 +84,7 @@ const GROUP = `
   FROM (SELECT *, CASE WHEN week > ? THEN 1 ELSE 0.5 END AS weight FROM votes WHERE held = 0)
   GROUP BY area, network HAVING count(*) >= ${MIN_PHONES}`;
 
-/** Why the server takes no votes, or null when it does. */
+/** Why the server is closed, or null if it accepts votes. */
 export function whyClosed({ OPEN, OPERATOR_NAME, OPERATOR_EMAIL }) {
   if (OPEN !== 'yes') return 'OPEN is not "yes"';
   if (!OPERATOR_NAME?.trim()) return 'OPERATOR_NAME is not set';
@@ -144,7 +144,7 @@ export function createApp({ db, mayPost, settings }) {
     ]);
     const last = page[PAGE - 1];
     const head = { method: run?.method ?? METHOD, week: run?.week ?? null, next: last ? `${last.area}|${last.network}` : null };
-    // The rows are JSON text already. Joining them costs less than reading and writing them again.
+    // The rows are already JSON text, and joining them is cheaper than parsing and writing them again.
     return `${JSON.stringify(head).slice(0, -1)},"rows":[${page.map(({ row }) => row)}]}`;
   }
 
@@ -157,7 +157,7 @@ export function createApp({ db, mayPost, settings }) {
 
   async function answer(request, address) {
     const origin = request.headers.get('origin');
-    // Without this, any web page could make its visitors send votes from their own addresses.
+    // Without this check, any web page could send votes from its visitors' addresses.
     if (origin && !origins.includes(origin)) return reply(403, { error: 'this website is not in ORIGINS' });
     const allow = origin ? { 'access-control-allow-origin': origin, 'access-control-expose-headers': 'retry-after' } : {};
     if (origin && request.method === 'OPTIONS') {
@@ -178,13 +178,13 @@ export function createApp({ db, mayPost, settings }) {
   }
 
   return {
-    /** Answers one request. address is where it came from, as text. */
+    /** Handles one request. address: the IP address it came from, as text. */
     fetch: answer,
 
     /**
-     * The daily and the weekly job, each only when it is due, so a host may call this as often as it likes and a missed
-     * call does no harm. Every day: delete the salts and counts of the days before. Every week, from Monday 00:00 in
-     * Manila, and after a change of the method: delete old votes and make the results again.
+     * The daily and weekly jobs. Each runs only when it's due, so a host can call this any number of times, and a missed
+     * call does no harm. Daily: delete the salts and counts of earlier days. Weekly, from Monday 00:00 in Manila, and after
+     * a change of METHOD: delete old votes and rebuild the results.
      */
     async jobs() {
       const [[oldSalt], [run]] = await db([['SELECT 1 FROM salts WHERE day < ?', today()], ['SELECT week, method FROM run']]);
@@ -227,7 +227,7 @@ async function readJson(request, limit) {
   let size = 0;
   let body = '';
   try {
-    // A body that is too big is read to its end, or the sender would see a broken connection and not our answer.
+    // Read a body that's too large to its end. Otherwise the client gets a broken connection instead of the error.
     for await (const chunk of request.body ?? []) {
       size += chunk.length;
       if (size <= limit) body += text.decode(chunk, { stream: true });
@@ -239,7 +239,7 @@ async function readJson(request, limit) {
   throw new Refusal(413, `the body is over ${limit / 1024} KB`);
 }
 
-/** Fields we do not know are refused, so that a client that sends too much by mistake finds out. */
+/** Rejects unknown fields, so a client that sends too much by mistake gets an error. */
 function checkFields(value, known, where) {
   check(value !== null && typeof value === 'object' && !Array.isArray(value), 'this must be an object', where);
   for (const name of Object.keys(value)) check(known.includes(name), 'this field is not known', where ? `${where}.${name}` : name);
@@ -284,7 +284,8 @@ function readVote(vote, where, here) {
   for (const [name, value] of Object.entries({ usual, powercut })) {
     check(value === null || typeof value === 'boolean', 'this must be true, false or null', `${where}.${name}`);
   }
-  // Not false: a phone without 5G says nothing about 5G there. Not from a person: the sign on the screen is not enough.
+  // Never false, because the phone may not support 5G or have it turned off. Never from a person, because the 5G icon isn't
+  // enough.
   check(showed5g === null || (showed5g === true && kind === 'phone'), 'this must be null, or true from a phone', `${where}.showed5g`);
 
   const big = parsed.type === 'hex' ? parsed.res === 6 : around[0].town.test(parsed.code);
@@ -296,11 +297,11 @@ function readVote(vote, where, here) {
 }
 
 /**
- * Addresses that belong together. An IPv4 address stands alone. Of an IPv6 address we keep the /56, because a home often gets
- * that many (RIPE-690), and one person could otherwise count as 256.
+ * Groups addresses that belong together. IPv4 addresses are used as they are, IPv6 addresses by their /56, because homes
+ * often get a block of that size (RIPE-690). Otherwise one person could count as 256.
  */
 export function blockOf(address) {
-  const v4 = /\d+\.\d+\.\d+\.\d+$/.exec(address); // also at the end of ::ffff:192.0.2.1
+  const v4 = /\d+\.\d+\.\d+\.\d+$/.exec(address); // also matches the end of ::ffff:192.0.2.1
   if (v4) return v4[0];
   const [left, right] = address.split('::').map((half) => half.split(':').filter(Boolean));
   const groups = right ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;

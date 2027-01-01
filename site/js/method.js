@@ -1,4 +1,4 @@
-// The page "Methodology". Nearly all of it is words, in i18n/. The numbers of the countries come from the same file as those on the map, so they always agree.
+// Methodology page. The text is in i18n/. The accuracy by country comes from the same file as on the map, so they match.
 
 import { article } from './article.js';
 import { h } from './dom.js';
@@ -8,9 +8,9 @@ import { t } from './words.js';
 import { readTile } from './world-tiles.js';
 
 const index = readTile('data/world/signal/index.bin.gz');
-index.catch(() => {}); // the page says it when it is drawn
+index.catch(() => {}); // the error is shown when the page is drawn
 
-/** In how many of 10 places the estimate was right, for each country, by the alphabet. */
+/** In how many of 10 locations the estimate was right, by country in alphabetical order. */
 const countries = (number) => h('ul', { class: 'countries' }, Object.entries(number).map(([cc, right]) => [countryName(cc), right]).sort(([a], [b]) => a.localeCompare(b, 'en'))
   .map(([name, right]) => h('li', {}, h('span', {}, name), h('b', {}, right))));
 

@@ -1,4 +1,4 @@
-# The server on Node. Build it from the top folder of the project:
+# Runs the server on Node. Build it from the repository root:
 #   docker build -f server/Dockerfile -t mobile-signal-map-server .
 
 FROM node:26-alpine AS packages
@@ -7,7 +7,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 FROM node:26-alpine
-# The sqlite3 command is for the operator: README.md says what to do with it.
+# The operator needs the sqlite3 command, see README.md.
 RUN apk add --no-cache sqlite && mkdir /data && chown node /data
 WORKDIR /app
 COPY package.json ./

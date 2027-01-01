@@ -1,9 +1,9 @@
-// Where the land of the world is, for the moment before the water of the background map is there: data/world/land.bin.gz.
+// Writes data/world/land.bin.gz, the land areas of the world, which are shown until the basemap's water has loaded.
 //   node tools/world/land.js
 //
-// One bit for each square of size 11, about 20 km at the equator: 1 where the outline of a country touches it or a square next to it. That is too much,
-// because the water of the background map covers the rest, and the outlines are not exact: without it, parts of Svalbard were white like the sea. Only the
-// union of all countries is written: no border is in the file.
+// One bit per square of size 11, about 20 km at the equator: 1 if the outline of a country touches it or a square next to it. The extra
+// squares are needed because the outlines aren't exact. Without them, parts of Svalbard were white like the sea. The basemap's water covers
+// what's too much. Only the union of all countries is written, so the file has no borders.
 
 import { join } from 'node:path';
 import { toMap } from '../../site/js/projection.js';

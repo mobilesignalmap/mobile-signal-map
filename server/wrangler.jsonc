@@ -4,7 +4,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-17",
 
-  // What each of these means is in README.md.
+  // Described in README.md.
   "vars": {
     "OPEN": "no",
     "OPERATOR_NAME": "",
@@ -13,18 +13,18 @@
     "ORIGINS": ""
   },
 
-  // The first "wrangler deploy" makes the database and writes its id here.
+  // The first "wrangler deploy" creates the database and writes its ID here.
   "d1_databases": [{ "binding": "DB", "database_name": "mobile-signal-map" }],
 
-  // 60 requests with votes a minute from one address.
+  // 60 vote requests per minute from one address.
   "ratelimits": [{ "name": "LIMITER", "namespace_id": "1", "simple": { "limit": 60, "period": 60 } }],
 
-  // In UTC. The first is Monday 00:00 in Manila. Both call the same jobs, so one that is missed is made up for.
+  // In UTC. The first is Monday 00:00 in Manila. Both run the same jobs, so the next one makes up for a missed run.
   "triggers": { "crons": ["0 16 * * SUN", "10 0 * * *"] },
 
-  // Cloudflare turns this on for new Workers, and its logs keep the address of every visitor.
+  // On by default for new Workers. The logs would store the IP address of every visitor.
   "observability": { "enabled": false },
 
-  // Otherwise every old version stays open at an address of its own, with its old settings and the real database.
+  // Otherwise every old version stays online at its own URL, with its old settings and the live database.
   "preview_urls": false
 }

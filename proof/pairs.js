@@ -1,15 +1,15 @@
-// Two networks were tested in one place, and our words for them differ. Did the better word belong to the stronger signal?
+// Where two networks were tested in the same place and have different labels: does the better label belong to the stronger signal?
 //   node proof/pairs.js
 // Run tools/estimate.js and tools/world/signal.js first.
 //
-// A place is a small hexagon here, and we compare every two networks in it. A vote is one model of phone on one day. We take the difference between each vote
-// of the one network and each of the other, and the middle one decides which network was stronger. A coin would be right in 50%.
+// A place is a hexagon of about 0.7 km2, and every pair of networks in it is compared. A vote is one phone model on one day (in the
+// Philippines, over the whole period). The median difference between the votes of the two networks decides which one was stronger.
+// 50% is chance.
 //
-// Is this way of counting at fault, when the answer is near 50%? For that we count once more in the same way, but let other tests in the same place say which
-// network is the better one, instead of our words. They do not reach 100% either: the signal is not the same everywhere in 0.7 km2, inside and outside, and in
-// every phone.
+// As a check of the method, other tests in the same place are also used instead of the labels. They don't reach 100% either, because the
+// signal varies within 0.7 km2, between indoors and outdoors, and between phones.
 //
-// This is never an answer about which network is better. It only says how much a difference between two of our words means.
+// The results show how much a difference between labels means, not which network is better.
 
 import { join } from 'node:path';
 import { COUNTRY } from '../site/js/country.js';
@@ -27,12 +27,13 @@ import { ALL, THEN, readVotes } from './tests.js';
 
 const RANK = { unknown: 0, '4g': 1, good: 2 };
 const DAY = 86400000;
-const CLEAR_DB = 10; // from one bar of a standard Android phone to the next
+const CLEAR_DB = 10; // one bar on a standard Android phone
 
 /**
- * votes: [{ cell, area, network, says, dbm }]. For each place and two networks with different words there: { cell, area, words, ahead }, where ahead is by how
- * many dB the one with the better word was stronger, in the middle of all pairs of votes that fit(one, other). Below 0 it was the weaker one. Pairs that are
- * equally strong are left out, because they do not say anything. rankOf: what makes a vote the better one, instead of our words.
+ * Compares every two networks with different labels in a place. votes: [{ cell, area, network, says, dbm }].
+ * Returns [{ cell, area, words, ahead }]. words: both labels, the better one first. ahead: by how many dB the network with the better label
+ * was stronger, as the median of all pairs of votes that fit(one, other). Below 0 it was weaker. Ties are left out.
+ * rankOf: decides which vote is the better one, by default its label.
  */
 export function compare(votes, { fit = () => true, rankOf = ({ says }) => RANK[says] } = {}) {
   return [...Map.groupBy(votes, ({ cell }) => cell).values()].flatMap((here) => {
@@ -47,11 +48,11 @@ export function compare(votes, { fit = () => true, rankOf = ({ says }) => RANK[s
   });
 }
 
-/** Whether the better word belonged to the stronger signal. */
+/** Whether the better label belonged to the stronger signal. */
 export const isRight = ({ ahead }) => ahead > 0;
 
-/** For the check: every second group of votes in a place (of a day, or of a model of phone) says how strong each network is there, as `rank`, and the other votes
- *  are given back to be compared. */
+/** For the check: groups the votes of a place, by day or phone model. Every second group gives the `rank` of each network, its median
+ *  strength, and the votes of the other groups are returned with it. */
 export function rankedByTests(votes, groupOf) {
   return [...Map.groupBy(votes, ({ cell }) => cell).values()].flatMap((here) => {
     const groups = [...new Set(here.map(groupOf))].sort();
@@ -61,7 +62,7 @@ export function rankedByTests(votes, groupOf) {
   });
 }
 
-/** The votes in the Philippines, with our words for them. The page never uses these words for a network with few records, so such a network is left out. */
+/** The votes in the Philippines with their labels. Networks that only get "Tower nearby" on the page are left out. */
 async function votesAtHome() {
   const { networks: grids } = readJson(root, 'data', COUNTRY, 'grid.json');
   const networks = readJson(root, 'networks', `${COUNTRY}.json`).networks.filter(({ id }) => !isFew(grids.find((grid) => grid.id === id), grids));
@@ -73,7 +74,7 @@ async function votesAtHome() {
 
 if (isStarted(import.meta.url)) {
   const abroad = sayAbroad(await votesAbroad({ then: THEN }, { daily: true }));
-  // Austria has the most tests, and in Finland one model of phone made nearly all of them. So both stand alone.
+  // Shown separately: Austria has the most tests, and nearly all tests in Finland are from one phone model.
   const regions = { Austria: ['AT'], Finland: ['FI'] };
   const votes = { 'all other countries': abroad.filter(({ country }) => !Object.values(regions).flat().includes(country)) };
   for (const [name, codes] of Object.entries(regions)) votes[name] = abroad.filter(({ country }) => codes.includes(country));

@@ -1,11 +1,11 @@
-// How steady is a measured speed, and does fast internet tell where 5G is?
+// How much speeds change from one quarter to the next, and whether they predict 5G.
 //   node proof/speeds.js
 // Run tools/places.js, tools/speeds.js and tools/fiveg.js first.
 //
-// 1. We compare the squares of April to June with those of July to September 2026: how many times faster or slower was mobile internet in the same square?
-// 2. Of two barangays of one town, is the one on DITO's list of 5G the faster one?
+// 1. By what factor did the mobile speed of a square change between April to June and July to September 2026?
+// 2. Of two barangays in the same town, is the one on DITO's 5G list faster?
 //
-// Ookla's data is CC BY-NC-SA 4.0. Only a few numbers come out of it here, no file.
+// Ookla's data is CC BY-NC-SA 4.0, so this only prints a few numbers and doesn't write a file.
 
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -45,4 +45,4 @@ for (const name of readdirSync(folder).filter((file) => listed.towns.includes(fi
     }
   }
 }
-console.log(`\nOf two barangays of one town, the one on DITO's list has the faster mobile internet in ${percent(faster / pairs)} of ${pairs} pairs. A coin has 50%.`);
+console.log(`\nBetween two barangays of the same town, the one on DITO's list has faster mobile data in ${percent(faster / pairs)} of ${pairs} pairs. Chance is 50%.`);

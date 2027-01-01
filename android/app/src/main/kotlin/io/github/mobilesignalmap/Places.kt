@@ -10,14 +10,14 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-// Which barangay is a position in? Worked out on the phone, from the website's files, in the same way as site/js/places.js.
+// Finds the barangay of a position on the phone, using the website's files. Same method as site/js/places.js.
 
-private const val COAST_KM = 0.5 // borders are drawn a little simpler than the coast, so a pier may lie just outside
+private const val COAST_KM = 0.5 // borders are simplified, so a pier can be just outside
 private const val KM_PER_DEGREE = 111.2
 
-/** A box around something, in degrees. */
+/** Bounding box in degrees. */
 class Box(private val west: Double, private val south: Double, private val east: Double, private val north: Double) {
-    /** Is the position inside, or within half a kilometre? */
+    /** Whether a position is inside or within half a kilometer. */
     fun near(lat: Double, lon: Double): Boolean {
         val up = COAST_KM / KM_PER_DEGREE
         val side = up / cos(Math.toRadians(lat))
@@ -27,18 +27,18 @@ class Box(private val west: Double, private val south: Double, private val east:
 
 class Town(val code: String, val name: String, val box: Box)
 
-/** rings are lists of longitude, latitude, longitude, latitude and so on. A hole is a ring too. */
+/** Each ring is a flat list of longitude, latitude, longitude, latitude and so on. Holes are rings too. */
 class Barangay(val code: String, val name: String, private val rings: List<DoubleArray>) {
     val box = Box(rings.minOf { it.every(0).min() }, rings.minOf { it.every(1).min() }, rings.maxOf { it.every(0).max() }, rings.maxOf { it.every(1).max() })
 
-    /** Kilometres from a position to this shape; 0 inside it. Good enough for a few kilometres. */
+    /** Distance to this shape in kilometers, or 0 inside it. Accurate enough for a few kilometers. */
     fun distance(lat: Double, lon: Double): Double {
         val eastKm = KM_PER_DEGREE * cos(Math.toRadians(lat))
         var nearest = Double.POSITIVE_INFINITY
         var inside = false
         for (ring in rings) {
             for (i in 2 until ring.size step 2) {
-                // The position is at 0, 0, and x and y are kilometres from it.
+                // x and y are kilometers from the position.
                 val ax = (ring[i - 2] - lon) * eastKm
                 val ay = (ring[i - 1] - lat) * KM_PER_DEGREE
                 val bx = (ring[i] - lon) * eastKm
@@ -55,12 +55,12 @@ class Barangay(val code: String, val name: String, private val rings: List<Doubl
     private fun DoubleArray.every(start: Int) = (start until size step 2).map { this[it] }
 }
 
-/** People say "Lipa City"; the official list has "City of Lipa". The same as in site/js/place.js. */
+/** Turns the official "City of Lipa" into the common "Lipa City". Same as in site/js/place.js. */
 private fun everyday(name: String) = if (name == "City of Manila") "Manila" else name.replace(Regex("^City of (.+)$"), "$1 City")
 
 data class Found(val barangay: Barangay, val town: Town)
 
-/** dir keeps the files. load gets one from the website, or fails with IOException; it is null when we must not ask. */
+/** `dir` has the saved files. `load` downloads one or throws an IOException, and is null if downloads aren't allowed. */
 class Places(private val dir: File, private val load: ((path: String) -> String)?) {
     private val open = HashMap<String, List<Barangay>>()
 
@@ -85,7 +85,7 @@ class Places(private val dir: File, private val load: ((path: String) -> String)
         }
     }
 
-    /** The barangay around a position, or the nearest one within half a kilometre. Null when there is none. */
+    /** The barangay at a position, or the nearest one within half a kilometer, or null. */
     fun find(lat: Double, lon: Double): Found? =
         towns.filter { it.box.near(lat, lon) }
             .flatMap { town -> barangays(town.code).filter { it.box.near(lat, lon) }.map { Found(it, town) to it.distance(lat, lon) } }
@@ -111,7 +111,7 @@ class Places(private val dir: File, private val load: ((path: String) -> String)
         }
     }
 
-    /** The login page of a public Wi-Fi is not a file of ours. */
+    /** Public Wi-Fi can return a login page instead of the file. */
     private fun json(text: String): JSONObject =
         try {
             JSONObject(text)
@@ -119,7 +119,7 @@ class Places(private val dir: File, private val load: ((path: String) -> String)
             throw IOException("not JSON", error)
         }
 
-    /** Written to a second file first, so that a full or switched-off phone never leaves half a file behind. */
+    /** Writes to a temporary file first, so a full disk or a shutdown can't leave a partial file. */
     private fun keep(file: File, json: JSONObject) {
         file.parentFile!!.mkdirs()
         val part = File(file.path + ".part")

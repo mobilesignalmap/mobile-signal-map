@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 
-/** What the sharing page says about the server. */
+/** Upload status shown on the sharing page. */
 private class Shared(val saved: Int, val waiting: Int, val refused: Int, val deleting: Int, val anySent: Boolean)
 
 @Composable
@@ -68,7 +68,7 @@ fun SharePage() {
     }
 }
 
-/** Every place has one small hexagon, so counting those counts places. */
+/** Number of places. Each has exactly one small hexagon. */
 private fun places(ballots: Set<Ballot>) = ballots.map { it.key.area }.filter { it.startsWith("h8:") }.distinct().size
 
 private fun LazyListScope.sharing(app: App, state: Shared, change: (() -> Unit) -> Unit) {
@@ -119,7 +119,7 @@ private fun Counts(app: App, state: Shared) = Column(verticalArrangement = Arran
     if (state.waiting + state.deleting > 0) app.settings.trouble?.let { Note(stringResource(wordOf(it))) }
 }
 
-/** Who gets the reports, as far as we know yet. */
+/** Who would receive the reports. */
 private sealed interface Who {
     data object Loading : Who
     data object Offline : Who
@@ -172,7 +172,7 @@ private fun browse(context: Context, address: String) =
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, address.toUri()))
     } catch (_: ActivityNotFoundException) {
-        // A phone without a browser. The page of the app already says what matters.
+        // No browser installed. The app's own text has the important parts.
     }
 
 @Composable

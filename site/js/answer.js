@@ -1,5 +1,5 @@
-// What people and phones reported at a place: for each network the mark, the words and the numbers behind them. Its own words are the part "answers" of i18n/.
-// Where reports are not open, nobody loads any of this.
+// Reports at a place: icon, text and numbers for each network. The text is the "answers" part of i18n/. None of this is
+// loaded unless reports are open.
 
 import { labelOf } from '../core/label.js';
 import { FRESH_WEEKS, LEVELS, MIN_PHONES } from '../core/rules.js';
@@ -10,15 +10,15 @@ import { monthName, put, t, withLinks } from './words.js';
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 
-// n is [none, calls, weak, good]. How many phones say what the label says?
+// n is [none, calls, weak, good]. These are the levels that support each label.
 const BEHIND = { good: [3], weak: [0, 1, 2], calls: [0, 1], none: [0], mixed: [0], once: [0] };
 const behind = (label, n) => sum(BEHIND[label].map((level) => n[level]));
 
-/** The four levels have a mark. An answer between them, or none at all, has only words. */
+/** Only the four levels have an icon. Other labels are text only. */
 const mark = (label) => LEVELS.includes(label) && levelMark(label);
 const small = (...content) => h('p', { class: 'small' }, content);
 
-/** A row for each network, in the order of networks, or null when no network has an answer there. file is the results file of the town, or null when there is none. */
+/** One row per network, or null if no network has a result here. file: the results of the town, or null if there are none. */
 export function reported(file, code, networks) {
   const answers = file?.areas[`${COUNTRY}:${code}`];
   if (!answers) return null;
@@ -31,8 +31,8 @@ export function reported(file, code, networks) {
 
 function words({ label, sure, outage, n, people, last, inside, outside, powercut, showed5g }) {
   const phones = sum(n);
-  const counted = outage ? [0, ...n.slice(1)] : n; // after an outage the answer is about the others
-  // Old reports count half, so now and then these numbers alone would give another answer. Then we say why.
+  const counted = outage ? [0, ...n.slice(1)] : n; // after an outage, the result is about the other phones
+  // Old reports count half, so these numbers alone can lead to a different result. A note explains it then.
   const half = labelOf({ n, w: n, short: outage || label === 'once' }).label !== label;
   const row = (level) => h('tr', {}, h('th', { scope: 'row' }, t(`answers.levels.${level}`)), h('td', {}, n[level]));
   return [
@@ -51,7 +51,7 @@ function words({ label, sure, outage, n, people, last, inside, outside, powercut
 
 const side = (where, part) => part && small(t(`answers.${where}`), ': ', t(`answers.labels.${part.label}.word`), ' (', t('answers.phones', { n: sum(part.n) }), ').');
 
-/** What "About this map" says about reports. */
+/** The section about reports in "About this map". */
 export const aboutReports = () => h('section', { class: 'plain' }, h('h3', {}, t('answers.about.title')),
   t('answers.about.text').map((text) => h('p', {}, put(text, { min: MIN_PHONES, fresh: FRESH_WEEKS }))),
   h('p', {}, withLinks(t('answers.about.more'), true)),

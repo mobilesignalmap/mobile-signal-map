@@ -1,4 +1,4 @@
-// The files in networks/, one for each of our countries. world.json has all the others: see world.js.
+// Reads the files in networks/ for countries with their own map. All others are in world.json, see world.js.
 
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';

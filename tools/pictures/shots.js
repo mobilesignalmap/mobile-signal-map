@@ -1,5 +1,7 @@
-// node tools/pictures/shots.js [part of a name]   Pictures of the map on a phone and a computer, and a few on other screens: the main ones in build/shots/, the
-// others in build/shots/more/, and the map abroad in build/shots/world/. They show Ookla's speeds and the streets of OpenStreetMap, so whoever publishes one has to write the credits of both under it.
+// Takes screenshots of the website on a phone, a computer and a few other screens. The main ones go to build/shots/, others to
+// build/shots/more/, and those of other countries to build/shots/world/.
+//   node tools/pictures/shots.js [part of a name]
+// They show Ookla's speeds and OpenStreetMap's streets. If you publish one, credit both.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildSite, serveSite } from '../site.js';
@@ -11,11 +13,11 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const click = (words) => (page) => page.locator(`::-p-xpath(//button[normalize-space()="${words}"])`).click();
 const type = (words) => async (page) => { await page.type('#search', words, { delay: 40 }); await page.waitForSelector('#found li:not(.mine)'); await pause(1200); };
 const search = (words) => async (page) => { await type(words)(page); await page.keyboard.press('Enter'); };
-/** Scrolls the open place to one of its sections. */
+/** Scrolls the place panel to a section. */
 const to = (title) => (page) => page.evaluate((title) => {
   const panel = document.querySelector('#panel');
   const section = [...panel.querySelectorAll('section')].find((one) => one.querySelector('h3')?.textContent === title);
-  const strip = getComputedStyle(panel, '::before'); // on a computer it lies under the search field
+  const strip = getComputedStyle(panel, '::before'); // on a computer it's under the search field
   panel.scrollTop += section.getBoundingClientRect().top - panel.getBoundingClientRect().top - (strip.display === 'none' ? 16 : parseFloat(strip.height));
 }, title);
 const open5g = async (page) => { await to('5G')(page); await page.$$eval('.fiveg summary', (all) => all.forEach((one) => one.click())); };
@@ -44,16 +46,16 @@ const JOBS = [
   ['more/no-data', { fail: /\/data\// }],
   ['more/method', { path: 'method.html' }],
   ['more/privacy', { path: 'privacy.html' }],
-  // Abroad: the time zone of the browser says where the map begins.
+  // Other countries. The browser's time zone decides where the map starts.
   ...[['berlin', 'Europe/Berlin'], ['nairobi', 'Africa/Nairobi'], ['lima', 'America/Lima'], ['texas', 'America/Chicago'], ['tokyo', 'Asia/Tokyo'], ['dubai', 'Asia/Dubai'], ['nowhere', 'Etc/UTC']].map(([name, zone]) => [`world/first-visit-${name}`, { fresh: true, zone }]),
   ...[['kreuzberg', 'network=speed&place=52.499,13.418'], ['basel', 'network=swisscom&place=47.558,7.588'], ['kitui', 'network=speed&place=-1.37,38.02'], ['mertzon', 'network=speed&place=31.27,-100.82'], ['taipei', 'network=speed&place=25.0478,121.5319'], ['austin', 'network=speed&place=30.2672,-97.7431'], ['kyiv', 'network=speed&place=50.45,30.53'], ['moscow', 'network=speed&place=55.75,37.62'],
     ['ramallah', 'network=speed&place=31.904,35.205'], ['khartoum', 'network=speed&place=15.56,32.54'], ['simferopol', 'network=speed&place=44.948,34.104'], ['sea', 'network=speed&place=36,-40'], ['telekom', 'network=telekom&map=10/52.5/13.4'], ['far', 'network=speed&map=2/25/10']].map(([name, hash]) => [`world/${name}`, { hash, zone: 'Europe/Berlin' }]),
   ['world/search', { act: type('san antonio'), zone: 'Europe/Berlin' }],
   ['world/about', { act: click('About this map'), zone: 'Europe/Berlin' }],
-  // As it is with a server that takes reports.
+  // With a report server.
   ['more/report', { path: 'report.html', hash: 'place=0730600064', reports: true }],
   ['more/reports-place', { hash: `network=globe${SAMBAG}`, reports: true }],
-  // Low screens: a phone on its side, and a computer at 200%.
+  // Low screens: a phone in landscape, and a computer at 200% zoom.
   ['more/first-visit', { fresh: true, sizes: ['low', 'lower', 'small'] }],
   ['more/country', { hash: 'network=home', sizes: ['low', 'lower', 'small', 'tablet'] }],
   ['more/place', { hash: `network=home${SAMBAG}`, sizes: ['low', 'lower', 'small', 'tablet'] }],

@@ -1,14 +1,14 @@
-/* The look of Mobile Signal Map in one place. Colour is data: green, blue, violet and the grey of the land belong to the map, everything else is ink on white.
-   node tools/pictures/colours.js checks that the colours of the map can be told apart, also by colour-blind people. */
+/* Design tokens. Green, blue, violet and the gray of the land are reserved for the map. Everything else is ink on white.
+   node tools/pictures/colours.js checks that the map colors can be told apart, also with color blindness. */
 :root {
   /* Page */
-  --ink: #17212a; /* the logo, words, the button that matters, what is chosen */
-  --grey: #55626d; /* second words, icons */
-  --edge: #b3bdc4; /* the edge of a quiet button */
+  --ink: #17212a; /* logo, text, main button, selection */
+  --grey: #55626d; /* secondary text, icons */
+  --edge: #b3bdc4; /* border of secondary buttons */
   --line: #dfe4e8;
-  --paper: #ffffff; /* the page, the sea, the streets */
+  --paper: #ffffff; /* page, sea, roads */
 
-  /* Map: nothing known; "mobile internet works here" as dots on it; estimated signal in greens; measured speed in blues, and at home and on other Wi-Fi in violets */
+  /* Map: no data, dots for "Mobile data works here", estimated signal (greens), mobile speed (blues), Wi-Fi speed (violets) */
   --land: #e8eaec;
   --dots: #6d7a85;
   --signal-1: #8ed1a9;
@@ -25,12 +25,12 @@
   --home-5: #351769;
 
   /* Type: Public Sans */
-  --text-xs: 12px; /* the steps of a key */
+  --text-xs: 12px; /* numbers in the legend */
   --text-s: 13px; /* notes, small headings */
-  --text-m: 15px; /* reading, buttons */
-  --text-l: 17px; /* an answer in one line */
-  --text-xl: 26px; /* the name of a place, a title */
-  --text-2xl: 30px; /* a measured number */
+  --text-m: 15px; /* body text, buttons */
+  --text-l: 17px; /* one-line results */
+  --text-xl: 26px; /* place names, titles */
+  --text-2xl: 30px; /* speeds */
 
   /* Space */
   --space-1: 4px;
@@ -40,12 +40,12 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  /* Corners: colour samples, cards and buttons, sheets and dialogs */
+  /* Corners: color samples, cards and buttons, sheets and dialogs */
   --corner-s: 3px;
   --corner-m: 8px;
   --corner-l: 16px;
 
-  /* Shadows: what lies on the map, and what lies on everything */
+  /* Shadows: cards on the map, and the introduction */
   --shadow: 0 0 0 1px rgb(23 33 42 / 0.08), 0 2px 6px rgb(23 33 42 / 0.12);
   --shadow-l: 0 0 0 1px rgb(23 33 42 / 0.08), 0 12px 40px rgb(23 33 42 / 0.24);
 }

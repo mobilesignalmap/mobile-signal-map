@@ -3,11 +3,11 @@ package io.github.mobilesignalmap
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Which network does a SIM belong to? Works on the country files in networks/, which the build puts into the app.
+// Finds the network of a SIM, using the country files in networks/ that the build adds to the app.
 
 data class Network(val id: String, val name: String, val codes: Set<String>)
 
-/** "51502", "515-02" and "515 02" all become "515-02". The zero matters, so codes stay text. */
+/** Converts "51502", "515-02" and "515 02" to "515-02". Codes stay text because of the leading zero. */
 fun plmn(code: String?): String? =
     Regex("""(\d{3})[- ]?(\d{2,3})""").matchEntire(code ?: "")?.destructured?.let { (country, network) -> "$country-$network" }
 
@@ -23,7 +23,7 @@ class Networks(countries: List<JSONObject>) {
 
     fun isSatellite(code: String?): Boolean = plmn(code) in satellites
 
-    /** Two codes can be one network: Smart uses 515-03 and 515-05. */
+    /** Whether two codes belong to the same network, such as 515-03 and 515-05 for Smart. */
     fun same(a: String, b: String): Boolean = plmn(a) == plmn(b) || ofCode(a) != null && ofCode(a) == ofCode(b)
 }
 

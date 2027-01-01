@@ -1,17 +1,17 @@
-// The buttons at the top: the networks around the middle of the map, and Speed at the end. They stand in one line, however many networks there are, so the map does not
-// jump when they change. A long row can be pushed sideways, and Speed always stays in sight. Only somebody who has larger letters gets a second line for a few names.
+// The buttons at the top: the networks around the center of the map, then Speed. They stay on one line, so the map doesn't
+// jump when they change. A long row scrolls sideways, with Speed always visible. Only a few names in large text can wrap.
 
 import { h, icon, refill } from './dom.js';
 import { t } from './words.js';
 
 const FEW = 3;
-const LETTERS = 15; // pixels: --text-m in css/tokens.css
+const LETTERS = 15; // px, same as --text-m in css/tokens.css
 
-/** choose(i) is called with the place of a button in the row. */
+/** choose(i) is called with the index of a button. */
 export function networkRow(choose) {
   const row = h('fieldset', { class: 'networks', onscroll: mark });
 
-  /** choices: [{ id, name }], the speed last. hint: words in place of the networks when there are none. */
+  /** choices: [{ id, name }], with Speed last. hint: text to show if there are no networks. */
   function draw(choices, chosen, hint) {
     const last = choices.length - 1;
     refill(row, h('legend', { class: 'hidden' }, t('networks')), hint && h('p', { class: 'hint' }, hint), choices.map(({ id, name }, i) => {
@@ -23,7 +23,7 @@ export function networkRow(choose) {
     show();
   }
 
-  // The keyboard walks through all buttons by itself, so this one is only for fingers and the mouse.
+  // Only for touch and mouse, because the keyboard already moves through all buttons.
   const more = h('button', { type: 'button', class: 'icon more', tabindex: '-1', 'aria-hidden': 'true', onclick: (event) => {
     event.preventDefault();
     row.scrollTo({ left: atEnd() ? 0 : row.scrollLeft + 0.6 * row.clientWidth, behavior: 'smooth' });
@@ -32,7 +32,7 @@ export function networkRow(choose) {
   const atEnd = () => row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
   const isLong = () => row.scrollWidth > row.clientWidth + 2;
 
-  /** Often a little less space between the names is enough. Else an arrow before the speed says that there are more. */
+  /** Slightly less space between the names is often enough. Otherwise an arrow before Speed shows that there are more. */
   function fit() {
     row.classList.remove('tight', 'long', 'lines');
     const isLarge = parseFloat(getComputedStyle(row).fontSize) > LETTERS;
@@ -44,7 +44,7 @@ export function networkRow(choose) {
     row.classList.toggle('end', atEnd());
   }
 
-  /** Pushes the row until the chosen network is in sight. */
+  /** Scrolls the selected network into view. */
   function show() {
     fit();
     const chosen = row.querySelector(':checked')?.parentElement;
@@ -53,6 +53,6 @@ export function networkRow(choose) {
     if (chosen.offsetLeft < row.scrollLeft || chosen.offsetLeft + chosen.offsetWidth > row.scrollLeft + room) row.scrollLeft = chosen.offsetLeft - (room - chosen.offsetWidth) / 2;
   }
 
-  new ResizeObserver(show).observe(row); // also when the page gets wider, or its letters arrive
+  new ResizeObserver(show).observe(row); // also when the page gets wider or the font loads
   return { element: row, draw, choose(i) { row.querySelectorAll('[name=network]')[i].checked = true; show(); } };
 }

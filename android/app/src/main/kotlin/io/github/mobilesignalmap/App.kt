@@ -15,7 +15,7 @@ class App : Application() {
     val phone by lazy { PhoneReader(this, networks) }
     private val shapes by lazy { File(filesDir, "places") }
 
-    /** The files of the website that say where each barangay is. Without ask, only those we already have. */
+    /** Barangay files from the website. Without `ask`, only files that are already on the phone are used. */
     fun places(ask: Boolean): Places = Places(shapes, if (ask && settings.website.isNotEmpty()) ::fromWebsite else null)
 
     fun fromWebsite(path: String): String {
@@ -29,39 +29,39 @@ class App : Application() {
         shapes.deleteRecursively()
     }
 
-    /** What we may vote with: on networks we know, and without "no signal" from a SIM that has not shown that it works. */
+    /** Visits that can become votes: on known networks, and "no signal" only from SIMs that are known to work. */
     fun visits(): Map<Spot, List<Visit>> {
         val worked = store.workedHours()
         return visitsOf(store.readings(networks).filter { networks.ofId(it.network) != null && proven(it, worked) })
     }
 
-    /** The owner's own list, the latest hexagon first. */
+    /** The user's measurements, latest hexagon first. */
     fun hexagons(): List<Hexagon> {
         val findings = findingsOf(store.readings(networks), store.workedHours())
         val uncounted = store.uncounted()
         return store.placesOfCells().map { (cell, places) -> Hexagon(cell, findings[cell].orEmpty(), uncounted[cell] ?: 0, places) }
     }
 
-    /** The barangay in the middle of a hexagon, or its position when we do not have the files for a name. */
+    /** The barangay at the center of a hexagon, or the coordinates if its files aren't on the phone. */
     fun nameOfMiddle(cell: String): String {
         val middle = h3.cellToLatLng(cell)
         val found = try { places(ask = false).find(middle.lat, middle.lng) } catch (_: IOException) { null }
         return found?.let { "${it.barangay.name}, ${it.town.name}" } ?: "%.3f, %.3f".format(Locale.ROOT, middle.lat, middle.lng)
     }
 
-    /** Remembers which SIMs are on their own network now. It says nothing about where. */
+    /** Records which SIMs are on their own network right now, without the location. */
     fun noteWorkingSims() {
         try {
             for (sim in phone.sims()) {
                 if (radioOf(phone.glance(sim), networks).kind == Kind.SERVICE) store.worked(sim.id, System.currentTimeMillis() / HOUR_MS)
             }
         } catch (_: SQLiteFullException) {
-            return // the next time the app opens is soon enough
+            return // the next app start is soon enough
         }
         store.changed()
     }
 
-    /** For everything the owner changes. A full phone cannot even delete; the survey page then says why. */
+    /** Wrapper for all changes by the user. With full storage even deleting fails, and the survey page then shows why. */
     fun write(change: () -> Unit) {
         settings.full = try {
             change()
@@ -72,15 +72,15 @@ class App : Application() {
         store.changed()
     }
 
-    /** Reports can be deleted only where they were sent. So nothing goes to another server while some are left on the old one. */
+    /** Reports can only be deleted on the server they were sent to, so another server can't be used while the old one still has some. */
     fun isElsewhere(server: String): Boolean = server != settings.server && (store.sent().isNotEmpty() || store.toForget().isNotEmpty())
 
-    /** The owner agreed to "after each survey". During one, a request would tell the server where the phone is now. */
+    /** The user agreed to uploads after each survey. A request during one would reveal the phone's current location. */
     val maySend: Boolean get() = settings.sharing && Survey.now.value == null
 
     /**
-     * Notes votes just before they leave. False when they must not: the owner has stopped sharing, or has deleted everything
-     * since the secret was read. Tokens from an old secret could never be deleted.
+     * Records votes right before they're sent. Returns false if they must not be sent, because the user has stopped sharing or
+     * has deleted everything since the secret was read. Tokens from an old secret could never be deleted.
      */
     fun sending(ballots: List<Ballot>, secret: String): Boolean =
         synchronized(store) { maySend && settings.secret == secret && store.sending(ballots) }
@@ -91,7 +91,7 @@ class App : Application() {
         ShareWorker.start(this)
     }
 
-    /** Nothing leaves the phone after this, except the request to delete what was sent. */
+    /** After this, only requests to delete sent votes leave the phone. */
     fun stopSharing(delete: Boolean) {
         synchronized(store) {
             settings.sharing = false
@@ -101,20 +101,20 @@ class App : Application() {
     }
 
     /**
-     * Deletes what was measured in one hexagon. Its town and large hexagon may keep a vote from other places, but not one that
-     * this place was part of. So the server forgets those as well, and gets them again when sharing is on. For use in write().
+     * Deletes the measurements of one hexagon. Votes for its town and its large hexagon that included them are deleted on the
+     * server too, and sent again from the remaining places if sharing is on. Call this inside write().
      */
     fun deletePlace(cell: String, never: Boolean) = synchronized(store) {
         store.forgetLater(votesFrom(cell, visits()) intersect store.sent(), settings.secret)
         if (never) store.addNever(cell) else store.deleteCell(cell)
     }
 
-    /** Deletes everything measured on this phone. alsoSent: on the server too. */
+    /** Deletes all measurements on this phone, and with `alsoSent` also the votes on the server. */
     fun deleteMeasured(alsoSent: Boolean) {
         synchronized(store) {
             if (alsoSent) forgetSent()
             store.deleteMeasured()
-            shapes.deleteRecursively() // the towns in there tell where the phone was
+            shapes.deleteRecursively() // the town files reveal where the phone was
         }
         ShareWorker.start(this)
     }

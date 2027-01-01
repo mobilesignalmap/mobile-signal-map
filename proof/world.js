@@ -1,17 +1,18 @@
-// What phones really had in the rest of the world, against what we say there. Writes networks/world-tested.json, from which the page says how often the
-// estimate was right in a country.
+// Compares the estimate outside the Philippines with RTR-Netztest results. Writes networks/world-tested.json, the accuracy per country that
+// the page shows.
 //   node proof/world.js
-// Run tools/world/signal.js first. The first run reads about 4 GB of tests, one month after the other (see tools/lib/netztest.js).
+// Run tools/world/signal.js first. The first run reads about 4 GB of tests, one month at a time (see tools/lib/netztest.js).
 //
-// tests.js and abroad.js say which tests count, and what we say in a place. The country of a place is that of the nearest town, as on the page.
+// tests.js defines which tests count, and abroad.js reads the estimate for a place. The country is that of the nearest town, as on the page.
 //
-// - "Then" are the tests from the time of our records, and "now" are the newest.
-// - Places are not independent: many can be of one phone and one mast. A place is only counted as independent of the others when it is another network,
-//   another model of phone, or in another area of about 250 km2.
-// - The app comes from Austria, and no other country has so many places. So we do not say the share of all places, but that of the middle country.
+// - "then" has the tests from the period of the tower data, and "now" the newest ones.
+// - Places aren't independent, because many can share a phone and a tower. One only counts as independent if it differs from the others in
+//   network, phone model or area (about 250 km2).
+// - The app is from Austria, which has far more places than any other country. The result is therefore the median country, not the share of
+//   all places.
 //
-// The line comes from France and the words from the Philippines. When we looked for the method, we had also seen tests from Cambodia, Indonesia, Laos,
-// Malaysia, Myanmar, Singapore, Taiwan, Thailand and Vietnam. No other country had a part in it.
+// The line was fitted in France, and the labels were set with tests from the Philippines. Tests from Cambodia, Indonesia, Laos, Malaysia,
+// Myanmar, Singapore, Taiwan, Thailand and Vietnam had also been looked at during development. No other country was used.
 
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -23,9 +24,9 @@ import { keep, percent, range, share, show, thousands } from './shares.js';
 import { ALL, LAST, NO_4G, THEN, placesOf } from './tests.js';
 
 const NOW = ['2025-10', LAST];
-const MANY = 100; // independent places that a country needs for a number of its own
-const SOME = 10; // with fewer, a share says nothing at all
-const FEW = 10; // masts of a network around a place
+const MANY = 100; // independent places a country needs for its own number
+const SOME = 10; // with fewer, the share isn't used
+const FEW = 10; // fewer towers of a network than this around a place are checked separately
 const WORDS = { good: 'Good signal likely', '4g': '4G likely', unknown: 'Not enough data' };
 
 const isGood = ({ dbm }) => dbm >= -108; // strong or good
@@ -34,21 +35,23 @@ const areaOf = ({ area }) => area;
 const byCountry = (places) => [...Map.groupBy(places, ({ country }) => country)].sort(([a], [b]) => (a < b ? -1 : 1));
 const independent = (places) => new Set(places.map(({ area, network, models }) => `${area} ${network} ${models[0]}`)).size;
 
-/** Where 8 of 10 of some shares lie, and the middle one: [from, middle, to]. */
+/** The 10th percentile, median and 90th percentile of some shares. */
 export const eightOfTen = (shares) => {
   const sorted = shares.toSorted((a, b) => a - b);
   return [0.1, 0.5, 0.9].map((part) => sorted[Math.round(part * (sorted.length - 1))]);
 };
 
 /**
- * What the page may say about each country: { others, countries: { DE: { places, right, show } } }. good: the places where we say "Good signal likely".
- * tested: every country where phones tested a place with one of our words at any time. If a country is in neither, nobody has tested our estimate there.
+ * What the page shows for each country: { others, countries: { DE: { places, right, show } } }. good: the places labeled "Good signal likely".
+ * tested: the countries where phones tested a place with either label at any time. The estimate is untested in countries that are in neither.
+ * others: the range of 8 in 10 countries with their own number, in tenths.
  *
- * number  its own share. For that it needs MANY independent places, and no model of phone may have made more than half of them: else we would only know
- *         how good we are for that phone, or for the few people who have it.
- * range   only a few phones tested there, so the page says how it was in 8 of 10 other countries.
- * never   the page does not say "Good signal likely" there. It was wrong more often than right, or few phones tested it and it was right less often than in
- *         8 of 10 other countries. Then neither the number nor the range would be true.
+ * Values of show:
+ * number  The country's own share. Needs MANY independent places, with no more than half of them from one phone model. Otherwise the share
+ *         would mostly describe that phone.
+ * range   Too few tests for its own number, or too many from one phone model. The page shows `others` instead.
+ * never   The page doesn't show "Good signal likely". It was wrong more often than right, or there are few tests and it was right less often
+ *         than in `others`, so neither the number nor the range would be correct.
  */
 export function verdicts(good, tested = []) {
   const list = byCountry(good).map(([country, places]) => {
@@ -64,14 +67,14 @@ export function verdicts(good, tested = []) {
   };
   const known = Object.fromEntries(list.map((one) => {
     const { country, places, right, model } = one;
-    const sure = places >= SOME && { right: Number(right.toFixed(3)) }; // three figures, because the page rounds it to tenths
+    const sure = places >= SOME && { right: Number(right.toFixed(3)) }; // three digits, because the page rounds it to tenths
     return [country, { places, ...sure, show: showOf(one), ...(sure && model > 0.5 && { model: Number(model.toFixed(2)) }) }];
   }));
   const names = [...new Set([...tested, ...Object.keys(known)])].sort();
   return { others, countries: Object.fromEntries(names.map((country) => [country, known[country] ?? { places: 0, show: 'range' }])) };
 }
 
-/** The file, with a line for each country. */
+/** The content of the file, with one line per country. */
 const written = ({ others, countries }) => `{
  "about": "Accuracy of \\"Good signal likely\\" outside the Philippines, by country. Written by proof/world.js, which explains the values of show. Source: RTR-Netztest (CC BY 4.0). places: independent places tested. right: share of them where phones measured strong or good 4G, from 10 places. model: share of the most common phone model, if it is over half.",
  "from": "${THEN[0]}",
@@ -104,8 +107,8 @@ if (isStarted(import.meta.url)) {
     show(`The middle one of the countries with ${MANY} independent places, and in brackets where 8 of 10 lie`, table(places));
   }
 
-  // Two rivals that know less. One always says "good". The other does not know whose mast it is: it says "good" as often as we do, where a mast of any network
-  // is nearest. "The nearest quarter" shows whether a stricter limit would help.
+  // Two baselines: "good" everywhere, and "good" in the same number of places, those nearest to a tower of any network. "Its nearest quarter"
+  // shows whether a stricter limit would help.
   const points = (list) => percent(list.reduce((sum, one) => sum + one, 0) / list.length, 1).replace('%', ' points');
   const good = saying(then, 'good');
   const many = byCountry(then).filter(([, places]) => enough(saying(places, 'good')));
@@ -118,13 +121,13 @@ if (isStarted(import.meta.url)) {
     };
   });
   show(`"Good signal likely" in each country with ${MANY} independent places, ${THEN.join(' to ')}`, rivals.map(({ right, always, anyMast, quarter, ...row }) => ({
-    ...row, 'its nearest quarter': percent(quarter), 'always "good"': percent(always), 'near any mast': percent(anyMast),
+    ...row, 'its nearest quarter': percent(quarter), 'always "good"': percent(always), 'near any tower': percent(anyMast),
   })));
   const mean = (key) => percent(rivals.reduce((sum, row) => sum + row[key], 0) / rivals.length, 1);
-  console.log(`Each of these ${rivals.length} countries counts the same: ${mean('right')} where we say it, ${mean('anyMast')} near any mast, ${mean('always')} everywhere.`);
+  console.log(`Each of these ${rivals.length} countries has the same weight: ${mean('right')} where labeled, ${mean('anyMast')} near any tower, ${mean('always')} everywhere.`);
 
-  // In the countryside all networks have few records, and tools/world/signal.js takes MASTS masts for enough there. Are the words right in such places too? They
-  // are compared with the other places of the same countries, and a country counts there as much as it does here.
+  // In rural areas all networks have few recorded towers, and tools/world/signal.js accepts as few as MASTS. This compares the labels there
+  // with the other places of the same countries, using the same weight for each country.
   const thin = (place) => place.around < FEW;
   const countryside = ['good', '4g'].map((word) => {
     const [few, rest] = [saying(then, word).filter(thin), Map.groupBy(saying(then, word).filter((place) => !thin(place)), ({ country }) => country)];
@@ -134,7 +137,7 @@ if (isStarted(import.meta.url)) {
   });
   show(`Where fewer than ${FEW} masts of the network count around the place, ${THEN.join(' to ')}`, countryside);
 
-  // Is the number of a country more than chance? Then one half of its areas foretells the other half.
+  // If a country's number is more than chance, one half of its areas should predict the other half.
   const half = ({ area }) => parseInt(createHash('sha256').update(area).digest('hex')[0], 16) % 2;
   const halves = many.map(([, places]) => [0, 1].map((side) => share(saying(places, 'good').filter((place) => half(place) === side), isGood)));
   const one = halves.reduce((sum, [a]) => sum + a, 0) / halves.length;
@@ -147,7 +150,7 @@ if (isStarted(import.meta.url)) {
   console.log(`\nnetworks/world-tested.json: ${shown('number').length} countries with a number of their own, ${shown('range').length} with the range of `
     + `${result.others.join(' to ')} of 10, ${shown('never').length} where we never say it.`);
   show('Never', shown('never').map(([country, { places, right }]) => ({ country, 'independent places': places, 'strong or good': percent(right) })));
-  // What do the other phones say there?
+  // The results of the other phone models
   const oneModel = Object.entries(result.countries).filter(([, { places, model }]) => model && places >= MANY);
   show('One model of phone made most of the places', oneModel.map(([country, { right, model }]) => {
     const places = good.filter((place) => place.country === country);
@@ -159,7 +162,7 @@ if (isStarted(import.meta.url)) {
     };
   }));
 
-  // Does it get old? "All places" are those with any of our words or none.
+  // Accuracy then and now. "All places" also includes the other labels and "Not enough data".
   const later = byCountry(saying(now, 'good')).flatMap(([country, places]) => {
     const [before, after] = [then, now].map((list) => list.filter((place) => place.country === country));
     if (!enough(places) || !enough(saying(before, 'good'))) return [];

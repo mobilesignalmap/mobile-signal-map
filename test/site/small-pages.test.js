@@ -1,4 +1,4 @@
-// The small pages beside the map in Chrome: the report form, "My reports", privacy, and how the map is made.
+// Browser tests for the report form, "My reports", the privacy page and the method page.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -12,17 +12,17 @@ import { answer, website } from './website.js';
 
 const SMALL = { width: 320, height: 568 };
 const SAMBAG = 'report.html#place=0730600064';
-const PAGES = [ // title in the page, address, whether we take reports, and the title of the window
-  [en.report.form.title, SAMBAG, true, 'Report your signal: Mobile Signal Map Philippines'], // reports are only for the Philippines
+const PAGES = [ // heading, path, reports enabled, page title
+  [en.report.form.title, SAMBAG, true, 'Report your signal: Mobile Signal Map Philippines'], // reports are limited to the Philippines
   [en.report.mine.title, 'report.html#mine', true, 'My reports: Mobile Signal Map Philippines'],
   [en.report.form.closed, 'report.html', false, 'Report your signal: Mobile Signal Map Philippines'],
   [en.privacy.heading, 'privacy.html', true, 'Privacy: Mobile Signal Map'],
   [en.method.heading, 'method.html', false, 'Methodology: Mobile Signal Map'],
 ];
 
-describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
+describe('small pages', { skip, concurrency: AT_ONCE }, () => {
   for (const [title, path, reports, name] of PAGES) {
-    test(`"${title}": all words are there, every link leads somewhere, and nothing is wider than the screen`, () => visit(async (page) => {
+    test(`"${title}": texts are complete, links work, and nothing overflows`, () => visit(async (page) => {
       await says(page, 'h1', title);
       assert.deepEqual([await page.title(), await page.evaluate(() => document.documentElement.lang)], [name, 'en']);
       assert.equal((await page.$$('h1')).length, 1);
@@ -40,7 +40,7 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
     }, { path, reports }));
   }
 
-  test('no table of the method page is cut on a small phone: nothing would tell that there is more', () => visit(async (page) => {
+  test('tables on the method page fit on small phones', () => visit(async (page) => {
     await page.waitForSelector('.table');
     for (const width of [320, 340, 360, 375, 390]) {
       await page.setViewport({ width, height: 740 });
@@ -48,7 +48,7 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
     }
   }, { path: 'method.html' }));
 
-  test('the form stays filled in while somebody looks at "My reports", and "Map" leads to the place of the report', () => visit(async (page) => {
+  test('the form keeps its values while "My reports" is open, and "Map" links to the reported place', () => visit(async (page) => {
     await answer(page, 'brand', 'TNT');
     await page.click('.tabs a:last-child');
     await says(page, 'h1', en.report.mine.title);
@@ -59,7 +59,7 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
     assert.match(await page.$eval('#to-map', ({ href }) => href), /#barangay=0730600064$/);
   }, { path: SAMBAG, reports: true }));
 
-  test('privacy: who is responsible when reports are open, and that nobody is when they are not', async () => {
+  test('privacy page names the operator if reports are open, and says so if they are not', async () => {
     await Promise.all([
       visit(async (page) => {
         await says(page, 'main', `${OPERATOR.name}, ${OPERATOR.email}.`);
@@ -76,9 +76,9 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
     ]);
   });
 
-  test('a whole report with nothing but the keyboard', () => visit(async (page) => {
+  test('a report can be made with the keyboard only', () => visit(async (page) => {
     const at = (what) => page.evaluate((what) => document.activeElement.matches(what), what);
-    /** Tab, until the keyboard is at this thing. */
+    /** Presses Tab until this element has focus. */
     const go = async (what) => { for (let i = 0; !await at(what); i++) { assert.ok(i < 40, what); await page.keyboard.press('Tab'); } };
     await page.waitForSelector('form');
     await go('#search');
@@ -93,7 +93,7 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
     for (const key of ['Space', 'ArrowDown', 'ArrowDown']) await page.keyboard.press(key);
     await go('[type=submit]');
     await page.keyboard.press('Enter');
-    assert.equal(await at('[type=checkbox]'), true); // it has been forgotten, and the page goes there and says why
+    assert.equal(await at('[type=checkbox]'), true); // not checked yet, so the form focuses it and shows why
     assert.equal(await page.evaluate(() => document.getElementById(document.activeElement.getAttribute('aria-describedby')).textContent), en.report.form.missingConsent);
     await page.keyboard.press('Space');
     await go('[type=submit]');
@@ -103,7 +103,7 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
     await says(page, '.note', 'Your report for Sambag I, Cebu City, Cebu is saved.');
   }, { ...COMPUTER, path: 'report.html', reports: true }));
 
-  test('a screen reader hears every question as the name of its group, and every answer', () => visit(async (page) => {
+  test('screen readers get a name for every question and answer', () => visit(async (page) => {
     await page.waitForSelector('form');
     const all = [];
     (function walk(node) { all.push(node); (node.children ?? []).forEach(walk); })(await page.accessibility.snapshot({ interestingOnly: false }));
@@ -115,14 +115,14 @@ describe('the small pages', { skip, concurrency: AT_ONCE }, () => {
     assert.ok(names('navigation').includes('Reports'));
   }, { path: SAMBAG, reports: true }));
 
-  test('a page whose words or settings do not arrive says so', async () => {
+  test('shows an error if the texts or settings do not load', async () => {
     await Promise.all([/i18n/, /config\.json/].map((fail) => visit(async (page) => {
       await page.waitForSelector('#no-words', { visible: true });
       assert.equal(await text(page, '#no-words'), 'This page didn’t load. Check your connection and reload it.');
     }, { path: 'method.html', fail })));
   });
 
-  test('a report in the real server: what it stores, and that it is gone after "Delete"', async () => {
+  test('a report is stored on a real server and deleted again', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'mobile-signal-map-'));
     const DB = join(folder, 'votes.sqlite');
     let server;

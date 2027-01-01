@@ -1,14 +1,14 @@
-// Work that is too long for one thread: many jobs of the same kind, in several threads side by side.
+// Runs many jobs of the same kind in worker threads.
 
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 
-const THREADS = Math.max(1, Math.min(7, availableParallelism() - 2)); // two are left for whoever uses this computer meanwhile
+const THREADS = Math.max(1, Math.min(7, availableParallelism() - 2)); // leaves two cores free
 
 /**
- * Runs work(job, shared) for every job and gives the results in the order of the jobs. work is a function that the module `from` (import.meta.url) exports
- * under the name `name`. Put long jobs first: whichever thread is free takes the next one. What goes in and out is copied.
+ * Runs work(job, shared) for every job and returns the results in the order of the jobs. work is the function `name` exported by the module
+ * `from` (import.meta.url). Put long jobs first, because each free thread takes the next one. Arguments and results are copied.
  */
 export async function sideBySide(from, name, jobs, shared = {}, threads = THREADS) {
   const results = new Array(jobs.length);
@@ -28,7 +28,8 @@ export async function sideBySide(from, name, jobs, shared = {}, threads = THREAD
   return results;
 }
 
-// In a thread. Without await, because the module may import this file too, and then each would wait for the other. Jobs that come before it is there wait.
+// In a worker. The import isn't awaited, because the module may import this file too, which would be a deadlock. Jobs that arrive before the
+// module has loaded are queued.
 if (!isMainThread && workerData?.from && workerData.name) {
   import(workerData.from).then((module) => {
     parentPort.on('message', async (job) => parentPort.postMessage(await module[workerData.name](job, workerData.shared)));

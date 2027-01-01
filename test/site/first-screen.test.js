@@ -1,4 +1,4 @@
-// What the map shows first, before anybody has moved it: the country or the part of the world where the reader lives, with its own buttons, on every screen, and also when that changes.
+// Tests for the initial map view: it should show the visitor's country or region with its networks, on every screen size and after the window changes.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { BOX } from '../../site/js/country.js';
@@ -10,10 +10,10 @@ import { AT_ONCE, COMPUTER, PHONE, WITH_MAP, drawn, hash, pause, pick, place, pr
 const MANILA = { zone: 'Asia/Manila' };
 const OURS = ['DITO', 'Globe', 'Smart'];
 const turned = ({ width, height }) => ({ width: height, height: width });
-/** Another size for the same phone or window. */
+/** Resizes the window, like rotating a phone. */
 const resize = async (page, size) => { await page.setViewport({ ...page.viewport(), ...size }); await pause(500); };
 const look = (page) => press(page, 'Explore the map');
-/** The window remembers every face that it has shown. */
+/** Records every map mode shown on the page. */
 const before = () => {
   window.faces = [];
   new MutationObserver(() => { const now = document.querySelector('#face')?.textContent; if (now && now !== window.faces.at(-1)) window.faces.push(now); }).observe(document, { childList: true, subtree: true });
@@ -22,13 +22,13 @@ const visit = (run, options) => visitAbroad(run, { swap: WITH_MAP, before, ...op
 const reload = async (page) => { await page.reload({ waitUntil: 'domcontentloaded' }); await drawn(page); };
 const faces = (page) => page.evaluate(() => window.faces);
 
-/** Where the map is: zoom and middle. */
+/** Zoom and center of the map. */
 const camera = (page) => page.evaluate(() => [window.theMap.getZoom(), ...window.theMap.getCenter().toArray()].map((one) => one.toFixed(4)).join('/'));
 
-/** How much of the height of a box is in the free part of the map, from 0 to 1, and whether its middle is there. off: how far from the middle of that part, in pixels. */
+/** Visibility of a box: the share of its height in the free part of the map (0 to 1), whether its center is there, and the distance between the centers in pixels (`off`). */
 const seen = (page, box) => page.evaluate(([[west, south], [east, north]]) => {
   const [bar, welcome, legend] = ['.networks', '#welcome', '#legend'].map((one) => document.querySelector(one)?.getBoundingClientRect());
-  const isWide = (one) => one?.width > innerWidth - 60; // as on a phone
+  const isWide = (one) => one?.width > innerWidth - 60; // phone layout
   const [top, bottom] = [bar.bottom, isWide(welcome) ? welcome.top : isWide(legend) ? legend.top : innerHeight];
   const [first, last] = [[west, north], [east, south]].map((corner) => window.theMap.project(corner));
   const [x, y] = [(first.x + last.x) / 2, (first.y + last.y) / 2];
@@ -39,10 +39,10 @@ const inSight = (page, box, share, name = '') => soon(async () => {
   assert.ok(now.share >= share && (now.middle || now.free < 0), `${name}: ${JSON.stringify(now)}`);
 });
 
-describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
-  // On all of these the introduction leaves less room than the country needs, or none, and on the last one just enough.
+describe('first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
+  // On most of these screens, the welcome dialog leaves too little room for the whole country. On the last one it just fits.
   for (const [width, height, share] of [[320, 568, 0], [360, 560, 0.4], [375, 553, 0.35], [360, 600, 0.7], [360, 740, 0.95], [360, 800, 0.99], [390, 844, 0.99]]) {
-    test(`a first visit in the Philippines at ${width} x ${height}: one face, four buttons and the country, also after a reload, without the introduction, and after a tap on the name`, () => visit(async (page) => {
+    test(`first visit in the Philippines at ${width} x ${height}, after a reload, without the introduction and after tapping the logo`, () => visit(async (page) => {
       const steps = { 'the introduction': [null, share], 'a reload': [() => reload(page), share], 'closed': [() => look(page), 0.99], 'another reload': [() => reload(page), 0.99], 'the name': [() => page.click('.brand'), 0.99] };
       for (const [name, [step, least]] of Object.entries(steps)) {
         await step?.();
@@ -53,19 +53,19 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     }, { ...MANILA, width, height, closed: false }));
   }
 
-  test('a first visit abroad on small phones: the networks in the middle of the region, and that in sight', () => Promise.all([[320, 568], [360, 740], [375, 553]].map(([width, height]) => visit(async (page) => {
+  test('first visit abroad on small phones shows the region with the networks of its center', () => Promise.all([[320, 568], [360, 740], [375, 553]].map(([width, height]) => visit(async (page) => {
     const [west, south, east, north] = ZONES['Europe/Berlin'];
     const box = [[west, south], [east, north]];
     for (const [step, least] of [[null, 0], [() => reload(page), 0], [() => look(page), 0.55], [() => reload(page), 0.55], [() => page.click('.brand'), 0.55]]) {
       await step?.();
-      await soon(async () => { const all = await buttons(page); assert.ok(all.includes('Telekom') && !all.includes('Proximus'), `${width} x ${height}: ${all}`); }); // and not those of Basel in the south
+      await soon(async () => { const all = await buttons(page); assert.ok(all.includes('Telekom') && !all.includes('Proximus'), `${width} x ${height}: ${all}`); }); // the center, not Basel in the south
       await inSight(page, box, least, `${width} x ${height}`);
     }
     assert.deepEqual(await faces(page), ['World']);
   }, { width, height, closed: false }))));
 
-  test('letters twice as large: "My location" does not lie on the country', () => visit(async (page) => {
-    await page.waitForFunction(() => document.querySelector('.maplibregl-ctrl-attrib').textContent.includes('OpenStreetMap')); // the credits below it have more than one line then
+  test('with text at 200%, "My location" does not cover the country', () => visit(async (page) => {
+    await page.waitForFunction(() => document.querySelector('.maplibregl-ctrl-attrib').textContent.includes('OpenStreetMap')); // at this size, the credits wrap to more than one line
     await page.click('.brand');
     await soon(async () => {
       const [south, top] = await page.evaluate(() => [window.theMap.project([121.8, 4.6]).y, document.querySelector('.locate').getBoundingClientRect().top]);
@@ -77,26 +77,26 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     document.adoptedStyleSheets = [sheet];
   } }));
 
-  test('the introduction gets higher, as when our font comes late, and the country goes where room is left', () => visit(async (page) => {
+  test('the country moves into the free space when the welcome dialog grows', () => visit(async (page) => {
     await inSight(page, BOX, 0.99);
     await page.addStyleTag({ content: '#welcome li p { line-height: 2; }' });
     await soon(async () => { const { share, off } = await seen(page, BOX); assert.ok(share > 0.5 && off < 5, `${share} ${off}`); });
     await row(page, ...OURS);
   }, { ...MANILA, width: 360, height: 640, closed: false }));
 
-  test('somebody turns the phone, before and after the introduction: the country keeps its face and fits again', () => Promise.all([{ width: 360, height: 640 }, turned(PHONE), PHONE].map((size) => visit(async (page) => {
+  test('rotating the phone keeps the country and mode, with and without the welcome dialog', () => Promise.all([{ width: 360, height: 640 }, turned(PHONE), PHONE].map((size) => visit(async (page) => {
     for (const isClosed of [false, true]) {
       if (isClosed) await look(page);
       for (const one of [turned(size), size]) {
         await resize(page, one);
         await row(page, ...OURS);
-        if (isClosed || one.height > one.width) await inSight(page, BOX, 0.99, `${one.width} x ${one.height}, ${isClosed}`); // on its side the introduction lies over the country
+        if (isClosed || one.height > one.width) await inSight(page, BOX, 0.99, `${one.width} x ${one.height}, ${isClosed}`); // in landscape, the dialog covers the country
       }
     }
     assert.deepEqual(await faces(page), ['Philippines']);
   }, { ...MANILA, ...size, closed: false }))));
 
-  test('somebody turns the phone while the map is on its way back to the country', () => visit(async (page) => {
+  test('rotating the phone works during the animation back to the country', () => visit(async (page) => {
     await page.click('#search');
     await page.waitForSelector('#found li:nth-child(2)');
     await page.click('#found li:nth-child(2)');
@@ -108,7 +108,7 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     await face(page, 'Philippines');
   }, { ...MANILA, moves: true }));
 
-  test('a window that gets larger or smaller, and words over the map in the meantime', () => visit(async (page) => {
+  test('resizing the window keeps the country in view, also with a panel open', () => visit(async (page) => {
     for (const size of [{ width: 1920, height: 1080 }, { width: 900, height: 600 }]) {
       await resize(page, size);
       await inSight(page, BOX, 0.99, `${size.width}`);
@@ -121,8 +121,8 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     assert.deepEqual(await faces(page), ['Philippines']);
   }, { ...MANILA, width: 720, height: 500 }));
 
-  test('a map that somebody has moved stays where it is and keeps its face, whatever happens to the window. The keyboard of a phone moves nothing either', () => Promise.all([
-    visit(async (page) => { // so far away a phone that stands upright would show the world
+  test('a map the visitor has moved keeps its position and mode when the window or keyboard changes', () => Promise.all([
+    visit(async (page) => { // at this zoom, a phone in portrait would show the world
       const before = await camera(page);
       await resize(page, PHONE);
       await resize(page, { width: 360, height: 640 });
@@ -130,7 +130,7 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
       await row(page, ...OURS);
     }, { ...MANILA, path: 'ph.html', map: true, ...turned(PHONE), hash: '#network=speed&map=3.4/13/116' }),
     visit(async (page) => {
-      await pick(page, 'home'); // its key is higher, and the map stays where it is for that
+      await pick(page, 'home'); // has a higher legend, which must not move the map
       const before = await camera(page);
       await page.focus('#search');
       await resize(page, { width: PHONE.width, height: 420 });
@@ -141,7 +141,7 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     }, MANILA),
   ]));
 
-  test('a keyboard that takes its height from the page, as in some browsers: a searched town and a country stand as they do without it', () => Promise.all([['prague', 'Prague', 50.088, 14.4208], ['deutschland', 'Deutschland', 51, 12.5]].map(([typed, name, lat, lon]) => visit(async (page) => {
+  test('search results are centered correctly in browsers where the keyboard shrinks the page', () => Promise.all([['prague', 'Prague', 50.088, 14.4208], ['deutschland', 'Deutschland', 51, 12.5]].map(([typed, name, lat, lon]) => visit(async (page) => {
     const search = async () => {
       await type(page, typed, name);
       await page.keyboard.press('Enter');
@@ -163,8 +163,8 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     if (name === 'Deutschland') assert.match(await text(page, '#message'), /^Germany/);
   }, PHONE))));
 
-  test('an open place that was in sight is in sight again after somebody has turned the phone, and one that somebody has left is not fetched back', () => visit(async (page) => {
-    const pin = () => page.evaluate(({ lon, lat }) => { const { x, y } = window.theMap.project([lon, lat]); return [y, y - 30].map((y) => document.elementFromPoint(x, y)?.tagName).join(); }, PLACES.berlin); // the pin, and the name above it
+  test('rotating the phone keeps an open place in view, unless the visitor has moved away from it', () => visit(async (page) => {
+    const pin = () => page.evaluate(({ lon, lat }) => { const { x, y } = window.theMap.project([lon, lat]); return [y, y - 30].map((y) => document.elementFromPoint(x, y)?.tagName).join(); }, PLACES.berlin); // the pin and the name above it
     await place(page, 'Berlin');
     await pause(500);
     for (const size of [turned(PHONE), PHONE, turned(PHONE)]) {
@@ -178,13 +178,13 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     assert.deepEqual(await camera(page), before);
   }, { ...PHONE, hash: `#network=speed&${at(PLACES.berlin)}` }));
 
-  test('a link with the whole country from a small phone shows it whole on a computer, and the introduction over a link changes nothing under it', () => Promise.all([
+  test('a link with a map position shows the whole country on large screens, and the welcome dialog does not move it', () => Promise.all([
     visit(async (page) => {
       await row(page, ...OURS);
       await inSight(page, BOX, 0.99);
       assert.deepEqual(await faces(page), ['Philippines']);
     }, { ...COMPUTER, path: 'ph.html', map: true, hash: '#network=speed&map=2.6/2.4778/121.8000' }),
-    visit(async (page) => { // the free part above the introduction is already north of the country
+    visit(async (page) => { // the free part above the dialog is already north of the country
       const before = await camera(page);
       await look(page);
       await pause(500);
@@ -194,7 +194,7 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     }, { ...MANILA, width: 360, height: 640, closed: false, hash: '#network=speed&map=4.2/14/121' }),
   ]));
 
-  test('a country that we leave out has no buttons of its neighbours on its first screen, also where the middle of that is in another country', () => visit(async (page) => {
+  test('countries without networks do not show those of their neighbors on the first screen', () => visit(async (page) => {
     await says(page, '#welcome', 'Choose one at the top, where available.');
     await says(page, '.networks .hint', 'Networks aren’t shown here');
     await look(page);
@@ -203,7 +203,7 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
     assert.deepEqual(await buttons(page), ['Speed']);
   }, { zone: 'Europe/Kyiv', closed: false }));
 
-  test('the same with the real data: Kinshasa, Amman beside a country that we leave out, and Germany with its own networks also on a phone on its side', { skip: noWorld }, () => Promise.all([
+  test('real data: no networks are shown in Kinshasa, and Amman and Germany have their own', { skip: noWorld }, () => Promise.all([
     ...[PHONE, COMPUTER].map((size) => visit(async (page) => {
       await says(page, '.networks .hint', 'Networks aren’t shown here');
       assert.deepEqual(await buttons(page), ['Speed']);
@@ -222,11 +222,11 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
       await page.mouse.up();
       await pause(1000);
       assert.notEqual(await camera(page), before);
-      await row(page, 'O2', 'Telekom', 'Vodafone'); // and not those of Belgium, which lies under the key
+      await row(page, 'O2', 'Telekom', 'Vodafone'); // not those of Belgium, which is behind the legend
     }, { ...turned(PHONE), small: false, zone: 'Europe/Berlin' }),
   ]));
 
-  test('the words "tap a place on the map" are there only while the map shows that country', () => Promise.all([
+  test('the hint to tap the map is only shown while the map shows that country', () => Promise.all([
     visit(async (page) => {
       const search = async () => {
         await type(page, 'deutschland', 'Deutschland');
@@ -245,12 +245,12 @@ describe('the first screen', { skip: noChrome, concurrency: AT_ONCE }, () => {
       await search();
       await page.click('.zoom button:last-child');
       await pause(500);
-      assert.match(await text(page, '#message'), /^Germany/); // it is still there
+      assert.match(await text(page, '#message'), /^Germany/); // still there
       await page.focus('canvas');
       for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowLeft');
       await soon(async () => assert.equal(await text(page, '#message'), ''));
     }, { ...MANILA, ...COMPUTER }),
-    visit(async (page) => { // the search is faster than the map
+    visit(async (page) => { // search is used before the map has loaded
       await page.waitForSelector('#search');
       await type(page, 'deutschland', 'Deutschland');
       await page.keyboard.press('Enter');

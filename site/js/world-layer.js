@@ -1,17 +1,17 @@
-// Draws the files of the world on the map: the land, the squares with speeds, and the smooth grid of one network. The graphics chip gets one small picture
-// for each file and draws it at any zoom. While a file is on its way, its place shows the coarser one that is already here.
+// Draws the files of the world: land, speed squares, and the smooth grid of one network. Each file becomes one small texture
+// that's drawn at any zoom. While a file is loading, the coarser one that's already there is shown in its place.
 
 import { EDGE_METRES, between, tint } from './layer.js';
 import { toMap } from './projection.js';
 import { LIMITS } from './strength.js';
 import { MOST_FILES, inView, placeOf, tileNow } from './world-tiles.js';
 
-/** From this zoom on the background map is there. Farther out we do without it: its few tiles for the whole world have 2.6 megabytes. */
+/** The basemap is only used from this zoom. Below it, its few tiles for the whole world add up to 2.6 MB. */
 export const STREETS = 3.5;
 
 const VERTEX = `#version 300 es
 uniform vec4 box;  // where the file is on the screen
-uniform vec4 part; // and which of its dots are there
+uniform vec4 part; // and which part of it to draw
 out vec2 at;
 void main() {
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
@@ -23,12 +23,12 @@ const HEAD = `#version 300 es
 precision highp float;
 precision highp usampler2D;
 in vec2 at;
-uniform vec3 colors[6]; // the land, and the steps
-uniform float tint;     // how strong the colours are
+uniform vec3 colors[6]; // land, then the color steps
+uniform float tint;     // opacity of the colors
 out vec4 color;`;
 
 const FRAGMENTS = {
-  // One bit for each square.
+  // One bit per square.
   land: `${HEAD}
 uniform usampler2D dots;
 uniform bool whole;
@@ -40,11 +40,11 @@ bool land(ivec2 cell) {
 void main() {
   ivec2 cell = ivec2(floor(at));
   if (!land(cell)) discard;
-  // The file has one square too many along every coast. While no water of the background map covers it, we take it away.
+  // The file has an extra square along every coast. Skip it until the basemap's water covers it.
   if (whole) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) if (!land(cell + ivec2(x, y))) discard;
   color = vec4(colors[0], 1.);
 }`,
-  // 1 to 5 is the step of the colour. 6 to 10 the same from few phones: close by, such a square is half as wide. All other numbers have no colour.
+  // 1 to 5 is the color. 6 to 10 is the same with few devices, drawn half as wide when zoomed in. Other values have no color.
   squares: `${HEAD}
 uniform usampler2D dots;
 uniform bool whole;
@@ -58,12 +58,12 @@ void main() {
   }
   color = vec4(mix(colors[0], colors[step], tint), 1.);
 }`,
-  // The same curve and the same edges as in layer.js.
+  // Same curve and edges as in layer.js.
   grid: `${HEAD}
 uniform sampler2D dots;
 uniform float soft;
 uniform vec2 outline;
-uniform float many; // dots of the grid for each pixel of the screen
+uniform float many; // grid cells per screen pixel
 vec4 spline(float f) {
   float g = 1. - f;
   return vec4(g * g * g, 3. * f * f * f - 6. * f * f + 4., 3. * g * g * g - 6. * g * g + 4., f * f * f) / 6.;
@@ -77,7 +77,7 @@ float look(vec2 place) {
   o /= all.xxyy;
   return (texture(dots, o.xz).r * s.x + texture(dots, o.yz).r * s.y) * s.z + (texture(dots, o.xw).r * s.x + texture(dots, o.yw).r * s.y) * s.w;
 }
-// From far away a pixel stands for several dots: then it is the average of those with a colour, if they are at least two of four, as in half() of layer.js.
+// Zoomed out, a pixel covers several cells. It gets the average of those with a color if at least two of four have one, like half() in layer.js.
 float around() {
   float count = 0., sum = 0.;
   for (int i = 0; i < 4; i++) {
@@ -105,17 +105,20 @@ export class WorldLayer {
   type = 'custom';
   id = 'world';
   programs = {};
-  pictures = new Map(); // bytes -> picture on the graphics chip, the one used last at the end
+  pictures = new Map(); // bytes -> texture, the most recently used last
   shown = null;
-  land = null; // { bytes, width }, as soon as it is there. Until then the colours lie on white, so no sea ever looks like land
-  isBare = true; // no water of the background map lies on ours yet
+  land = null; // { bytes, width }, once it has loaded. Until then the colors are drawn on white, so the sea never looks like land
+  isBare = true; // the water of the basemap hasn't been drawn yet
 
-  /** colors: { land: [1], mobile: [5], home: [5], signal: [2] }. */
+  /** colors: { land: [1], mobile: [5], home: [5], signal: [2] }, with the number of colors in each list. */
   constructor(colors) {
     this.colors = Object.fromEntries(Object.entries(colors).map(([name, some]) => [name, some.map(rgb)]));
   }
 
-  /** What to draw on the land: { levels, look: 'squares', set } or { levels, look: 'grid', network }, or null for the land alone. world.js explains the levels. */
+  /**
+   * What to draw on the land: { levels, look: 'squares', set } or { levels, look: 'grid', network }, or null for only
+   * the land. The levels are explained in world.js.
+   */
   show(shown) {
     this.shown = shown;
     this.map?.triggerRepaint();
@@ -123,7 +126,7 @@ export class WorldLayer {
 
   onAdd(map, gl) {
     this.map = map;
-    this.pictures.clear(); // those of a graphics chip that was gone for a moment are gone too
+    this.pictures.clear(); // the textures of a lost WebGL context are gone too
     for (const [name, code] of Object.entries(FRAGMENTS)) {
       const program = gl.createProgram();
       for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, code]]) {
@@ -148,7 +151,10 @@ export class WorldLayer {
     this.map = null;
   }
 
-  /** Puts a file on the graphics chip the first time it is needed, and takes the oldest away when there are many. smooth: read between the dots. */
+  /**
+   * Binds the texture of a file. It's uploaded the first time, and the oldest ones are removed if there are too many.
+   * smooth: interpolate between the cells.
+   */
   use(gl, bytes, width, height, smooth) {
     gl.activeTexture(gl.TEXTURE0);
     const known = this.pictures.get(bytes);
@@ -173,7 +179,7 @@ export class WorldLayer {
     }
   }
 
-  /** The corners of the screen in parts of the world: west, north, east, south. West of 0 and east of 1 the world begins again. */
+  /** The edges of the screen, where the world is 1 wide: west, north, east, south. The world repeats below 0 and above 1. */
   view() {
     const { clientWidth, clientHeight } = this.map.getCanvas();
     const [[west, north], [east, south]] = [[0, 0], [clientWidth, clientHeight]].map((corner) => { const { lng, lat } = this.map.unproject(corner); return toMap(lng, lat); });
@@ -202,7 +208,7 @@ export class WorldLayer {
     const level = levels[now];
     const { at } = this.programs[look];
     this.start(gl, look, [...this.colors.land, ...this.colors[set ?? 'signal']], zoom);
-    const pixels = gl.drawingBufferWidth / (view[2] - view[0]); // of the whole world
+    const pixels = gl.drawingBufferWidth / (view[2] - view[0]); // for the whole world
     if (look === 'grid') {
       const sharp = gl.drawingBufferWidth / this.map.getCanvas().clientWidth;
       const metres = (40075017 / pixels) * Math.cos((this.map.getCenter().lat * Math.PI) / 180);
@@ -211,14 +217,14 @@ export class WorldLayer {
     }
     for (const place of inView(view, level.file)) {
       if (!level.exists(place.name)) continue;
-      // Its own file, or the one around it while it is on its way.
+      // The file itself, or a coarser one while it's loading.
       const found = levels.slice(0, now + 1).reverse().map((one) => ({ one, tile: tileNow(one.path(place.name.slice(0, one.file))) })).find(({ tile }) => tile);
       if (!found) continue;
       const { one: { width, size, file, edge }, tile } = found;
       const wide = width + 2 * edge;
       const bytes = look === 'grid' ? gridOf(tile, network, wide) : mapOf(tile, width);
       if (!bytes) continue;
-      const [column, row] = placeOf(place.name.slice(file) || '0'); // the place may be a small part of a file from farther away
+      const [column, row] = placeOf(place.name.slice(file) || '0'); // this can be a small part of a coarser file
       const share = width / 2 ** (level.file - file);
       if (look === 'grid') gl.uniform1f(at.many, 2 ** size / pixels);
       else gl.uniform1i(at.whole, size < 16 ? 1 : 0);
@@ -234,7 +240,10 @@ export class WorldLayer {
     gl.uniform1i(at.dots, 0);
   }
 
-  /** One file, or a part of it, cut at the edge of the screen: far beyond it the numbers of a graphics chip are no longer exact. */
+  /**
+   * Draws one file, or a part of it, cut off at the edge of the screen. Far outside of it, the numbers on the GPU aren't
+   * exact anymore.
+   */
   draw(gl, look, [west, north, east, south], { column, row, file }, bytes, wide, high, { width, edge, left, top }, smooth = false) {
     const count = 2 ** file;
     const [x0, x1] = [Math.max(west, column / count), Math.min(east, (column + 1) / count)];
@@ -250,10 +259,10 @@ export class WorldLayer {
   }
 }
 
-/** The squares of a file, without the numbers behind them. The same object every time: it is the name of the picture on the graphics chip. */
+/** The map in a file, without the numbers after it. Always returns the same object, because that's the key of the texture. */
 export const mapOf = (tile, width) => (tile.map ??= tile.bytes.subarray(0, width ** 2));
 
-/** The grid of one network in a file, or undefined when it has none there. A file from farther away has only one network and does not name it. */
+/** The grid of one network in a file, or undefined if it has none. The coarser files only have one network and don't name it. */
 export function gridOf(tile, network, wide) {
   const n = (tile.head.networks ?? [network]).indexOf(network);
   return n < 0 ? undefined : ((tile.grids ??= {})[network] ??= tile.bytes.subarray(n * wide ** 2, (n + 1) * wide ** 2));

@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** The database needs Android, so these tests run on a phone or an emulator: ./gradlew connectedDebugAndroidTest */
+/** The database needs Android, so these tests run on a phone or emulator: ./gradlew connectedDebugAndroidTest */
 class StoreTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var store: Store
@@ -95,7 +95,7 @@ class StoreTest {
         val secret = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
         store.sending(listOf(ballot))
         store.forgetLater(store.sent(), secret)
-        store.answered(listOf(ballot), saved = true) // the answer comes after the owner has deleted it
+        store.answered(listOf(ballot), saved = true) // the response arrives after the user has deleted it
         assertTrue(store.sent().isEmpty())
         assertEquals(listOf("374f1d2aa17a38790e88c7f83c7b0ee1"), store.toForget())
         store.deleteMeasured()

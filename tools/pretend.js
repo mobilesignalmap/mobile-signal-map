@@ -1,7 +1,7 @@
-// Fills a few towns with made-up reports, to try the website before there are real ones.
+// Adds fake reports for a few towns, to test the website without real ones.
 //   node tools/pretend.js [data folder]
-// Every file it writes says "pretend": true. The website then says so above the answers, and tools/release-check.js
-// refuses a release made from it.
+// Every file it writes has "pretend": true. The website then shows a notice above the results, and tools/release-check.js rejects a release
+// made from them.
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,10 +13,10 @@ import { isStarted } from './lib/main.js';
 import { ownNetworks } from './lib/networks.js';
 import { writeResults } from './results.js';
 
-// Legazpi, Basco and Siquijor: a city, a small island town far north, and a town on a small island in the south.
+// Legazpi, Basco and Siquijor: a city, a small island town in the far north, and a town on a small island in the south.
 const TOWNS = ['0500506000', '0200901000', '1806106000'];
 
-// How often a phone finds no signal, calls only, weak and good signal, in places of five kinds.
+// Weights of no signal, calls only, weak and good signal, for five kinds of places.
 const KINDS = [
   [0, 0, 1, 9],
   [0, 0, 4, 6],
@@ -25,7 +25,7 @@ const KINDS = [
   [9, 1, 0, 0],
 ];
 
-/** Rows like the server's. The same reports every time, so two people see the same page. */
+/** Rows in the format of the server. The random seed is fixed, so everyone gets the same reports. */
 export function pretendRows(towns, networks, week) {
   let seed = 1;
   const random = () => { // mulberry32
@@ -46,7 +46,7 @@ export function pretendRows(towns, networks, week) {
       const usual = pick([4, 2, 2, 1, 0]);
       for (const { code: barangay, center: [lon, lat] } of barangays) {
         const kind = random() < 0.7 ? usual : pick([4, 3, 2, 1, 2]);
-        const phones = upTo(random() < 0.4 ? 16 : 4); // in most barangays too few for an answer
+        const phones = upTo(random() < 0.4 ? 16 : 4); // too few for a result in most barangays
         for (let phone = 0; phone < phones; phone++) {
           const level = pick(KINDS[kind]);
           const indoors = random() < 0.6;
@@ -56,7 +56,7 @@ export function pretendRows(towns, networks, week) {
             powercut: random() < 0.5 ? random() < 0.6 : null,
           };
           vote.showed5g = !vote.typed && level === 3;
-          // Like a real phone: one voice in each area around it.
+          // One vote in each area around the phone, like a real one.
           for (const area of [`ph:${barangay}`, `ph:${code}`, ...hexAreas(lat, lon)]) {
             const key = `${area}|${network}`;
             if (!votes.has(key)) votes.set(key, []);
@@ -72,7 +72,7 @@ export function pretendRows(towns, networks, week) {
   });
 }
 
-// What the server's weekly run does with SQL.
+// Does the same as the SQL of the server's weekly run.
 function rowOf(area, network, votes, week) {
   const weight = (vote) => (week - vote.week < FRESH_WEEKS ? 1 : 0.5);
   const group = (level) => {
@@ -95,7 +95,7 @@ function rowOf(area, network, votes, week) {
   };
 }
 
-/** Puts pretend answers into the data folder of a website and returns the names of the towns. */
+/** Writes fake results to the data folder of a website and returns the names of the towns. */
 export function pretend(data, week = weekOf(localDate())) {
   const towns = TOWNS.map((code) => join(data, 'ph', 'town', `${code}.json`)).filter(existsSync).map((file) => readJson(file));
   const networks = ownNetworks().find(({ country }) => country === 'ph').networks.map(({ id }) => id);

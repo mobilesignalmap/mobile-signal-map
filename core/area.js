@@ -1,5 +1,5 @@
-// An area is a short text. 'h8:8869...' is a small hexagon (about 0.7 km2), 'h6:8669...' a big one (about 36 km2),
-// and 'ph:0500506012' a place with an official code in one country.
+// Area IDs: 'h8:8869...' is an H3 hexagon of about 0.7 km2, 'h6:8669...' one of about 36 km2,
+// and 'ph:0500506012' an official place code with its country.
 
 import { cellToParent, getResolution, isValidCell, latLngToCell } from 'h3-js';
 
@@ -14,7 +14,7 @@ export function parseArea(text) {
   return place ? { type: 'place', country: place[1], code: place[2] } : null;
 }
 
-/** The two hexagons around a point. This runs on the phone; the point itself is never sent. */
+/** The two hexagons around a point. Runs on the phone. The point itself is never sent. */
 export function hexAreas(lat, lon) {
   const cell = latLngToCell(lat, lon, 8);
   return [`h8:${cell}`, `h6:${cellToParent(cell, 6)}`];

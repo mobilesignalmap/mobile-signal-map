@@ -1,4 +1,4 @@
-// The connection between this browser's reports and the server.
+// Sends the reports made in this browser to the server.
 
 import { readConfig } from './files.js';
 import { openOutbox } from './outbox.js';
@@ -33,5 +33,5 @@ function open() {
   return openOutbox({ storage: localStorage, send, changed: () => document.dispatchEvent(new Event('reports')) });
 }
 
-/** null in a browser that does not let websites keep anything. */
+/** null if the browser blocks local storage. */
 export const outbox = open();

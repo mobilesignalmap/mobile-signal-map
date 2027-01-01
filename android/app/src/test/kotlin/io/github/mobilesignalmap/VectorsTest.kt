@@ -6,7 +6,7 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The worked examples that the JavaScript in core/ must reproduce too. */
+/** Checks the examples in spec/vectors.json, which the JavaScript in core/ has to match too. */
 class VectorsTest {
     private val spec = JSONObject(File("../../spec/vectors.json").readText())
 

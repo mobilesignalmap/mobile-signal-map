@@ -1,7 +1,7 @@
-// The estimate as grids of dots, for one network of the world after the other. signal.js runs these jobs in several threads.
+// Calculates the estimate outside the Philippines as grids, one network per job. signal.js runs the jobs in several threads.
 //
-// The rules and numbers are those of tools/lib/strength.js. One thing is simpler than in tools/estimate.js: that one asks for each hexagon and then draws the
-// hexagons as a smooth grid. Here we ask for each dot of the grid itself, because hexagons for the whole world would take hours.
+// The rules and constants are those of tools/lib/strength.js. tools/estimate.js estimates each hexagon and then draws the hexagons as a
+// smooth grid. Here, each pixel of the grid is estimated directly, because hexagons for the whole world would take hours.
 
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,17 +14,18 @@ import { REACH_KM, distance, strengthAt } from '../lib/strength.js';
 import { WORLD, writeTile } from '../lib/tiles.js';
 import { REGION } from './records.js';
 
-export const TILE = 256; // dots of a file from side to side
+export const TILE = 256; // pixels on each side of a file
 export const COUNT = WORLD / TILE; // and files around the world
-export const EDGE = 2; // dots from the neighbours in every file, because the smooth curve needs them
-const ROOM = 8; // dots from the neighbours while we work: enough for the four rounds of smoothing
-export const FAR = { size: 14, file: 5, width: 512 }; // the map from farther away
-export const SQUARE = 16; // dots of a square of about 10 km from side to side: the squares of the buttons
-const BLOCK = 4; // for the area of a network in each hexagon, blocks of 4 x 4 dots are exact enough
+export const EDGE = 2; // margin of pixels from the neighbors in every file, needed for the interpolation
+const ROOM = 8; // margin during the calculation, enough for the four rounds of smoothing
+export const FAR = { size: 14, file: 5, width: 512 }; // the zoomed-out map
+export const SQUARE = 16; // pixels on each side of a square of about 10 km, used for the network buttons
+const BLOCK = 4; // blocks of 4 x 4 pixels are accurate enough for the area of a network in each hexagon
 const KM_PER_DEGREE = 111.32; // as in tools/lib/near.js
-const NOT_GOOD = 144; // the highest number in a grid below "Good signal likely", in whole steps of 4
+const NOT_GOOD = 144; // the highest grid value below "Good signal likely", in steps of 4
 
-/** The rows of a file of numbers, made by DuckDB in one or more pieces. Splitting millions of lines into texts takes a minute, so it reads the bytes. */
+/** Reads rows of numbers from the CSV files that DuckDB wrote to a folder. It works on the bytes, because splitting millions of lines into
+ *  strings takes a minute. */
 function readRows(folder, columns) {
   const rows = [];
   for (const file of readdirSync(folder).filter((name) => name.endsWith('.csv')).sort()) {
@@ -36,7 +37,7 @@ function readRows(folder, columns) {
       if (byte >= 48 && byte <= 57) { digits = digits * 10 + byte - 48; scale *= 10; }
       else if (byte === 45) sign = -1; // -
       else if (byte === 46) scale = 1; // .
-      else if (byte !== 44 && byte !== 10) throw new Error(`${folder}/${file} has "${String.fromCharCode(byte)}" in a number`); // neither a comma nor the end of a line
+      else if (byte !== 44 && byte !== 10) throw new Error(`${folder}/${file} has "${String.fromCharCode(byte)}" in a number`); // not a comma or a line break
       else {
         row[field++] = (sign * digits) / (scale || 1);
         [digits, sign, scale] = [0, 1, 0];
@@ -47,14 +48,15 @@ function readRows(folder, columns) {
   return rows;
 }
 
-/** [{ number, lat, lon, samples, spread, year, cell }] of a network, in the folder that records.js has filled. */
+/** The towers of a network, from the folder written by records.js: [{ number, lat, lon, samples, spread, year, cell }]. */
 const readMasts = (folder, n) => readRows(join(folder, `masts/network=${n}`), 6)
   .map(([number, lat, lon, samples, spread, year]) => ({ number, lat, lon, samples, spread, year, cell: latLngToCell(lat, lon, REGION) }));
 const readAntennas = (folder, n) => readRows(join(folder, `antennas/network=${n}`), 2).map(([lat, lon]) => ({ lat, lon }));
 
 const latitudes = Float64Array.from({ length: WORLD }, (_, row) => toEarth(0, (row + 0.5) / WORLD)[1]);
 
-/** Calls mark(row, first column, last column, km to the north, km between two dots, column of the place) for each row of dots within reach of a place. */
+/** Calls mark(row, first column, last column, km to the north, km between two pixels, x of the position) for each row of pixels within
+ *  `reach` km of a position. */
 function rowsAround(lat, lon, reach, mark) {
   const [x, y] = toMap(lon, lat).map((at) => at * WORLD);
   const high = (reach / ((40075.017 / WORLD) * Math.cos((lat * Math.PI) / 180))) * 1.02 + 1;
@@ -67,12 +69,12 @@ function rowsAround(lat, lon, reach, mark) {
   }
 }
 
-// From metres to the byte in the grid: the same numbers as in tools/estimate.js.
+// From meters to the byte in the grid, with the same values as in tools/estimate.js.
 const REACH_M = Math.floor(REACH_KM * 1000);
 const values = Uint8Array.from({ length: REACH_M + 1 }, (_, metres) => Math.max(1, Math.min(255, 100 + 5 * (strengthAt(Math.max(1, metres) / 1000) + 108))));
 const level = (value) => (value >= LIMITS[0]) + (value >= LIMITS[1]);
 
-/** Calls change(value, from, to) for the dots of a tile that lie in rows, which rowsOfCountries() of countries.js gives. */
+/** Calls change(value, from, to) for the pixels of a tile that are in `rows`, from rowsOfCountries() in countries.js. */
 function within(rows, number, value, change) {
   const [left, top] = [(number % COUNT) * TILE, Math.floor(number / COUNT) * TILE];
   for (let y = 0; y < TILE; y++) {
@@ -85,8 +87,9 @@ function within(rows, number, value, change) {
 }
 
 /**
- * The tiles of one network: Map(number of the tile => { value, dots }), without an edge. A dot has an answer where a mast and an antenna are near enough.
- * none: rows of dots that never get one, because a war is fought there. notGood: rows of dots where "Good signal likely" is never said.
+ * The tiles of one network, without a margin: Map(tile number => { value, dots }). dots: number of pixels with an estimate, which need a
+ * tower and an antenna within reach. none: rows of pixels in countries where networks aren't shown. notGood: rows of pixels where "Good
+ * signal likely" isn't used.
  */
 export function drawNetwork(masts, antennas, { none = new Map(), notGood = new Map() } = {}) {
   const tiles = new Map();
@@ -101,7 +104,7 @@ export function drawNetwork(masts, antennas, { none = new Map(), notGood = new M
       for (let column = first; column <= last; column++) {
         const metres = Math.sqrt(((column + 0.5 - x) * apart) ** 2 + north ** 2 + unsure) * 1000;
         if (metres > REACH_M) continue;
-        const around = column & (WORLD - 1); // the world is round: west of column 0 is the last one
+        const around = column & (WORLD - 1); // wraps around at the 180th meridian
         const { value } = tile((row >> 8) * COUNT + (around >> 8));
         const at = ((row & 255) << 8) + (around & 255);
         value[at] = Math.max(value[at], values[metres | 0]);
@@ -129,7 +132,7 @@ export function drawNetwork(masts, antennas, { none = new Map(), notGood = new M
   return tiles;
 }
 
-/** A tile with ROOM dots of its neighbours on each side. */
+/** A tile with ROOM pixels of its neighbors on each side. */
 function withNeighbours(tiles, number) {
   const width = TILE + 2 * ROOM;
   const wide = new Uint8Array(width ** 2);
@@ -145,9 +148,10 @@ function withNeighbours(tiles, number) {
 }
 
 /**
- * { grid, squares }. grid, read as a smooth curve, says at every dot what the estimate says there. As in tools/estimate.js: read it back, add what is missing,
- * and again. But only where the word is wrong: adding it everywhere moved the edge of every network outwards. squares: which of the 16 x 16 squares of the tile
- * have a colour. count.dots and count.other add up the dots with an answer, and those where the map says something else than the estimate.
+ * Adjusts a tile so that the interpolated grid matches the estimate. As in tools/estimate.js, the grid is read back and the difference is
+ * added, several times. Here that's only done where the label is wrong, because doing it everywhere moved the edge of every network outward.
+ * Returns { grid, squares }. squares: which of the 16 x 16 squares of the tile have a color.
+ * Adds to count.dots the pixels with an estimate or a color, and to count.other those where the map differs from the estimate.
  */
 export function smoothed(wide, count) {
   const width = TILE + 2 * ROOM;
@@ -156,7 +160,7 @@ export function smoothed(wide, count) {
   const [rows, curve] = [new Float32Array(wide.length), new Float32Array(wide.length)];
   const draw = () => {
     for (let i = 0; i < grid.length; i++) grid[i] = Math.max(0, Math.min(255, Math.round(wanted[i] / 4) * 4));
-    // The curve at the middle of a dot: 1/6 of each neighbour and 4/6 of itself, across and down.
+    // The interpolated value at the center of a pixel: 1/6 of each neighbor and 4/6 of itself, horizontally and vertically.
     for (let i = 1; i < grid.length - 1; i++) rows[i] = (grid[i - 1] + 4 * grid[i] + grid[i + 1]) / 6;
     for (let i = width; i < grid.length - width; i++) curve[i] = (rows[i - width] + 4 * rows[i] + rows[i + width]) / 6;
   };
@@ -176,14 +180,14 @@ export function smoothed(wide, count) {
   return { grid: part(grid, width, ROOM - EDGE, ROOM - EDGE, TILE + 2 * EDGE), squares: [...squares] };
 }
 
-/** A square of `size` dots out of a grid. */
+/** Cuts a square of `size` pixels out of a grid. */
 function part(grid, width, left, top, size) {
   const small = new Uint8Array(size ** 2);
   for (let y = 0; y < size; y++) small.set(grid.subarray((top + y) * width + left, (top + y) * width + left + size), y * size);
   return small;
 }
 
-/** The grid at half the size, by the rule of site/js/layer.js: of four dots, the average of those with a colour, if they are at least two. */
+/** The grid at half the size, by the rule of site/js/layer.js: the average of the colored pixels out of four, if there are at least two. */
 function half(grid, width) {
   const small = new Uint8Array(grid.length / 4);
   for (let to = 0, w = width / 2; to < small.length; to++) {
@@ -194,7 +198,7 @@ function half(grid, width) {
   return small;
 }
 
-/** Puts the small grid of a tile into the one or more larger files it belongs to. */
+/** Copies the small grid of a tile into the larger files it overlaps. */
 function putFar(files, small, number) {
   const { file, width } = FAR;
   const [count, wide, size] = [2 ** file, width + 2 * EDGE, Math.sqrt(small.length)];
@@ -211,18 +215,18 @@ function putFar(files, small, number) {
   }
 }
 
-/** Masts in a country where a war is fought never count. */
+/** Returns a filter for towers that aren't in `none`, the countries where networks aren't shown. */
 const outside = (none) => ({ lat, lon }) => { const [column, row] = toMap(lon, lat).map((at) => Math.floor(at * WORLD)); return !isInside(none, column, row); };
 
 /**
- * First job: what a network has around each hexagon of about 250 km2. Gives [[hexagon, masts, km2 with an answer], ...], where both numbers are those of the
- * hexagon and the six around it, for every hexagon that has a mast of the network in one of them.
+ * First job: measures a network around each hexagon of about 250 km2. Returns [[hexagon, towers, km2 with an estimate], ...] for every
+ * hexagon that has a tower of the network in it or in the six around it. Both numbers include all seven.
  */
 export function measureNetwork({ n }, { folder, none, notGood }) {
   const masts = readMasts(folder, n).filter(outside(none));
   const disks = new Map();
   const around = (cell) => disks.get(cell) ?? disks.set(cell, gridDisk(cell, 1)).get(cell);
-  const found = new Map(); // hexagon -> { masts: a set of numbers, area }
+  const found = new Map(); // hexagon -> { masts: set of tower numbers, area }
   for (const { number, cell } of masts) for (const near of around(cell)) (found.get(near) ?? found.set(near, { masts: new Set(), area: 0 }).get(near)).masts.add(number);
 
   const areas = new Map();
@@ -242,15 +246,16 @@ export function measureNetwork({ n }, { folder, none, notGood }) {
 }
 
 /**
- * Second job: the grids of a network from the masts that count, which are those in the hexagons `shown`. Gives { close: [[number of the tile, packed grid,
- * squares with a colour]], far: [[number of the file, packed grid]], count, masts, old }, and writes the masts into counted/<n>.csv.
+ * Second job: draws the grids of a network from the towers in the hexagons `shown`, and writes these towers to counted/<n>.csv.
+ * Returns { close: [[tile number, packed grid, squares with a color]], far: [[file number, packed grid]], count, masts, old }. masts: number
+ * of towers. old: how many of them were last seen before 2020.
  */
 export function drawGrids({ n, id, shown }, { folder, none, notGood }) {
   const cells = new Set(shown);
   const masts = readMasts(folder, n).filter(outside(none)).filter(({ cell }) => cells.has(cell));
   writeFileSync(join(folder, `counted/${n}.csv`), masts.map(({ lat, lon, samples, spread, year }) => `${id},${lat},${lon},${samples},${spread},${year}\n`).join(''));
   const tiles = drawNetwork(masts, readAntennas(folder, n), { none, notGood });
-  const pack = (grid) => gzipSync(grid, { level: 1 }); // packed, because the grids of all networks at once are more than a gigabyte
+  const pack = (grid) => gzipSync(grid, { level: 1 }); // compressed, because the grids of all networks together are over 1 GB
   const count = { dots: 0, other: 0 };
   const files = new Map();
   const close = [...tiles.keys()].map((number) => {
@@ -261,5 +266,5 @@ export function drawGrids({ n, id, shown }, { folder, none, notGood }) {
   return { close, far: [...files].filter(([, grid]) => grid.some(Boolean)).map(([key, grid]) => [key, pack(grid)]), count, masts: masts.length, old: masts.filter(({ year }) => year < 2020).length };
 }
 
-/** Third job: writes files, each { path, head, grids }, and gives their sizes. */
+/** Third job: writes files, each { path, head, grids }, and returns their sizes. */
 export const writeFiles = (files) => files.map(({ path, head, grids }) => writeTile(path, head, ...grids.map((grid) => gunzipSync(grid))));

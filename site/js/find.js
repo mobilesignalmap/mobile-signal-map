@@ -1,24 +1,27 @@
-// The search among the towns of the world, their regions and all countries. The phone has one list with their names in many languages, and small ones for other writing. So nobody
-// hears what somebody types.
+// The search for towns, regions and countries worldwide. It uses one list with names in many languages, and small ones for
+// other scripts. All of it runs in the browser, so nothing typed is sent.
 
 import { once, readJson } from './files.js';
 import { wordsOf } from './places.js';
 import { countryName, everyday } from './towns.js';
 
-// Letters that are no letter with a mark, so taking the marks away does not help. People type them like this.
+// Letters that normalize() doesn't split into a letter and an accent, and how people type them.
 const LETTERS = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd', ð: 'd', þ: 'th', ı: 'i', ħ: 'h', ə: 'e', ŋ: 'n' };
 const SHORT = { st: 'saint', mt: 'mount', ft: 'fort' };
-/** The words of a name in small letters without marks. */
+/** The words of a name in lower case without accents. */
 export const plainWords = (text) => (/[^A-Za-z ]/.test(text) ? wordsOf(text.toLowerCase().replace(/[ßæœøłđðþıħəŋ]/g, (letter) => LETTERS[letter]).replace(/['’‘`ʻʼ]/g, '')) : text.toLowerCase().split(' ').filter(Boolean)).map((word) => SHORT[word] ?? word);
-/** The letters of a name without marks and spaces: people type "newyork" and "sao paulo". */
+/** The letters of a name without accents and spaces, for "newyork" and "sao paulo". */
 export const lettersOf = (text) => plainWords(text).join('');
-const LEAST = 4; // letters before we guess what somebody meant
-const BREATH = 10; // milliseconds of work, before the phone gets a moment for the keyboard
-export const PEOPLE = { from: 15_000, step: 1.07 }; // one sign for each town says how many live there: see docs/design.md
+const LEAST = 4; // minimum number of letters to match a later word or a typo
+const BREATH = 10; // ms of work before the page gets a moment for the keyboard
+export const PEOPLE = { from: 15_000, step: 1.07 }; // the population of a town is one character, see docs/design.md
 
-/** Everything that has a name: { of, writing, towns, names: [{ place, as, letters, starts }], around }. A place is a town, { name, cc, region, lat, lon, people }, or a region or a country,
- *  { name, cc, people, box }, where a country has isCountry. as: its name in another language. starts: where its other words begin. around: country, or country and region => the words
- *  of all their names. */
+/**
+ * All names: { of, writing, towns, names: [{ place, as, letters, starts }], around }. A place is a town, { name, cc, region,
+ * lat, lon, people }, or a region or country, { name, cc, people, box }, and countries have isCountry.
+ * as: the name in another language. starts: where its later words begin.
+ * around: country, or country and region -> the words of all their names.
+ */
 export const worldNames = () => once('names of the world', async () => {
   const { of, writing, unit, countries, regions, towns: texts, lats, lons, people } = await readJson('data/world/towns/search.json.gz');
   const names = [];
@@ -29,7 +32,7 @@ export const worldNames = () => once('names of the world', async () => {
   });
   const around = new Map();
   const towns = [];
-  const count = new Map(); // country -> its people
+  const count = new Map(); // country -> population
   const all = texts.split('|');
   const boxOf = ([west, south, width, height]) => [west, south, west + width, south + height].map((tenths) => tenths / 10);
   let [lat, lon, since] = [0, 0, performance.now()];
@@ -62,20 +65,23 @@ export const worldNames = () => once('names of the world', async () => {
   return { of, writing, towns, names, around };
 });
 
-/** The names in another writing: [{ place, as, letters }] as above. Empty when the file does not fit to the list. */
+/** The names in another script: [{ place, as, letters }], as above. Empty if the file doesn't belong to this list. */
 const namesIn = (writing) => once(`names in ${writing}`, async () => {
   const [{ of, towns, names }, file] = await Promise.all([worldNames(), readJson(`data/world/towns/writing/${writing}.json.gz`)]);
   if (file.of !== of) return [];
   const countries = new Map(names.filter(({ place }) => place.isCountry).map(({ place }) => [place.cc, place]));
   return [...file.names.map(([n, ...some]) => [towns[n], some]), ...file.countries.map(([cc, ...some]) => [countries.get(cc), some])]
-    .flatMap(([place, some]) => (place ? some.map((as) => ({ place, as, letters: signsOf(as) })) : [])); // no place: see "Berlin" in tools/world/towns.js
+    .flatMap(([place, some]) => (place ? some.map((as) => ({ place, as, letters: signsOf(as) })) : [])); // countries without a box aren't in names, so they have no place here
 });
 
 const isWriting = (letter) => (writing) => (writing === 'kana' ? /[\p{Script=Hiragana}\p{Script=Katakana}]/u : new RegExp(`\\p{Script=${writing[0].toUpperCase()}${writing.slice(1)}}`, 'u')).test(letter);
-const signsOf = (text) => text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\u064b-\u0652]/gu, ''); // also without the small signs above Arabic letters
+const signsOf = (text) => text.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\u064b-\u0652]/gu, ''); // also removes the small marks above Arabic letters
 
-/** Towns, regions and countries whose name begins with the typed words, the most probable one first: [{ town, as, rank }], or { area, name, as, rank } for a region or a country. After
- *  the name there can be words that say where it is: "san antonio texas". as: the name that somebody typed, when it is not that of the place itself. rank: how well it fits, see below. */
+/**
+ * Towns, regions and countries whose name starts with the typed text, most likely first: [{ town, as, rank }], or
+ * { area, name, as, rank } for a region or country. Words for the location can follow the name: "san antonio texas".
+ * as: the name that matched, if it isn't the main one. rank: how well it matches, see NONE.
+ */
 export async function findPlaces(typed) {
   const { writing, names, around } = await worldNames();
   const letter = /\p{L}/u.exec(typed)?.[0];
@@ -86,7 +92,7 @@ export async function findPlaces(typed) {
   const letters = words.join('');
   if (letters.length < 2) return [];
   const begins = startsWith(letters);
-  // Where the first words are a name, the others can say where it is. At a disputed place they can say anything.
+  // If the first words are a name, the others can be its location. In disputed areas they can be anything.
   const splits = words.slice(1, 6).map((_, i) => [words.slice(0, i + 1).join(''), words.slice(i + 1)]).reverse();
   const isAround = ({ cc, region }, more) => {
     const known = [...around.get(`${cc} ${region}`) ?? [], ...around.get(cc) ?? [], 'of', 'de']; // "united states of america"
@@ -100,7 +106,7 @@ export async function findPlaces(typed) {
   }));
 }
 
-/** For a name that nobody has: those with one other letter, one more or less, or two that changed places. */
+/** For text without a match: names with one letter changed, added or missing, or with two swapped. */
 export async function similarPlaces(typed) {
   const letters = lettersOf(typed);
   if (letters.length < LEAST) return [];
@@ -115,12 +121,12 @@ export async function similarPlaces(typed) {
   }));
 }
 
-// How well a name fits: 0 is all of it, and 1 its beginning. 2 is the beginning with words that say where it is, or another word of it: "hague". 3 and 4 are the same as 0 and 1 with a
-// mistake in one letter.
+// How well a name matches: 0 is all of it, and 1 its start. 2 is the start followed by its location, or a later word, as in
+// "hague". 3 and 4 are the same as 0 and 1 with a typo.
 const NONE = 5;
 const startsWith = (typed) => (letters) => (letters.startsWith(typed) ? Number(letters.length > typed.length) : NONE);
 
-/** Of the names of each place the one that fits best: [{ place, as, rank }]. */
+/** The best name of each place: [{ place, as, rank }]. */
 function best(names, fit) {
   const found = new Map();
   for (const one of names) {
@@ -130,16 +136,19 @@ function best(names, fit) {
   return [...found.values()];
 }
 
-/** Names typed in full come first, and then where most people live. A country stands above the towns with its name, and a town above the region around it, as in New York. The city of Buenos
- *  Aires is no part of the province around it, so the box of a region counts too. Few people mean a region or a country when they type the beginning of its name, or a region with a short form
- *  such as LA. */
+/**
+ * Names typed in full come first, then places with more people. A country comes before towns with its name, and a town
+ * before the region around it, as in New York. Buenos Aires isn't part of the province around it, so the box of a region
+ * counts too. The start of a name rarely means a region or a country, and a short form such as LA rarely a region, so those
+ * rank lower.
+ */
 function inOrder(found) {
   const weight = ({ place, as, rank }) => {
     if (!place.box) return place.people;
     if (place.isCountry && !rank) return place.people + 1e12;
     const [west, south, east, north] = place.box;
     const isInside = ({ cc, region, lon, lat }) => cc === place.cc && (region === place.name || (lon > west && lon < east && lat > south && lat < north));
-    const towns = rank ? [] : found.filter((one) => !one.rank && isInside(one.place)); // a region has no position
+    const towns = rank ? [] : found.filter((one) => !one.rank && isInside(one.place)); // regions have no position, so this only finds towns
     return towns.length ? Math.max(...towns.map((one) => one.place.people)) - 1 : place.people / (rank || as ? 10 : 1);
   };
   return found.map((one) => ({ ...one, weight: weight(one) })).sort((a, b) => a.rank - b.rank || b.weight - a.weight)

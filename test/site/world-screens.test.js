@@ -1,4 +1,4 @@
-// The search abroad, every screen, old browsers and no internet, with the made-up world of small-world.js.
+// Browser tests for the world map: search, layout on all screens, old browsers and offline use, with the test data of small-world.js.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { squareBox, squareKey } from '../../site/js/speeds.js';
@@ -9,22 +9,22 @@ import { PLACES } from './small-world.js';
 import { AT_ONCE, COMPUTER, PHONE, drawn, en, follow, hash, pause, place, press, says, soon, text, type } from './visit.js';
 import { website } from './website.js';
 
-describe('the search abroad, every screen, and a page without help', { skip: noChrome, concurrency: AT_ONCE }, () => {
-  test('exact names first and then the larger ones, ours among them, and nothing that somebody types leaves the phone', async () => {
+describe('world map search, layout and fallbacks', { skip: noChrome, concurrency: AT_ONCE }, () => {
+  test('exact names come first, then larger places, and queries never leave the browser', async () => {
     const asked = [];
     await visit(async (page) => {
       const first = async (typed, name) => (await type(page, typed, name))[0];
-      assert.deepEqual(await first('manila', 'Manila'), ['Manila', 'Metro Manila, Philippines']); // and not the one in Arkansas
+      assert.deepEqual(await first('manila', 'Manila'), ['Manila', 'Metro Manila, Philippines']); // not the one in Arkansas
       assert.deepEqual((await type(page, 'manila', 'Manila'))[1], ['Manila', 'Arkansas, United States']);
       await type(page, 'manila ark', 'Manila');
-      await soon(async () => assert.deepEqual(await page.$$eval('#found li:first-child *', (all) => all.filter(({ children }) => !children.length).map((one) => one.textContent)), ['Manila', 'Arkansas, United States'])); // until then the lines of the word before are there
+      await soon(async () => assert.deepEqual(await page.$$eval('#found li:first-child *', (all) => all.filter(({ children }) => !children.length).map((one) => one.textContent)), ['Manila', 'Arkansas, United States'])); // the results of the previous query stay until then
       assert.deepEqual(await first('berl', 'Berlin'), ['Berlin', 'Germany']);
       assert.deepEqual(await first('kyiv', 'Kyiv'), ['Kyiv', 'Ukraine']);
-      assert.deepEqual(await first('simferopol', 'Simferopol'), ['Simferopol', '']); // no country at a disputed place
+      assert.deepEqual(await first('simferopol', 'Simferopol'), ['Simferopol', '']); // no country in disputed areas
       assert.deepEqual(await first('Берл', 'Берлин'), ['Берлин', 'Berlin, Germany']);
       assert.deepEqual(await first('ベルリン', 'ベルリン'), ['ベルリン', 'Berlin, Germany']);
       assert.deepEqual(await first('praha', 'Praha'), ['Praha', 'Prague, Czechia']);
-      assert.deepEqual(await first('naga', 'Naga City'), ['Naga City', 'Camarines Sur, Philippines']); // too small for the list of the world, but not for ours
+      assert.deepEqual(await first('naga', 'Naga City'), ['Naga City', 'Camarines Sur, Philippines']); // too small for the world list, but included in the Philippine one
       await page.waitForNetworkIdle();
       const own = asked.filter((url) => url.startsWith('http')).map((url) => decodeURIComponent(url));
       assert.deepEqual(own.filter((url) => /manil|berl|kyiv|simfer|Берл|ベル|prah|naga/i.test(url)), []);
@@ -32,18 +32,18 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     }, { asked });
   });
 
-  test('a name on a Philippine SIM leads home, with its network', () => visit(async (page) => {
+  test('a Philippine SIM brand opens the Philippine map with its network', () => visit(async (page) => {
     assert.deepEqual((await type(page, 'tnt', 'TNT'))[0], ['TNT', 'TNT uses Smart’s network.']);
     await page.keyboard.press('Enter');
     await face(page, 'Philippines');
     await says(page, '#legend h2', 'Smart, estimated 4G signal');
   }));
 
-  test('a town opens with its own name and the middle of it, and the capital of the Philippines with its barangays', () => visit(async (page) => {
+  test('towns open with their name and center, and Manila opens with its barangays', () => visit(async (page) => {
     await type(page, 'berlin', 'Berlin');
     await page.keyboard.press('Enter');
     await place(page, 'Berlin');
-    assert.match(await hash(page), /place=52\.52440,13\.41050$/); // exactly, and not as the list for the search has it
+    assert.match(await hash(page), /place=52\.52440,13\.41050$/); // exact position, not the rounded one from the search list
     await type(page, 'manila', 'Manila');
     await page.keyboard.press('Enter');
     await place(page, 'Manila');
@@ -51,7 +51,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     assert.match(await hash(page), /town=1380600000$/);
   }));
 
-  test('a searched town has the speed of its middle, although the list for the search rounds that to the next square', () => visit(async (page) => {
+  test('a searched town shows the speed at its real center, not at the rounded position', () => visit(async (page) => {
     await type(page, 'nairobi', 'Nairobi');
     await page.keyboard.press('Enter');
     const said = (await place(page, 'Nairobi'))[en.map.speed.title.mobile];
@@ -59,7 +59,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     assert.doesNotMatch(said, /Nearest place/);
   }));
 
-  test('a country and a region open on the map, without a panel, and a network that is on the buttons is chosen', () => visit(async (page) => {
+  test('countries and regions only move the map, and available networks are selected', () => visit(async (page) => {
     assert.deepEqual((await type(page, 'deutschland', 'Deutschland'))[0], ['Deutschland', 'Germany. Show on the map']);
     await page.keyboard.press('Enter');
     await says(page, '#message', 'Germany: tap a place on the map for details.');
@@ -77,7 +77,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     await says(page, '#legend h2', 'Vodafone, estimated 4G signal');
   }));
 
-  test('what the search does not know it says: a network of other places, a post code, and a name with a mistake', () => visit(async (page) => {
+  test('explains networks that are not available here and postal codes, and suggests names for typos', () => visit(async (page) => {
     const none = async (typed, words) => { await page.evaluate(() => { document.querySelector('#search').value = ''; }); await page.type('#search', typed); await says(page, '.found-none', words); };
     await none('telkomsel', 'Telkomsel is a mobile network. Search for a town first');
     await none('10115', 'Postal codes aren’t supported.');
@@ -87,7 +87,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     await place(page, 'Berlin');
   }));
 
-  test('while the list is on its way the search says so, and Enter waits for it', () => visit(async (page) => {
+  test('shows "Loading…" while the list loads, and Enter waits for it', () => visit(async (page) => {
     await page.type('#search', 'berlin');
     await says(page, '.found-none', 'Loading…');
     await page.keyboard.press('Enter');
@@ -95,7 +95,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     await place(page, 'Berlin');
   }, { hold: /towns\/search/, map: true }));
 
-  test('Enter opens nothing that belongs to an earlier word', () => visit(async (page) => {
+  test('Enter ignores results of an earlier query', () => visit(async (page) => {
     await type(page, 'manila', 'Manila');
     await page.evaluate(() => { document.querySelector('#search').value = 'Prague'; });
     await page.keyboard.press('Enter');
@@ -104,15 +104,15 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     assert.equal(await page.$eval('#panel', ({ hidden }) => hidden), true);
   }));
 
-  test('in the Philippines our own places come first, and towns of the world fill the lines below', () => visit(async (page) => {
+  test('on the Philippine map, local places come first and other towns fill the rest', () => visit(async (page) => {
     assert.deepEqual((await type(page, 'manila', 'Manila')).at(0), ['Manila', 'Metro Manila']);
     assert.deepEqual((await type(page, 'jakarta', 'Jakarta')).at(0), ['Jakarta', 'Indonesia']);
   }, { zone: 'Asia/Manila' }));
 
-  test('when the list does not come it says so, and that it did not find a name only when it looked', () => visit(async (page) => {
+  test('distinguishes between a list that did not load and no results', () => visit(async (page) => {
     await page.type('#search', 'berlin');
     await says(page, '.found-none', 'Search didn’t load. Try again.');
-    await pause(500); // the last letter has had its answer too
+    await pause(500); // the last keystroke has been handled too
     page.repair();
     await type(page, 'berlin', 'Berlin');
     await page.evaluate(() => { document.querySelector('#search').value = ''; });
@@ -121,8 +121,8 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
   }, { fail: /towns\/search|ph\/towns/ }));
 
   const SCREENS = [{ width: 320, height: 568 }, { width: 360, height: 640 }, PHONE, { width: 640, height: 360 }, { width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, COMPUTER, { width: 2240, height: 1260 }];
-  test('on every screen each control can be pressed and no word is cut, with a long row, an open place and the introduction', () => visit(async (page) => {
-    /** check() on every screen. */
+  test('controls can be pressed and texts are not cut off on any screen', () => visit(async (page) => {
+    /** Runs a check on all screen sizes. */
     const everywhere = async (what, check) => {
       for (const size of SCREENS) {
         await page.setViewport(size);
@@ -130,7 +130,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
         await soon(async () => assert.deepEqual(...await check(), `${what}, ${size.width} x ${size.height}`));
       }
     };
-    // When the row can be pushed, some of its names lie outside, and an arrow says so.
+    // In a scrolling row, some names are outside the visible part, which an arrow indicates.
     const free = async () => { const names = await page.$$eval('.networks.long label:not(.apart)', (all) => all.map((one) => one.textContent)); return (await hidden(page)).filter((one) => !names.includes(one)); };
     const isFree = async () => [[await cut(page), await free(), await touching(page)], [[], [], []]];
     await everywhere('the introduction', async () => [[await cut(page), await page.$eval('#welcome', (one) => {
@@ -146,7 +146,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     await everywhere('the map', isFree);
   }, { ...COMPUTER, closed: false, hash: `#network=home&${at(PLACES.basel)}` }));
 
-  test('on a phone a town has its streets, and the area of its speed is in sight', () => Promise.all(LOW_STRIPS.map((size) => visit(async (page) => {
+  test('on phones, a town opens at street level with the area of its speed in view', () => Promise.all(LOW_STRIPS.map((size) => visit(async (page) => {
     const { lat, lon, mobile: [figures] } = PLACES.berlin;
     await place(page, 'Berlin');
     await soon(async () => {
@@ -155,7 +155,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     });
   }, { ...size, hash: `#network=speed&${at(PLACES.berlin)}` }))));
 
-  test('three long names stay in one line at the top, with Speed in sight, and every answer in the panel has only one', () => visit(async (page) => {
+  test('long network names stay on one line, with Speed visible', () => visit(async (page) => {
     await place(page, 'Taipei');
     const lines = () => page.evaluate(() => [...document.querySelectorAll('.strength td:last-child, .strength th')].map((one) => { const words = document.createRange(); words.selectNodeContents(one); return [one.tagName, new Set([...words.getClientRects()].map(({ top }) => Math.round(top / 8))).size]; }));
     for (const [size, name] of [[PHONE, 1], [{ width: 320, height: 568 }, 2]]) {
@@ -168,7 +168,7 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
     }
   }, { hash: `#network=speed&${at(PLACES.taipei)}` }));
 
-  test('a browser that is too old says so in words that are true, and one that cannot draw still has the search and the places', async () => {
+  test('old browsers get an explanation, and without WebGL the search and places still work', async () => {
     await Promise.all([
       visit(async (page) => {
         await says(page, '#loading', 'This browser is too old for this map.');
@@ -182,14 +182,14 @@ describe('the search abroad, every screen, and a page without help', { skip: noC
         assert.match((await place(page, 'Berlin'))[en.map.speed.title.mobile], /280 Mbps/);
         await type(page, 'deutschland', 'Deutschland');
         await page.keyboard.press('Enter');
-        await says(page, '#message', 'Germany: search for your town.'); // there is nothing to tap
-        assert.deepEqual(await page.$$eval('.networks, #foot', (all) => all.map((one) => one.hidden)), [true, true]); // they do nothing without a map
+        await says(page, '#message', 'Germany: search for your town.'); // without a map, there's nothing to tap
+        assert.deepEqual(await page.$$eval('.networks, #foot', (all) => all.map((one) => one.hidden)), [true, true]); // no use without a map
         assert.doesNotMatch(await text(page, 'body'), /Loading/);
       }, { before: () => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...more) { return /webgl/.test(kind) ? null : get.call(this, kind, ...more); }; }, map: false }),
     ]);
   });
 
-  test('without internet the world opens again with the place that somebody has seen, and going to the other face says what is wrong', () => website(async ({ page, show, kept, down }) => {
+  test('visited places open offline, and switching modes shows an error', () => website(async ({ page, show, kept, down }) => {
     const drawn = () => page.waitForFunction(() => document.querySelector('#legend').childElementCount && !document.querySelector('#loading'));
     await show(`#network=speed&${at(PLACES.berlin)}`);
     await drawn();

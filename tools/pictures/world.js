@@ -1,37 +1,38 @@
-// The measured mobile speed of the whole world as a picture, for share.js. Equal Earth (Savric, Patterson and Jenny, 2018) shows every country in its true size next to
-// the others, which the map of the website cannot do.
+// Draws the average mobile speeds worldwide for share.js, in the Equal Earth projection (Savric, Patterson and Jenny, 2018). It shows the
+// countries in their true relative size, which the Web Mercator map on the website doesn't.
 
 import { gunzipSync } from 'node:zlib';
 import { toMap } from '../../site/js/projection.js';
 
 const [A, B, C, D] = [1.340264, -0.081106, 0.000893, 0.003796];
-const TOP = 84; // degrees north, and south to the tip of South America: beyond them nobody runs a speed test
+const TOP = 84; // degrees north. BOTTOM is the tip of South America. There are no speed tests beyond them
 const BOTTOM = -57;
-const LEFT = -169; // the picture begins in the Bering Strait
+const LEFT = -169; // the image starts in the Bering Strait
 const LAND = 2048; // squares around the world in data/world/land.bin.gz
 const SQUARES = 1024; // and in far.bin.gz
-const LOOKS = 3; // each way in a pixel
+const LOOKS = 3; // samples per pixel in each direction
 
-/** Where a latitude lies in the projection: the height, and how much wider than the equator its line is drawn. */
+/** A latitude in the projection: y, and `wide`, the x units per radian of longitude. */
 function line(lat) {
   const o = Math.asin((Math.sqrt(3) / 2) * Math.sin((lat * Math.PI) / 180));
   return { y: D * o ** 9 + C * o ** 7 + B * o ** 3 + A * o, wide: (2 * Math.sqrt(3) * Math.cos(o)) / (3 * (9 * D * o ** 8 + 7 * C * o ** 6 + 3 * B * o ** 2 + A)) };
 }
 
-/** What comes after the text at the beginning of a packed file. */
+/** The raw bytes of a .bin.gz file, after its header. */
 const bytesOf = (file) => { const all = gunzipSync(file); return all.subarray(4 + all.readUInt32LE(0)); };
 
-/** land and far: the two files. paint: the colour of the land, and of the five steps. Gives { width, height, data } with four numbers for each pixel. */
+/** land and far: the two files. paint: the colors of the land and the five steps. Returns { width, height, data }, where data has RGBA pixels
+ *  in base64. */
 export function worldPicture({ land: landFile, far: farFile, paint, width }) {
   const [land, far] = [landFile, farFile].map(bytesOf);
   const isLand = (x, y) => { const n = y * LAND + ((x + LAND) % LAND); return y >= 0 && y < LAND && (land[n >> 3] >> (n & 7)) & 1; };
-  // The file has one square too many along every coast.
+  // The land file has one extra square along every coast.
   const isDry = (x, y) => [-1, 0, 1].every((down) => [-1, 0, 1].every((across) => isLand(x + across, y + down)));
 
   const scale = width / (line(0).wide * 2 * Math.PI); // pixels for one unit of the projection
   const [top, bottom] = [line(TOP).y, line(BOTTOM).y];
   const height = Math.round((top - bottom) * scale);
-  // For every line of looks its latitude, from the closest of many.
+  // Lookup table to find the latitude of each line of samples.
   const table = Array.from({ length: 20_000 }, (_, i) => { const lat = BOTTOM + ((TOP - BOTTOM) * i) / 19_999; return { lat, ...line(lat) }; });
   const pixels = Buffer.alloc(width * height * 4);
   const sums = new Float64Array(width * height * 4);

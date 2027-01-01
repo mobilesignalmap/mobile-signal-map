@@ -1,10 +1,9 @@
-// How many of the masts that phones use do our records know, in each country, and does that number fall?
+// Share of the towers used by phones that are in the Mozilla export, by country and period.
 //   node proof/records.js
 //
-// Many Android phones tell which 4G antenna they use, and RTR-Netztest (see tests.js) publishes its number. Divided by 256 it is the number of the mast, as in
-// tools/masts.js. So we can look it up in the records of Mozilla. Each mast counts once in each of the times below. No strength and no distance is in it: this
-// shows how large the part is where we have to say "Not enough data", and how fast it grows. A mast that got a new number counts as unknown, although it may
-// still stand in the same place.
+// Many Android phones report the number of the 4G antenna they use, and RTR-Netztest (see tests.js) publishes it. Divided by 256, it's the
+// number of the tower, as in tools/masts.js. Each tower counts once per period. Signal strength and distance aren't considered: this only
+// shows how many towers are missing, and how fast that grows. A renumbered tower counts as missing, even if it's still in the same place.
 
 import { COUNTRY } from '../site/js/country.js';
 import { quote, rowsOf } from '../tools/lib/duckdb.js';
@@ -15,7 +14,7 @@ import { EXPORT_COLUMNS } from '../tools/masts.js';
 import { countryFinder } from './abroad.js';
 import { keep, percent, show } from './shares.js';
 
-const ENOUGH = 100; // masts that phones used
+const ENOUGH = 100; // towers used by phones that a country needs in a period
 const PERIODS = { '2018 to 2021': ['2018-01', '2021-12'], '2022 to 2024-03': ['2022-01', '2024-03'], '2024-04 to 2025-09': ['2024-04', '2025-09'], 'since 2025-10': ['2025-10', '9999-12'] };
 
 const codes = ['world', COUNTRY].flatMap((name) => readJson(root, 'networks', `${name}.json`).networks.flatMap((network) => network.codes.map((code) => code.split('-').map(Number))));

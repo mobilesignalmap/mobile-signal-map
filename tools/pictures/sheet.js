@@ -1,4 +1,5 @@
-// node tools/pictures/sheet.js   Puts the finished logo files and the marks of the levels on one sheet, in every size: build/shots/logo-sheet.png
+// Renders the logo files and level icons in every size on one sheet, build/shots/logo-sheet.png.
+//   node tools/pictures/sheet.js
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { open } from './browser.js';

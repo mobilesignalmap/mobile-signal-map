@@ -1,4 +1,4 @@
-// The reports made in this browser, and the buttons that delete them.
+// The reports made in this browser, with buttons to delete them.
 
 import { KEEP_WEEKS, LEVELS } from '../core/rules.js';
 import { h, refill } from './dom.js';
@@ -27,7 +27,7 @@ export function minePage() {
 
   async function sendNow() {
     status.textContent = t('mine.sending');
-    status.focus(); // the button may be gone in a moment
+    status.focus(); // the button may disappear
     await outbox.flush();
     status.textContent = t(outbox.reports().some(({ state }) => state === 'waiting') ? 'mine.stillWaiting' : 'mine.noneWaiting');
   }
@@ -44,7 +44,7 @@ export function minePage() {
   draw();
   document.addEventListener('reports', function again() {
     if (list.isConnected) draw();
-    else document.removeEventListener('reports', again); // the reader is on another page now
+    else document.removeEventListener('reports', again); // another page is open now
   });
   return [h('h1', { tabindex: '-1' }, t('mine.title')), status, list, below, h('p', { class: 'small' }, t('mine.about', { weeks: KEEP_WEEKS }))];
 }
@@ -60,7 +60,7 @@ function item({ code, place, brand, level, day, state }, remove) {
       asked(t('mine.delete'), t('mine.sure'), remove)));
 }
 
-/** A button that asks once more. The browser's own question box is blocked inside some apps, so this one is ours. */
+/** A button that asks for confirmation. Some in-app browsers block confirm(), so this one is part of the page. */
 function asked(label, question, yes) {
   const box = h('div', { class: 'asked' });
   const close = () => box.replaceChildren(h('button', { type: 'button', class: 'link', onclick: open }, label));

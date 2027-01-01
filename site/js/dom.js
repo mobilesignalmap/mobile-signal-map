@@ -1,9 +1,9 @@
-// Small helpers to build the page. Text always goes in as text, never as HTML.
+// DOM helpers. Text is always added as text, never as HTML.
 
-/** h('a', { href: '#' }, 'Home'). An attribute that starts with "on" is a listener; null and false are left out. */
+/** h('a', { href: '#' }, 'Home'). Attributes that start with "on" are listeners. null and false are skipped. */
 export const h = (tag, attributes, ...children) => build(document.createElement(tag), attributes, children);
 
-/** The same for the parts of a drawing: s('svg', { viewBox: '0 0 32 32' }, s('path', { d })). */
+/** The same for SVG: s('svg', { viewBox: '0 0 32 32' }, s('path', { d })). */
 export const s = (tag, attributes, ...children) => build(document.createElementNS('http://www.w3.org/2000/svg', tag), attributes, children);
 
 function build(element, attributes, children) {
@@ -16,12 +16,12 @@ function build(element, attributes, children) {
   return element;
 }
 
-/** Puts new content into an element. A child may be a list, or false or null for "nothing". */
+/** Replaces the content of an element. Children can be lists. null and false are skipped. */
 export const refill = (element, ...children) => element.replaceChildren(...real(children));
 
 const real = (children) => children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false);
 
-/** A colour of css/tokens.css. */
+/** A color from css/tokens.css. */
 export const color = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
 
 const ICONS = {

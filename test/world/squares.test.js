@@ -1,4 +1,4 @@
-// The squares of the speeds as the browser draws them, with the made-up world of small-world.js.
+// Browser test for how speed squares are drawn, with the test data of small-world.js.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { toMap } from '../../site/js/projection.js';
@@ -7,12 +7,12 @@ import { visit } from '../site/abroad.js';
 import { PLACES } from '../site/small-world.js';
 import { PHONE, pause } from '../site/visit.js';
 
-test('close by, a square of few phones covers a quarter of its place, so a reader can tell it from the others', { skip: noChrome }, () => {
+test('zoomed in, squares with few devices cover a quarter of their area', { skip: noChrome }, () => {
   const [zoom, { lat, lon }] = [12, PLACES.berlin];
   return visit(async (page) => {
     await page.waitForNetworkIdle();
     await pause(500);
-    // The square of size 14 around Berlin has 16 small ones, in four rows. Every third one is of few phones, from the first one on.
+    // The zoom 14 tile around Berlin has 16 small tiles in four rows. Every third one has few devices, starting with the first.
     const dot = (512 * 2 ** zoom) / 2 ** 16; // pixels
     const [left, top] = toMap(lon, lat).map((at, i) => (Math.floor(at * 2 ** 14) * 4 - at * 2 ** 16) * dot + [PHONE.width, PHONE.height][i] / 2);
     const picture = await page.screenshot({ encoding: 'base64' });

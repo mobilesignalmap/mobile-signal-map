@@ -1,4 +1,4 @@
-// What leaves the browser when somebody reports, and what is deleted.
+// Tests for js/outbox.js, which queues, sends and deletes reports.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { dayNumber, weekOf } from '../../core/week.js';
@@ -34,7 +34,7 @@ const report = (id, more = {}) => ({
 });
 const tokens = ([, { votes }]) => votes.map(({ token }) => token);
 
-test('a report becomes one vote for each area, and carries nothing else', async () => {
+test('a report becomes one vote per area, with no other data', async () => {
   const { outbox, sent, states } = setUp();
   outbox.add(report('a'));
   await outbox.flush();
@@ -50,7 +50,7 @@ test('a report becomes one vote for each area, and carries nothing else', async 
   assert.equal(sent.length, 1, 'nothing is sent twice');
 });
 
-test('without internet, or while the server is closed or busy, a report waits', async () => {
+test('reports wait while offline or while the server is closed or busy', async () => {
   const { outbox, states } = setUp(['offline', 503, 429, 500, 404]);
   outbox.add(report('a'));
   for (let i = 0; i < 5; i++) {
@@ -61,7 +61,7 @@ test('without internet, or while the server is closed or busy, a report waits', 
   assert.deepEqual(states(), ['sent']);
 });
 
-test('a report the server refuses is not sent again, and does not block the next one', async () => {
+test('a rejected report is not sent again and does not block the next one', async () => {
   for (const answer of [400, 413]) {
     const { outbox, sent, states } = setUp([answer]);
     outbox.add(report('a'));
@@ -73,7 +73,7 @@ test('a report the server refuses is not sent again, and does not block the next
   }
 });
 
-test('several reports from one phone make one vote per area, by the rule in core/vote.js', async () => {
+test('several reports from one phone become one vote per area, as in core/vote.js', async () => {
   const { outbox, sent } = setUp();
   outbox.add(report('a', { day: TODAY - 1, level: 0, inside: true, usual: true }));
   outbox.add(report('b', { level: 3, inside: false, usual: null, powercut: true, areas: ['ph:0500506002', 'ph:0500506000'] }));
@@ -84,7 +84,7 @@ test('several reports from one phone make one vote per area, by the rule in core
   assert.equal(tokens(sent[0])[1], townVote.token, 'the town still hears one voice');
 });
 
-test('deleting: the server forgets the votes, also when it is told later', async () => {
+test('deletions reach the server, even if the first attempt fails', async () => {
   const { outbox, sent, answers } = setUp();
   outbox.add(report('a'));
   await outbox.flush();
@@ -98,7 +98,7 @@ test('deleting: the server forgets the votes, also when it is told later', async
   assert.deepEqual(sent.at(-1), ['/v1/forget', { tokens: tokens(sent[0]) }]);
 });
 
-test('deleting one of two reports from the same town leaves the voice of the other', async () => {
+test('deleting one of two reports from a town sends the vote of the other again', async () => {
   const { outbox, sent } = setUp();
   outbox.add(report('a'));
   outbox.add(report('b', { level: 3, usual: null, areas: ['ph:0500506002', 'ph:0500506000'] }));
@@ -110,7 +110,7 @@ test('deleting one of two reports from the same town leaves the voice of the oth
   assert.equal(sent.length, 4);
 });
 
-test('deleting one of two reports from the same place: we say "deleted" only when the server has forgotten it', async () => {
+test('deleting one of two reports from a place waits until the server has confirmed it', async () => {
   const { outbox, sent, answers, states } = setUp();
   outbox.add(report('a'));
   outbox.add(report('b', { level: 3, usual: null }));
@@ -119,7 +119,7 @@ test('deleting one of two reports from the same place: we say "deleted" only whe
   answers.push('offline');
   await outbox.flush();
   assert.equal(outbox.toForget(), 2);
-  answers.push(200, 503); // the server is closed: it takes deletions and no votes
+  answers.push(200, 503); // a closed server accepts deletions but no votes
   await outbox.flush();
   assert.equal(outbox.toForget(), 0);
   assert.deepEqual(sent.at(-2), ['/v1/forget', { tokens: tokens(sent[0]) }]);
@@ -128,7 +128,7 @@ test('deleting one of two reports from the same place: we say "deleted" only whe
   assert.deepEqual([states(), sent.at(-1)[1].votes[0].level], [['sent'], 3]);
 });
 
-test('deleting a report while another one from the same place is being sent keeps the voice of the other', async () => {
+test('deleting a report while another from the same place is being sent keeps the other', async () => {
   const { outbox, sent, answers, states } = setUp();
   outbox.add(report('a'));
   await outbox.flush();
@@ -143,7 +143,7 @@ test('deleting a report while another one from the same place is being sent keep
   assert.deepEqual([states(), sent[3][1].votes[0].level], [['sent'], 3]);
 });
 
-test('deleting works for a report nobody got, one whose answer was lost, and one that is on its way', async () => {
+test('deletes reports that were never sent, got no response, or are being sent', async () => {
   const never = setUp();
   never.outbox.add(report('a'));
   never.outbox.remove('a');
@@ -168,10 +168,10 @@ test('deleting works for a report nobody got, one whose answer was lost, and one
   assert.deepEqual(underway.states(), []);
 });
 
-test('two tabs: what one deletes while the other is still sending it does not stay on the server', async () => {
+test('two tabs: a report deleted in one tab while the other sends it is removed from the server', async () => {
   const kept = new Map();
   const storage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
-  /** A tab with a line that brings votes to the server only after wait. lost: the answer never comes back. */
+  /** An outbox whose votes reach the server after `wait` ms. With `lost`, the response never arrives. */
   const tab = (server, wait = 0, lost = false) => openOutbox({ storage, today: () => weekOf('2026-12-29'), send: async (path, { votes, tokens }) => {
     if (votes) await new Promise((resolve) => setTimeout(resolve, wait));
     votes?.forEach((vote) => server.set(vote.token, vote));
@@ -190,7 +190,7 @@ test('two tabs: what one deletes while the other is still sending it does not st
     const [map, mine] = [tab(server, 100, lost), tab(server)];
     map.add(report('a'));
     await during(map, () => { mine.removeAll(); return mine.flush(); });
-    await mine.flush(); // the next page that opens
+    await mine.flush(); // the next page that's opened
     assert.deepEqual([server.size, mine.toForget()], [0, 0], lost ? 'the answer was lost' : 'the answer came');
   }
 
@@ -203,7 +203,7 @@ test('two tabs: what one deletes while the other is still sending it does not st
   assert.deepEqual([...server.values()].map(({ level, inside }) => [level, inside]), [[3, 3], [3, 3]], 'only what the other report says');
 });
 
-test('deleting everything also makes the next report come from a stranger', async () => {
+test('deleting everything creates a new secret for later reports', async () => {
   const { outbox, sent } = setUp();
   outbox.add(report('a'));
   outbox.add(report('b', { network: 'smart' }));
@@ -216,14 +216,14 @@ test('deleting everything also makes the next report come from a stranger', asyn
   assert.notEqual(tokens(sent[3])[0], tokens(sent[0])[0]);
 });
 
-test('reports older than the server keeps them leave the list', () => {
+test("reports past the server's 52 weeks are removed from the list", () => {
   const { outbox } = setUp();
   outbox.add(report('old', { day: TODAY - 53 * 7 }));
   outbox.add(report('kept', { day: TODAY - 52 * 7 }));
   assert.deepEqual(outbox.reports().map(({ id }) => id), ['kept']);
 });
 
-test('the pretend server of --serve takes reports and forgets them', async (t) => {
+test('the test server of --serve accepts and deletes reports', async (t) => {
   const { server, votes } = await serveSite({ dir: site.dir, data: site.data, port: 0 });
   t.after(() => server.close().closeAllConnections());
   const address = `http://127.0.0.1:${server.address().port}`;

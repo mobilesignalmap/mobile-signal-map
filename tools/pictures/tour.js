@@ -1,6 +1,8 @@
-// node tools/pictures/tour.js   Draws the moving picture of the README from the real page, once as a computer shows it and once as a phone does, and for each a still one for people who
-// asked their system for less motion: somebody searches Berlin, chooses a network, and then searches a barangay. It needs img2webp, which is in the package "webp" of Homebrew and Debian.
-// The picture shows Ookla's speeds, so it lies in brand/ookla, under their licence. Draw it again with every new quarter.
+// Records the README animation from the real page, in a computer and a phone version, each with a still image for people who prefer reduced
+// motion. It searches for Berlin, selects a network, and then searches for a barangay.
+//   node tools/pictures/tour.js
+// Needs img2webp, from the package "webp" in Homebrew and Debian.
+// The animation shows Ookla's speeds, so it's in brand/ookla, under its license. It has to be recorded again every quarter.
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,15 +10,16 @@ import { join } from 'node:path';
 import { buildSite, serveSite } from '../site.js';
 import { open } from './browser.js';
 
-// from: what the map shows at first. middle: of the part of the map that an open place leaves free.
+// from: where the map starts. middle: the center of the map area that isn't covered by an open place, in pixels.
 const SIZES = [
   { name: 'readme-tour', width: 960, height: 600, scale: 5 / 3, from: '1.5/40/10', middle: [680, 290] },
   { name: 'readme-tour-phone', width: 390, height: 720, scale: 2, from: '1.2/40/10', middle: [195, 215] },
 ];
-const STEP = 70; // milliseconds between two pictures while something moves
+const STEP = 70; // milliseconds between frames while something moves
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Runs in the page before its own scripts. The page gets a clock that stands still until we move it on, so the picture runs smoothly however slow the computer is. */
+/** Runs in the page before its own scripts. Replaces the clock with one that only advances with tick(), so the animation is smooth even on a
+ *  slow computer. */
 function holdTheClock() {
   localStorage.setItem('mobile-signal-map-welcome', 'closed');
   let [now, last] = [performance.now(), 0];
@@ -42,7 +45,7 @@ function holdTheClock() {
 async function tour(address, { name, width, height, scale, from, middle }) {
   const folder = mkdtempSync(join(tmpdir(), 'mobile-signal-map-tour-'));
   const out = (file) => join(import.meta.dirname, '../../brand/ookla', file);
-  const browser = await open(); // one for each size, because Chrome lets a page rest while another one lies in front of it
+  const browser = await open(); // one per size, because Chrome pauses pages that are behind another one
   const page = await browser.newPage();
   const phone = width < 700;
   await page.setViewport({ width, height, deviceScaleFactor: scale, isMobile: phone, hasTouch: phone });
@@ -53,15 +56,15 @@ async function tour(address, { name, width, height, scale, from, middle }) {
   await page.evaluate(() => { window.hold(); document.head.insertAdjacentHTML('beforeend', '<style>* { caret-color: transparent !important; outline: none !important; }</style>'); });
 
   const frames = []; // [file, milliseconds]
-  /** Until everything that the page has asked for is there and drawn. */
+  /** Waits until everything the page has requested is loaded and drawn. */
   const settle = async () => { for (let i = 0; i < 3; i++) { await page.waitForNetworkIdle({ idleTime: 50, timeout: 30_000 }); await page.evaluate(() => window.tick(0)); await pause(20); } };
-  /** One picture that stays for so long. */
+  /** Adds one frame that's shown for `ms` milliseconds. */
   const show = async (ms) => {
     const file = join(folder, `${String(frames.length).padStart(3, '0')}.png`);
     await page.screenshot({ path: file });
     frames.push([file, ms]);
   };
-  /** What moves by itself, for so long. */
+  /** Records `ms` milliseconds of motion. */
   const play = async (ms) => { for (let at = 0; at < ms; at += STEP) { await page.evaluate((step) => window.tick(step), STEP); await settle(); await show(STEP); } };
   const search = async (name) => {
     await page.focus('#search');
@@ -79,7 +82,7 @@ async function tour(address, { name, width, height, scale, from, middle }) {
   await play(140);
   await show(300);
   await page.mouse.move(...middle);
-  for (let i = 0; i < 11; i++) { await page.mouse.wheel({ deltaY: 600 }); await play(STEP); } // farther away, as two fingers do it on a phone
+  for (let i = 0; i < 11; i++) { await page.mouse.wheel({ deltaY: 600 }); await play(STEP); } // zooms out, like a pinch on a phone
   await play(420);
   await show(1500);
   await page.screenshot({ path: out(`${name}-still.webp`), type: 'webp', quality: 88 });

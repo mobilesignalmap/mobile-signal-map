@@ -1,4 +1,4 @@
-// The form of networks/world.json, so that a stranger can correct a name in one place and nothing else breaks.
+// Checks the format of networks/world.json, which is edited by contributors.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,46 +9,46 @@ import { root } from '../needs.js';
 
 const text = readFileSync(join(root, 'networks/world.json'), 'utf8');
 const list = JSON.parse(text);
-const LONGEST = 20; // letters that a button on a small phone can hold
+const LONGEST = 20; // characters that fit on a button on a small phone
 
-test('a line is a network, with a source and a day', () => {
+test('every entry is one line with a network, source and date', () => {
   const lines = text.split('\n').filter((line) => line.startsWith('  {"name"'));
-  assert.equal(lines.length, list.networks.length); // one line each, so that a change is easy to see
+  assert.equal(lines.length, list.networks.length); // one line per entry keeps diffs readable
   assert.deepEqual(lines.map((line) => JSON.parse(line.replace(/,$/, ''))), list.networks);
   for (const { name, countries, codes, source, checked, note, ...more } of list.networks) {
     const who = `${name}, ${countries}`;
     assert.deepEqual(more, {}, who);
-    assert.ok(name === name.trim() && name.length > 0 && name.length <= LONGEST, `${who}: a name has 1 to ${LONGEST} letters`);
+    assert.ok(name === name.trim() && name.length > 0 && name.length <= LONGEST, `${who}: name must have 1 to ${LONGEST} characters`);
     assert.match(idOf(name), /^[a-z0-9]+(-[a-z0-9]+)*$/, who);
-    assert.ok(countries.length && countries.every((country) => /^[A-Z]{2}$/.test(country)), `${who}: countries have two large letters`);
-    assert.ok(codes.length && codes.every((code) => /^[2-7]\d\d-(0|[1-9]\d{0,2})$/.test(code)), `${who}: a code is written 262-1, without zeros in front`);
-    assert.match(source, /^(https?:\/\/\S+$|seen on phones, RTR-Netztest, 20\d\d-\d\d)/, `${who}: where can we see the name?`);
-    assert.ok(/^20\d\d-\d\d-\d\d$/.test(checked) && !Number.isNaN(Date.parse(checked)) && checked >= '2026-12-01', `${who}: when did somebody look?`);
+    assert.ok(countries.length && countries.every((country) => /^[A-Z]{2}$/.test(country)), `${who}: countries must be two-letter codes in capitals`);
+    assert.ok(codes.length && codes.every((code) => /^[2-7]\d\d-(0|[1-9]\d{0,2})$/.test(code)), `${who}: codes must look like 262-1, without leading zeros`);
+    assert.match(source, /^(https?:\/\/\S+$|seen on phones, RTR-Netztest, 20\d\d-\d\d)/, `${who}: source must be a link that shows the name`);
+    assert.ok(/^20\d\d-\d\d-\d\d$/.test(checked) && !Number.isNaN(Date.parse(checked)) && checked >= '2026-12-01', `${who}: checked must be a date like 2026-12-31`);
     assert.ok(note === undefined || note.length > 10, who);
   }
 });
 
-test('the lines stand in the order of the names', () => {
+test('entries are sorted by name', () => {
   const { compare } = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
   const names = list.networks.map(({ name }) => name);
   const wrong = names.findIndex((name, i) => i && compare(names[i - 1], name) > 0);
-  assert.equal(wrong, -1, `${names[wrong - 1]} or ${names[wrong]} is not in its place: they stand next to each other, and the list goes by the alphabet`);
+  assert.equal(wrong, -1, `not in alphabetical order: ${names[wrong - 1]}, ${names[wrong]}`);
 });
 
-test('the same name is written in the same way everywhere, because it is one network on the map', () => {
+test('a network has the same spelling in all entries', () => {
   for (const [id, some] of Map.groupBy(list.networks, ({ name }) => idOf(name))) assert.equal(new Set(some.map(({ name }) => name)).size, 1, `${id}: ${some.map(({ name }) => name)}`);
 });
 
-test('a code stands in one line, or in two with a note that says who shares it', () => {
+test('a code is used once, or twice with a note about who shares it', () => {
   const lines = Map.groupBy(list.networks.flatMap((line) => line.codes.map((code) => ({ ...line, code }))), ({ code }) => code);
   for (const [code, some] of lines) {
     if (some.length === 1) continue;
     assert.ok(some.length === 2 && idOf(some[0].name) !== idOf(some[1].name), `${code}: ${some.map(({ name }) => name)}`);
-    assert.ok(some.every(({ note }) => note), `${code} stands in the lines ${some.map(({ name }) => name).join(' and ')} without a note`);
+    assert.ok(some.every(({ note }) => note), `${code} is shared by ${some.map(({ name }) => name).join(' and ')}, so both need a note`);
   }
 });
 
-test('no code of a country at war, of one from which Ookla gives out no tests, or of the Philippines, which has a list of its own', () => {
+test('no codes from countries at war, countries without Ookla data, or the Philippines', () => {
   for (const part of [list.leftOut, list.untested]) assert.ok(part.why.length > 40);
   const refused = new Set([...Object.values(list.leftOut.countries), ...Object.values(list.untested.countries), 515]);
   for (const { name, codes } of list.networks) for (const code of codes) assert.ok(!refused.has(Number(code.split('-')[0])), `${code} ${name}`);
@@ -56,7 +56,7 @@ test('no code of a country at war, of one from which Ookla gives out no tests, o
   for (const { name, countries: some } of list.networks) assert.deepEqual(some.filter((one) => countries.has(one)), [], name);
 });
 
-test('a network that we left out on purpose has a reason and a source, and does not come back under its name or its code', () => {
+test('excluded networks have a reason and source, and are not in the list', () => {
   assert.ok(list.notListed.why.length > 40);
   for (const { name, countries, codes, why, source, ...more } of list.notListed.networks) {
     assert.deepEqual(more, {}, name);
@@ -67,11 +67,11 @@ test('a network that we left out on purpose has a reason and a source, and does 
   assert.ok(list.notListed.networks.some(({ name }) => name === 'FirstNet')); // only for first responders
 });
 
-test('a note says why, and does not point to lists that are not in the file or tell how it was made', () => {
+test('notes do not refer to other lists or past edits', () => {
   for (const { name, note = '' } of list.networks) assert.doesNotMatch(note, /\bsee "?(closed|unsure)|taken out|by mistake|not on the list and|\blead\b/i, name);
 });
 
-test('what the tools make of it: one network for each name, and each code with its line', () => {
+test('readWorld() returns one network per name, and every code with its entry', () => {
   const line = (name, countries, codes) => ({ name, countries, codes, source: 'https://example.org/', checked: '2026-12-31' });
   const { networks, codes, lines, leftOut } = readWorld({
     leftOut: { countries: { YE: 421 } }, networks: [line('Vodafone', ['DE'], ['262-2', '262-4']), line('AT&T', ['US'], ['310-410']), line('+Móvil', ['PA'], ['714-1']), line('Vodafone', ['NL'], ['204-4'])],
@@ -81,11 +81,11 @@ test('what the tools make of it: one network for each name, and each code with i
   assert.deepEqual([lines, leftOut], [[['DE'], ['US'], ['PA'], ['NL']], ['YE']]);
 });
 
-test('the list of the world is not taken for a country of ours', () => {
+test('networks/world.json is not read as a country file', () => {
   assert.ok(ownNetworks().every(({ country }) => /^[a-z]{2}$/.test(country)));
 });
 
-test('how often the estimate was right: only countries of the list, in tenths', () => {
+test('accuracy only covers listed countries, in tenths', () => {
   const { others, number, range, never } = readTested(readWorld());
   assert.ok(others.length === 2 && others[0] <= others[1] && others.every((one) => one > 0 && one <= 10));
   for (const [country, right] of Object.entries(number)) assert.ok(Number.isInteger(right) && right >= 0 && right <= 10, country);
@@ -93,7 +93,7 @@ test('how often the estimate was right: only countries of the list, in tenths', 
   assert.equal(new Set(all).size, all.length);
   const ours = new Set(list.networks.flatMap(({ countries }) => countries));
   assert.deepEqual(all.filter((country) => !ours.has(country)), []);
-  // The page has a sentence for each kind, and in each is every country of the file.
+  // The page has a text for each kind, and every country of the file belongs to one.
   const { countries } = JSON.parse(readFileSync(join(root, 'networks/world-tested.json'), 'utf8'));
   for (const [kind, some] of Object.entries({ number: Object.keys(number), range, never })) {
     assert.deepEqual([...some].sort(), Object.keys(countries).filter((country) => countries[country].show === kind && ours.has(country)).sort());

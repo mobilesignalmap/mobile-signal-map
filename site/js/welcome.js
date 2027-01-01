@@ -1,4 +1,4 @@
-// The introduction: a small sheet on phones, a dialog on computers. It opens by itself until somebody has closed it once.
+// The introduction: a sheet on phones, a dialog on computers. It opens by itself until it has been closed once.
 
 import { h, icon, refill } from './dom.js';
 import { logo, town } from './pictures.js';
@@ -6,7 +6,7 @@ import { t } from './words.js';
 
 const KEY = 'mobile-signal-map-welcome';
 
-/** Whether it may open by itself. Not where the browser keeps nothing: there it would come back on every visit. */
+/** Whether it may open by itself. Not without local storage, because it would come back on every visit. */
 export function isNew() {
   try {
     if (localStorage.getItem(KEY) === 'closed') return false;
@@ -18,27 +18,29 @@ export function isNew() {
 }
 
 function keepClosed() {
-  try { localStorage.setItem(KEY, 'closed'); } catch { /* then it does not open by itself anyway */ }
+  try { localStorage.setItem(KEY, 'closed'); } catch { /* without storage it doesn't open by itself anyway */ }
 }
 
-/** locate() runs after "Use my location", and closed(byKeys) after every way out. shared: the reader came with a link to a place. Then the way there is the
- *  main one, and the introduction names the place once somebody calls the function that this gives back. world: the map begins with the world. Then
- *  philippines() leads to the country that it knows best. */
+/**
+ * locate() runs after "Use my location", and closed(byKeys) whenever the introduction closes.
+ * shared: the visitor opened a link to a place. The button to that place is the main one then, and the returned function
+ * sets the name of the place. world: the map starts with the world, and philippines() switches to the Philippine map.
+ */
 export function openWelcome({ networks, world, philippines, shared, locate, closed }) {
-  let place = ''; // the name of the shared one, once we know it
-  let isNear = false; // or that of the nearest town
+  let place = ''; // name of the shared place, once it's loaded
+  let isNear = false; // whether that's the name of the nearest town
   let byKeys = false;
-  const leave = () => { keepClosed(); dialog.close(); }; // at once: the event 'close' comes a moment later, perhaps after a reload
+  const leave = () => { keepClosed(); dialog.close(); }; // right away, because the "close" event comes later, maybe after a reload
   const dialog = h('dialog', {
     id: 'welcome', class: shared && 'shared', 'aria-labelledby': 'welcome-title',
-    onclick: ({ target }) => target === dialog && leave(), // the click was beside the sheet
+    onclick: ({ target }) => target === dialog && leave(), // a click next to the sheet
     onkeydown: () => { byKeys = true; },
     onpointerdown: () => { byKeys = false; },
   });
 
   function draw() {
     const names = networks?.map(({ name }) => name).join(', ');
-    const own = (key, values) => t(`${world ? 'world.' : ''}welcome.${key}`, values); // what is different in the world
+    const own = (key, values) => t(`${world ? 'world.' : ''}welcome.${key}`, values); // texts that differ on the world map
     const row = (kind) => h('li', {}, town(kind === 'speed' ? 'mobile' : kind), h('div', {}, h('b', {}, kind === 'signal' ? own('signal.name', { names }) : t(`welcome.${kind}.name`)), h('p', {}, t(`welcome.${kind}.text`)),
       kind !== 'none' && h('p', { class: 'small' }, kind === 'signal' ? own('signal.more') : t(`welcome.${kind}.more`))));
     const way = (main, onclick, ...content) => h('button', { type: 'button', class: main ? 'button main' : 'button', onclick }, content);
@@ -56,7 +58,7 @@ export function openWelcome({ networks, world, philippines, shared, locate, clos
 
   draw();
   dialog.addEventListener('close', () => {
-    keepClosed(); // after Escape
+    keepClosed(); // for the Escape key
     dialog.remove();
     closed(byKeys);
   });

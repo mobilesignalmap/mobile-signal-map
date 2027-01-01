@@ -1,7 +1,7 @@
-// The world outside of the Philippines: what the map draws there, which networks phones recorded around a place, how fast it was, and what phones showed of 5G.
-// It opens when the map gets there, and nobody else loads it. The names of places are in towns.js, and the sentences in there.js.
+// The map outside the Philippines: what it draws, which networks were recorded around a place, its speeds, and where 5G was
+// detected. Only loaded when the map gets there. Place names are in towns.js, and the text in there.js.
 //
-// Nothing here knows the border of a country.
+// Nothing in here uses the borders of countries.
 
 import { color } from './dom.js';
 import { once, readJson } from './files.js';
@@ -13,28 +13,32 @@ import { levelAt } from './strength.js';
 import { gridOf, STREETS, WorldLayer } from './world-layer.js';
 import { inView, keepTile, placeOf, readTile, tileName, tileNow } from './world-tiles.js';
 
-const LAND = 2048; // squares of our land around the world
-const AT = 12; // the size of the squares that have a list of networks, about 10 km
-const EDGE = 2; // dots that a grid has more on every side
-const NEXT_KM = 60; // what is farther away than this says nothing about a place
-const AROUND_KM = 20; // the buttons show the networks this far around the middle of the map, or farther: see app.js
+const LAND = 2048; // width of the land grid
+const AT = 12; // zoom of the tiles that have a list of networks, about 10 km wide
+const EDGE = 2; // extra cells on each side of a grid
+const NEXT_KM = 60; // anything farther away than this isn't used for a place
+const AROUND_KM = 20; // the buttons show the networks within this distance of the center of the map, or more, see app.js
 const GLOBE_KM = 40075;
 
-// In the files of a set of speeds, the byte of a square is the step of its colour, 1 to 10, or 0 or 11 where too few phones tested. And then there are two more: where
-// Ookla gave out many tests at the end of 2025 and none in the newest quarter, and where many people live and it never had one.
+// In the speed files, a square has its color step, 1 to 10, or 0 or 11 if it has too few devices. The two values below are
+// for areas where Ookla published many tests at the end of 2025 and none in the newest quarter, and for populated areas
+// where it never had any.
 const WITHHELD = { 12: 'stopped', 13: 'never' };
-// In the lists of networks, a square has the number of its list, or one of these.
+// In the lists of networks, a tile has the number of its list, or this value in a leftOut country. Other values are in
+// docs/design.md.
 const LEFT_OUT = 65535;
 
 const bitOf = (bytes, n) => (bytes[n >> 3] >> (n & 7)) & 1;
-/** Whether a list of bits, one for each square with `figures` figures, has the one with this name. */
+/** Reads a list with one bit for each tile of this many digits. Returns a function that looks up a tile name. */
 const listed = (bits, figures) => (name) => { const [column, row] = placeOf(name); return bitOf(bits, row * 2 ** figures + column) === 1; };
 
 const signalFile = (name) => `data/world/signal/16/${name}.bin.gz`;
 
-/** What the map draws comes in levels, from the farthest to the closest: { size, file, width, edge, from, path, exists }. size: the squares or dots, of which
- *  2^size go around the world. file: the figures in the name of a file. width: the squares of a file from side to side. from: the zoom from which on it is
- *  shown. path(name) is where the file lies, and exists(name) says whether there is one. */
+/**
+ * The map is drawn in levels, from coarse to fine: { size, file, width, edge, from, path, exists }.
+ * size: zoom of the squares or cells, 2^size of them go around the world. file: digits in the file names. width: squares
+ * along one side of a file. from: the first zoom that uses it. path(name): where the file is. exists(name): whether there is one.
+ */
 function speedLevels(set, far) {
   const folder = `data/ookla/world/${set}`;
   const [four, eight] = [new Set(), new Set()];
@@ -58,7 +62,7 @@ const readSpeeds = (set) => once(`speeds ${set}`, async () => {
 
 const readLand = () => once('land', async () => (await readTile('data/world/land.bin.gz')).bytes);
 
-/** Everything about the world, once: see what it gives back at the end. */
+/** Opens the data of the world once. What it returns is at the end. */
 export const openWorld = () => once('world', async () => {
   const { head, bytes } = await readTile('data/world/signal/index.bin.gz');
   const { networks, until, tested, leftOut, untested, here, fiveg } = head;
@@ -77,10 +81,10 @@ export const openWorld = () => once('world', async () => {
   let map;
   let shown = null;
 
-  /** Asks for the files that the view needs, the ones in the middle first. Gives a promise for all of them. */
+  /** Loads the files for the current view, center first. Resolves when all of them are there. */
   async function load() {
-    if (!layer.map) return; // the map has not been here yet
-    if (!layer.land) readLand().then((bytes) => { layer.land = { bytes, width: LAND }; map.triggerRepaint(); }, () => {}); // after the colours, because they are what somebody waits for
+    if (!layer.map) return; // not on the map yet
+    if (!layer.land) readLand().then((bytes) => { layer.land = { bytes, width: LAND }; map.triggerRepaint(); }, () => {}); // after the colors, because visitors are waiting for those
     if (!shown) return;
     const level = shown.levels.findLast(({ from }) => map.getZoom() >= from);
     await Promise.all(inView(layer.view(), level.file).filter(({ name }) => level.exists(name) && !tileNow(level.path(name))).map(async ({ name }) => {
@@ -89,7 +93,10 @@ export const openWorld = () => once('world', async () => {
     }));
   }
 
-  /** The squares with a list of networks around a position, the one in the middle first: [{ number, ids, km }], where number is that of the list (see LEFT_OUT). */
+  /**
+   * The tiles with a list of networks around a position, center first: [{ number, ids, km }]. number: the number of the
+   * list (see LEFT_OUT).
+   */
   async function listsAround(lon, lat, km) {
     const [x, y] = toMap(lon, lat);
     const reach = km / (GLOBE_KM * Math.cos((lat * Math.PI) / 180));
@@ -106,16 +113,16 @@ export const openWorld = () => once('world', async () => {
   return {
     until, tested, leftOut, untested, townsExist,
 
-    /** Puts the layer on the map, under the layer `before`. water: a promise that ends when the background map has its own. */
+    /** Adds the layer to the map, below the layer `before`. water: resolves once the basemap has drawn its water. */
     addTo(to, before, water) {
       to.addLayer(layer, before);
       layer.isBare = true;
       if (to.getLayer('water')) water.then(() => { layer.isBare = false; to.triggerRepaint(); });
       for (const { id, source, minzoom = 0, maxzoom = 24 } of to.getStyle().layers) if (source === 'openmaptiles') to.setLayerZoomRange(id, Math.max(minzoom, STREETS), maxzoom);
-      if (map) return; // the graphics chip was gone for a moment, and only the layer is new
+      if (map) return; // after a lost WebGL context, only the layer is new
       map = to;
       let [last, zoom] = [0, 0];
-      map.on('move', () => { // while somebody drags the map. When it goes closer or farther, most files on the way are not worth it
+      map.on('move', () => { // while the map is dragged. While zooming, most of the files in between aren't worth loading
         const now = performance.now();
         if (now - last < 200) return;
         if (Math.abs(map.getZoom() - zoom) < 0.05) load().catch(() => {});
@@ -124,21 +131,21 @@ export const openWorld = () => once('world', async () => {
       map.on('moveend', () => load().catch(() => {}));
     },
 
-    /** Asks for what the map of the speeds needs first. */
+    /** Loads what the speed map needs first. */
     prepare: readSpeeds,
 
-    /** What the map shows: { set } of the speeds, { network }, or null for the land alone. Gives a promise for its files. */
+    /** What the map shows: { set } for speeds, { network }, or null for only the land. Resolves when its files have loaded. */
     async show(choice) {
       const mine = {};
       shown = mine;
       const now = choice?.set ? { look: 'squares', set: choice.set, levels: (await readSpeeds(choice.set)).levels } : choice?.network ? { look: 'grid', network: choice.network, levels: levelsOf.get(choice.network) } : null;
-      if (shown !== mine) return; // the reader has chosen something else in the meantime
+      if (shown !== mine) return; // something else was selected in the meantime
       shown = now;
       layer.show(now);
       await load();
     },
 
-    /** Whether a position certainly has no sea around it: our land has one square of about 20 km too many along every coast. */
+    /** Whether a position certainly has no sea around it. The land grid has an extra square of about 20 km along every coast. */
     async isInland(lon, lat) {
       const land = await readLand().catch(() => null);
       if (!land) return false;
@@ -147,7 +154,7 @@ export const openWorld = () => once('world', async () => {
       return all.every((down) => all.every((across) => y + down >= 0 && y + down < LAND && bitOf(land, (y + down) * LAND + ((x + across + LAND) % LAND))));
     },
 
-    /** Whether somebody ran a speed test in the square of about 600 m at a position, as far as the files that are here say it. */
+    /** Whether there are speed tests in the square of about 600 m at a position, going by the files that are loaded. */
     hasTests(lon, lat, set) {
       const key = squareKey(lat, lon);
       const tile = tileNow(`data/ookla/world/${set}/16/${key.slice(0, 8)}.bin.gz`);
@@ -156,7 +163,10 @@ export const openWorld = () => once('world', async () => {
       return Boolean(byte) && !WITHHELD[byte];
     },
 
-    /** 'stopped' or 'never' where Ookla gives out no tests, as far as the files that are here say it: see WITHHELD. Else null. */
+    /**
+     * 'stopped' or 'never' if Ookla doesn't publish tests here (see WITHHELD), going by the files that are loaded.
+     * Otherwise null.
+     */
     withheldNow(lon, lat, set) {
       const key = squareKey(lat, lon);
       const [far, close] = ['far', `16/${key.slice(0, 8)}`].map((name) => tileNow(`data/ookla/world/${set}/${name}.bin.gz`));
@@ -165,9 +175,12 @@ export const openWorld = () => once('world', async () => {
       return WITHHELD[tile?.bytes[row * width + column]] ?? null;
     },
 
-    /** The networks that phones recorded around a position: { networks: [{ id, name, old }] by the alphabet, why }. For the buttons, km says how far around to look. When there is
-     *  nothing, as in the middle of a bay, the search goes on from the nearest place with a network, up to `most` km away. Where there is none, why says it: 'war', or
-     *  'records' when there are too few of them. */
+    /**
+     * The networks recorded around a position: { networks: [{ id, name, old }] in alphabetical order, why }. km: how far
+     * around to look, for the buttons. If nothing is there, as in the middle of a bay, the search continues from the
+     * nearest place with a network, up to `most` km away. why: the reason if there are none, 'war', or 'records' if there's
+     * too little data.
+     */
     async networksAt(lon, lat, km = 0, most = km) {
       const all = await listsAround(lon, lat, most);
       const isWar = all[0].number === LEFT_OUT;
@@ -176,8 +189,10 @@ export const openWorld = () => once('world', async () => {
       return { networks: found, why: found.length ? null : isWar ? 'war' : 'records' };
     },
 
-    /** The estimate at a position: what networksAt gives, and the level (0 to 2) of each of these networks. farther: when there is none, those around the nearest place that
-     *  has some, because the buttons show them too. */
+    /**
+     * The estimate at a position: the result of networksAt, and the level (0 to 2) of each of these networks. farther: if
+     * there are none, those around the nearest place that has some, because they're on the buttons too.
+     */
     async signalAt(lon, lat) {
       const name = squareKey(lat, lon, 8);
       const { networks: around, why } = await this.networksAt(lon, lat);
@@ -185,7 +200,7 @@ export const openWorld = () => once('world', async () => {
       return { networks: around, why, levels: around.map(({ id }) => levelIn(tile, id, name, lon, lat)), farther: around.length ? [] : (await this.networksAt(lon, lat, AROUND_KM, NEXT_KM)).networks };
     },
 
-    /** The level that the map shows at a position, or null when its file is not here. */
+    /** The level that the map shows at a position, or null if its file isn't loaded. */
     levelNow(lon, lat, network) {
       const name = squareKey(lat, lon, 8);
       if (!signalExists(name)) return 0;
@@ -193,9 +208,12 @@ export const openWorld = () => once('world', async () => {
       return tile && levelIn(tile, network, name, lon, lat);
     },
 
-    /** The speed at a position: { down, up, tests, phones, km, box } of the smallest square around it that is about a kilometre wide or more and has 10 phones, or
-     *  else 5. away: how far the nearest such square is, when there is none around the position. Null when there is none within 60 km either, and { withheld } where
-     *  Ookla gives out no tests: see withheldNow. */
+    /**
+     * The speed at a position: { down, up, tests, phones, km, box } of the smallest square around it that's about a
+     * kilometer wide or more and has 10 devices, or else 5. away: the distance of the nearest such square, if there's none
+     * around the position. Null if there's none within 60 km either, and { withheld } if Ookla doesn't publish tests here
+     * (see withheldNow).
+     */
     async speedAt(lon, lat, set) {
       const { levels: [, , { exists, path }] } = await readSpeeds(set);
       const key = squareKey(lat, lon);
@@ -211,8 +229,10 @@ export const openWorld = () => once('world', async () => {
       return best && best.away <= NEXT_KM ? withArea(best) : null;
     },
 
-    /** Phones that showed 5G in or near a town, by its position and its number at GeoNames: [[id of the network, newest month]], or null. The id is "unknown" when none of them told
-     *  its network. */
+    /**
+     * 5G detected in or near a town, by its position and GeoNames ID: [[network ID, newest month]], or null. The ID is
+     * "unknown" if no phone reported its network.
+     */
     async fivegAt({ lon, lat, id }) {
       const file = squareKey(lat, lon, 6);
       return fiveg.includes(file) ? (await readJson(`data/world/5g/${file}.json.gz`))[id] ?? null : null;
@@ -221,7 +241,7 @@ export const openWorld = () => once('world', async () => {
   };
 });
 
-/** The level of a network in its file, at a position. */
+/** The level of a network at a position, from its file. */
 export function levelIn(tile, network, name, lon, lat) {
   const width = 256 + 2 * EDGE;
   const grid = tile && gridOf(tile, network, width);
@@ -229,13 +249,17 @@ export function levelIn(tile, network, name, lon, lat) {
   return grid ? levelAt({ world: 65536, left: column * 256 - EDGE, top: row * 256 - EDGE, width, height: width }, grid, lon, lat) : 0;
 }
 
-// The numbers of the speeds: after the map of a file come six lists, for squares of size 15 to 10, that say which of them have numbers. Then come the numbers of
-// all these squares, one column after the other, and of each number the low byte of all, the middle one and the high one.
+// The speeds: after the map, a file has six lists, for squares of zoom 15 to 10, that mark which of them have numbers. Then
+// come the numbers of all these squares, one column after another. Each column has all low bytes first, then the middle
+// ones, then the high ones.
 
 const SIZES = [15, 14, 13, 12, 11, 10];
-const FILE = 8; // figures in the name of a file
+const FILE = 8; // digits in the file names
 
-/** { squares: [{ size, at }], byPlace, read(n) }: the squares with numbers in a file, where each of them is in this list, and its numbers. */
+/**
+ * { squares: [{ size, at }], byPlace, read(n) }: the squares with numbers in a file, their index in this list by
+ * position, and a function that reads the numbers.
+ */
 function numbersOf(tile) {
   if (tile.numbers) return tile.numbers;
   const squares = [];
@@ -250,7 +274,10 @@ function numbersOf(tile) {
   return tile.numbers = { squares, byPlace, read: (n) => ({ down: column(0, n) / 100, up: column(1, n) / 100, tests: column(2, n), phones: column(3, n) }) };
 }
 
-/** The rule for the speed of a place. key: its name with 16 figures. */
+/**
+ * Picks the speed of a place: the smallest square with 10 devices, or else the smallest one with numbers. key: quadkey
+ * with 16 digits.
+ */
 export function speedAround(tile, key) {
   const { byPlace, read } = numbersOf(tile);
   const around = SIZES.map((size) => {
@@ -261,7 +288,7 @@ export function speedAround(tile, key) {
   return around.find(({ phones }) => phones >= 10) ?? around[0] ?? null;
 }
 
-/** The square with numbers whose middle is nearest to a position, and among equals the smaller one. */
+/** The square with numbers whose center is nearest to a position. If two are equally near, the smaller one. */
 function nearestIn(tile, name, lon, lat) {
   const { squares, read } = numbersOf(tile);
   const [left, top] = placeOf(name);
@@ -275,7 +302,7 @@ function nearestIn(tile, name, lon, lat) {
   return best && { ...read(best.n), away: best.away, name: best.name() };
 }
 
-/** With the square itself, for the map, and how wide it is. */
+/** Adds the box of the square, for the map, and its width in km. */
 export function withArea({ name, ...speed }) {
   const [west, south, east, north] = squareBox(name);
   return { ...speed, name, box: [west, south, east, north], km: (GLOBE_KM / 2 ** name.length) * Math.cos((((south + north) / 2) * Math.PI) / 180) };

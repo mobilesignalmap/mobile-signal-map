@@ -1,4 +1,4 @@
-// What the page works out about the world, with the made-up files of small-world.js and without a browser.
+// Tests for how the page reads the world data, in Node with the test data of small-world.js.
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,7 +22,7 @@ before(() => {
 });
 after(() => rmSync(data, { recursive: true }));
 
-test('the nearest speed counts up to 60 km away, and what is farther says nothing about a place', async () => {
+test('the nearest speed is used up to 60 km away', async () => {
   const world = await openWorld();
   const north = (degrees) => world.speedAt(PLACES.nairobi.lon, PLACES.nairobi.lat + degrees, 'mobile');
   const [here, near, far] = [await north(0), await north(0.5), await north(0.9)]; // 0, 56 and 100 km
@@ -31,15 +31,15 @@ test('the nearest speed counts up to 60 km away, and what is farther says nothin
   assert.equal(far, null);
 });
 
-test('only so many files stay in memory, and those that somebody looked at last are among them', async () => {
+test('the file cache has a limit and keeps the most recently used files', async () => {
   const path = (n) => `made up/${n}`;
   await keepTile(path(0));
   for (let n = 1; n < MOST_FILES + 30; n++) {
     await keepTile(path(n));
-    assert.equal(tileNow(path(0)).head.path, path(0)); // the map draws this one all the time
+    assert.equal(tileNow(path(0)).head.path, path(0)); // always in use by the map
   }
   await keepTile(path('last'));
   const kept = Array.from({ length: MOST_FILES + 30 }, (_, n) => n).filter((n) => tileNow(path(n)));
-  assert.equal(kept.length, MOST_FILES - 1); // and the last one
+  assert.equal(kept.length, MOST_FILES - 1); // plus the last one
   assert.deepEqual(kept, [0, ...Array.from({ length: MOST_FILES - 2 }, (_, i) => i + 32)]);
 });

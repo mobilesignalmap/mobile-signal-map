@@ -1,4 +1,4 @@
-// What the small pages beside the map have in common: the name, the ways to the other pages, and copies for a visit without internet.
+// Shared by the pages without a map: header, links to the other pages, and copies for offline use.
 
 import { h, refill } from './dom.js';
 import { isOpen, keep, readConfig } from './files.js';
@@ -8,8 +8,10 @@ import { readWords, t } from './words.js';
 const $ = (id) => document.getElementById(id);
 let turns = 0;
 
-/** Shows a page. name: whose words it needs. draw(config) gives what stands in the middle. isLocal: the page is only about the Philippines. Gives
- *  { config, again }, where again() draws the middle once more, or null when the page did not load. */
+/**
+ * Shows a page. name: its part of the texts. draw(config) returns the main content. isLocal: the page is only about the
+ * Philippines. Returns { config, again }, where again() redraws the main content, or null if the page didn't load.
+ */
 export async function showPage(name, draw, isLocal = false) {
   if (!await readWords(name)) return null;
   const config = await readConfig().catch(() => null);
@@ -29,12 +31,15 @@ export async function showPage(name, draw, isLocal = false) {
 
   async function again() {
     const turn = ++turns;
-    const content = await draw(config).catch(() => null); // a file it needs did not come
-    if (turn !== turns) return; // the reader has gone on in the meantime
+    const content = await draw(config).catch(() => null); // a file it needs didn't load
+    if (turn !== turns) return; // drawn again in the meantime
     refill($('main'), content);
     $('no-words').hidden = Boolean(content);
   }
 }
 
-/** Copies for later, when the page has all it needs. more: files that somebody may need next. Gives true when they are there. */
+/**
+ * Saves copies for offline use, once the page has everything it needs. more: files that may be needed next. Resolves to
+ * true if it worked.
+ */
 export const keepLater = (...more) => new Promise((resolve) => setTimeout(() => resolve(keep(...more)), 1000));

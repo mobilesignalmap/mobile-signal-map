@@ -5,14 +5,14 @@ import java.security.SecureRandom
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
-// Areas and tokens, the same as core/area.js and core/token.js.
+// Areas and tokens. Has to match core/area.js and core/token.js.
 
-/** The hexagon library. On a phone it is part of the app; tests on a computer take it out of its jar. */
+/** H3 is a system library on Android. Unit tests on a computer load it from the jar. */
 val h3: H3Core by lazy { runCatching { H3Core.newSystemInstance() }.getOrElse { H3Core.newInstance() } }
 
-/** Where a reading was taken. barangay and town are official codes, or null while we do not know them. */
+/** Where a reading was taken. `barangay` and `town` are official codes, or null if not known yet. */
 data class Place(val cell: String, val barangay: String? = null, val town: String? = null) {
-    /** What we vote for. The position itself never leaves the phone. */
+    /** Areas that get a vote. The exact position never leaves the phone. */
     val areas: List<String>
         get() = listOfNotNull("h8:$cell", "h6:${h3.cellToParentAddress(cell, 6)}", barangay?.let { "ph:$it" }, town?.let { "ph:$it" })
 }
@@ -20,8 +20,8 @@ data class Place(val cell: String, val barangay: String? = null, val town: Strin
 fun cellAt(lat: Double, lon: Double): String = h3.latLngToCellAddress(lat, lon, 8)
 
 /**
- * One phone has one voice per area and network. The secret never leaves the phone. The same phone in the same area gives
- * the same token, so a new vote replaces the old one, and tokens of different areas cannot be linked without the secret.
+ * Token for one phone, area and network. It's always the same, so a new vote replaces the old one. Tokens of different areas
+ * can't be linked without the secret, which never leaves the phone.
  */
 fun makeToken(secret: String, area: String, network: String): String {
     val mac = Mac.getInstance("HmacSHA256")

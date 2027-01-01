@@ -1,4 +1,4 @@
-// Nothing lies on something else, on any screen: a phone, a phone on its side, a computer at 200%, and with larger letters.
+// Checks that nothing overlaps or is cut off: on phones in both orientations, on computers, at 200% zoom and with larger text.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { readJson } from '../../tools/lib/files.js';
@@ -13,9 +13,9 @@ const named = ({ width, height }) => `${width} x ${height}`;
 
 const isMap = (page, [x, y]) => page.evaluate((x, y) => document.elementFromPoint(x, y)?.className === 'maplibregl-canvas maplibregl-interactive' || Boolean(document.elementFromPoint(x, y)?.matches('canvas')), x, y);
 
-describe('the layout', { skip, concurrency: AT_ONCE }, () => {
+describe('layout', { skip, concurrency: AT_ONCE }, () => {
   for (const size of SCREENS) {
-    test(`${named(size)}: every control can be pressed, with and without an open place, and the pin of the place is in sight`, () => visit(async (page) => {
+    test(`${named(size)}: controls are reachable with and without an open place, and the pin is visible`, () => visit(async (page) => {
       await place(page, 'Sambag I');
       await pause(700);
       await soon(async () => {
@@ -31,7 +31,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
     }, { ...size, hash: `#network=home${SAMBAG}` }));
   }
 
-  test('over a shared place on a phone, the introduction covers neither the location button nor the credits of the map, however high it is', () => Promise.all(LOW_STRIPS.map((size) => visit(async (page) => {
+  test('on phones, the welcome dialog does not cover the location button or the map credits', () => Promise.all(LOW_STRIPS.map((size) => visit(async (page) => {
     await page.waitForFunction(() => document.querySelector('#welcome h2').textContent.includes('Sambag I'));
     await soon(async () => assert.deepEqual(await page.evaluate(() => {
       const { top } = document.querySelector('#welcome').getBoundingClientRect();
@@ -39,7 +39,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
     }), [], named(size)));
   }, { ...size, closed: false, hash: `#network=speed${SAMBAG}` }))));
 
-  test('on a phone a barangay has its streets and its borders, and a whole city the small squares', async () => {
+  test('on phones, a barangay opens at street level and a city with the small squares', async () => {
     const { shapes } = readJson(root, 'data/ph/town/0730600000.json'); // Cebu City
     const corners = shapes.features.find(({ id }) => id === '0730600041').geometry.coordinates.flat();
     const [lons, lats] = [0, 1].map((i) => corners.map((one) => one[i]));
@@ -61,7 +61,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
   });
 
   for (const size of [{ width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, PHONE]) {
-    test(`${named(size)}: once the introduction is closed, no part of the country lies under the controls`, () => visit(async (page) => {
+    test(`${named(size)}: controls do not cover the country after the introduction is closed`, () => visit(async (page) => {
       await press(page, 'Explore the map');
       await pause(1500);
       for (const [name, lon, lat] of [['Batanes', 121.95, 20.4], ['Balabac', 117.06, 8.0], ['Zamboanga', 122.07, 6.92], ['Tawi-Tawi', 119.8, 5.05], ['Davao', 125.6, 7.07]]) {
@@ -74,7 +74,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
   }
 
   for (const size of [{ width: 320, height: 568 }, PHONE, COMPUTER]) {
-    test(`${named(size)}: every word has its place in the introduction, in every key and in a place with all it says`, () => visit(async (page) => {
+    test(`${named(size)}: no text is cut off in the introduction, the legends and a full place panel`, () => visit(async (page) => {
       assert.deepEqual(await cut(page), [], 'the introduction');
       await press(page, 'Show Sambag I');
       await place(page, 'Sambag I');
@@ -90,7 +90,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
     }, { ...size, closed: false, hash: `#network=globe${SAMBAG}` }));
   }
 
-  test('the numbers of the speed key stay apart, for both halves', async () => {
+  test('numbers of the speed legend do not touch, for mobile and Wi-Fi', async () => {
     await Promise.all([[320, 568], [768, 1024]].flatMap(([width, height]) => ['speed', 'home'].map((set) => visit(async (page) => {
       const gaps = await page.$$eval('#legend .steps b', (all) => all.map((one) => one.getBoundingClientRect()).map(({ left }, i, boxes) => (i ? left - boxes[i - 1].right : 99)));
       assert.equal(gaps.length, 4);
@@ -98,9 +98,9 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
     }, { width, height, hash: `#network=${set}` }))));
   });
 
-  // Android makes the letters of the browser inside Messenger larger when somebody has chosen that for the phone.
+  // The browser inside Messenger on Android follows the phone's font size setting.
   for (const [factor, size] of [[1.3, SMALL], [1.3, PHONE], [2, PHONE]]) {
-    test(`letters ${factor} times as large at ${named(size)}, with an open place and without: all controls stay on the screen, and no word leaves its button`, () => visit(async (page) => {
+    test(`text at ${factor}x on ${named(size)}: controls stay on the screen and labels fit their buttons`, () => visit(async (page) => {
       await place(page, 'Sambag I');
       for (const open of [true, false]) {
         if (!open) {
@@ -123,7 +123,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
     }, { ...size, hash: `#network=home${SAMBAG}` }));
   }
 
-  test('with a place open on a phone, everybody can read whose map it is', async () => {
+  test('map credits stay readable on phones with a place open', async () => {
     await Promise.all([PHONE, SMALL].map((size) => visit(async (page) => {
       await place(page, 'Sambag I');
       await pause(700);
@@ -136,7 +136,7 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
     }, { ...size, hash: `#network=globe${SAMBAG}`, streets: true })));
   });
 
-  test('the first screen is white around the introduction, and even a very small phone shows the country in colour', async () => {
+  test('the area around the welcome dialog is white, and the country is colored even on very small phones', async () => {
     const colours = async (page) => {
       await page.waitForNetworkIdle();
       await pause(1000);
@@ -155,32 +155,32 @@ describe('the layout', { skip, concurrency: AT_ONCE }, () => {
     await Promise.all([
       visit(async (page) => assert.deepEqual((await colours(page)).corner, [255, 255, 255]), { ...COMPUTER, closed: false, streets: true }),
       visit(async (page) => {
-        await page.$eval('#legend', (legend) => { legend.style.visibility = 'hidden'; }); // it has blue too
+        await page.$eval('#legend', (legend) => { legend.style.visibility = 'hidden'; }); // also contains blue
         const { blue } = await colours(page);
         assert.ok(blue > 500, `${blue} blue pixels`);
       }, { width: 320, height: 568 }),
     ]);
   });
 
-  test('on a first visit with a small phone the Philippines are large enough to see, and the map keeps its face where the introduction hides all of it', () => Promise.all([SMALL, { width: 320, height: 568 }].map((size) => visit(async (page) => {
+  test('on small phones, the first visit shows the Philippines at a readable size', () => Promise.all([SMALL, { width: 320, height: 568 }].map((size) => visit(async (page) => {
     await pause(500);
     assert.equal(await text(page, '#face'), 'Philippines');
     const { zoom, x, y } = await page.evaluate(() => ({ zoom: window.theMap.getZoom(), ...window.theMap.project([121.8, 12.6]) }));
     assert.ok(Math.abs(zoom - 2.4) < 0.01 && Math.abs(x - size.width / 2) < 20 && y > 60 && y < 220, `${size.width}: ${[zoom, x, y]}`);
   }, { ...size, closed: false, swap: WITH_MAP }))));
 
-  test('on a computer the text of the panel goes away under the search field, and does not look out around it', () => visit(async (page) => {
+  test('on computers, panel text does not show around the search field', () => visit(async (page) => {
     await place(page, 'Sambag I');
     for (const scroll of [200, 330, 470]) {
       const text = await page.evaluate((scroll) => {
         document.querySelector('#panel').scrollTop = scroll;
         return [[200, 5], [200, 64], [5, 36]].map(([x, y]) => document.elementFromPoint(x, y).id);
       }, scroll);
-      assert.deepEqual(text, ['panel', 'panel', 'panel']); // its white strip, and none of the paragraphs in it
+      assert.deepEqual(text, ['panel', 'panel', 'panel']); // only the panel's background, no text
     }
   }, { ...COMPUTER, hash: `#network=globe${SAMBAG}` }));
 
-  test('"About this map" is large enough for a finger', () => visit(async (page) => {
+  test('"About this map" is large enough to tap', () => visit(async (page) => {
     await says(page, '#legend', 'About this map');
     const { width, height } = await page.$eval('.legend-title .link', (one) => one.getBoundingClientRect().toJSON());
     assert.ok(width >= 44 && height >= 32, `${width} x ${height}`);

@@ -1,21 +1,21 @@
-// What the tests of the finished website need, and the sentence that says what is missing.
+// Shared requirements of the website tests, with the reason shown when a test is skipped.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { chrome } from '../tools/pictures/browser.js';
 
 export const root = join(import.meta.dirname, '..');
 
-/** The settings of a website that nobody has filled in. The tests bring their own, so they say the same when site/config.json is filled in. */
+/** Empty site settings, which keep the tests independent of site/config.json. */
 export const EMPTY = { website: '', code: '', downloads: '', server: '', operator: { name: '', email: '' }, hosts: '' };
 
-/** For tests that read the finished data. */
+/** Skip reason for tests that read the finished data. */
 export const noData = !existsSync(join(root, 'data/ph/grid.json')) && 'needs the finished data in data/, see README.md';
 
-/** For tests that read the finished data of the world outside of the Philippines. */
+/** Skip reason for tests that read the finished data outside the Philippines. */
 export const noWorld = !existsSync(join(root, 'data/world/zones.json')) && 'needs the finished data of the world in data/world/, see README.md';
 
-/** For tests that use the page in a browser with made-up data. */
+/** Skip reason for browser tests with made-up data. */
 export const noChrome = !chrome && 'needs Google Chrome or Chromium; CHROME_PATH can say where it is';
 
-/** For tests that use the page in a browser. */
+/** Skip reason for browser tests with the finished data. */
 export const skip = noData || noChrome;

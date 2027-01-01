@@ -1,19 +1,21 @@
-// networks/world.json, the list of the networks outside of the Philippines, in the form that the tools need. The list is the gate: a code that is not on it
-// is never shown.
+// Reads networks/world.json, the list of networks outside the Philippines. Codes that aren't on the list are never shown.
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson } from './files.js';
 import { root } from './sources.js';
 
-/** The id of a network is its name in simple letters, so the same name on two sides of a border is one network and one button. */
+/** The ID of a network is its name in plain letters, so the same name on both sides of a border is one network with one button. */
 export const idOf = (name) => name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('&', ' and ').replaceAll('+', ' plus ').split(/[^a-z0-9]+/).filter(Boolean).join('-');
 
 const inOrder = new Intl.Collator('en', { sensitivity: 'base', numeric: true }).compare;
 
 /**
- * { networks: [{ id, name }], in alphabetical order. codes: [{ mcc, mnc, network, line }], where network is a place in networks, and a code that two networks
- * share is there twice. lines: for each line of the list the countries where its codes are used. leftOut: the countries where a war is fought }.
+ * Returns:
+ * networks  [{ id, name }], in alphabetical order
+ * codes     [{ mcc, mnc, network, line }], where network is an index into networks. A code shared by two networks is there twice
+ * lines     for each entry of the list, the countries where its codes are used
+ * leftOut   countries where networks aren't shown because of an armed conflict or attacks on cell towers
  */
 export function readWorld(list = readJson(root, 'networks/world.json')) {
   const names = new Map(list.networks.map(({ name }) => [idOf(name), name]));
@@ -27,8 +29,8 @@ export function readWorld(list = readJson(root, 'networks/world.json')) {
   };
 }
 
-/** How often the estimate was right, from proof/world.js: { others, number: { DE: 7 }, range: [...], never: [...] }, in tenths, for the countries of the list.
- *  Null while nobody has made that file. */
+/** The accuracy per country from proof/world.js, in tenths: { others, number: { DE: 7 }, range: [...], never: [...] }. Only has countries on
+ *  the list. Null if the file doesn't exist. */
 export function readTested({ lines }, path = join(root, 'networks/world-tested.json')) {
   if (!existsSync(path)) return null;
   const { others, countries } = readJson(path);

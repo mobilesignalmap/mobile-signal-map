@@ -1,7 +1,7 @@
-// Estimates the 4G signal of each network from the masts that phones recorded: data/ph/grid.json and data/ph/grid/ for the map, and
-// build/ph/estimate.ndjson, with a line for each hexagon that touches land, for the downloads and for proof/.
+// Estimates the 4G signal of each network from the towers that phones recorded. Writes data/ph/grid.json and data/ph/grid/ for the map, and
+// build/ph/estimate.ndjson, with one line per hexagon that touches land, for the downloads and proof/.
 //   node tools/estimate.js
-// Run tools/places.js and tools/masts.js first. The page "How this map is made" explains the method, lib/strength.js has its numbers.
+// Run tools/places.js and tools/masts.js first. docs/method.md explains the method, and lib/strength.js has the constants.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,10 +18,10 @@ import { root } from './lib/sources.js';
 import { REACH_KM, estimate } from './lib/strength.js';
 import { antennasFile, mastsFile } from './masts.js';
 
-export const RES = 8; // small hexagons, about 0.7 km2
+export const RES = 8; // hexagons of about 0.7 km2
 export const estimateFile = join(root, 'build', COUNTRY, 'estimate.ndjson');
 
-/** Every small hexagon that touches land, in the order of their names. */
+/** Every hexagon that touches land, sorted. */
 const landCells = (towns) => rowsOf('select distinct h3_h3_to_string(cell) as cell from (from touch union all from middle) order by cell', `
   create table town as from read_json(${quote(towns)}, maximum_object_size = 100000000, columns = {
     barangays: 'struct(code varchar, center double[])[]', shapes: 'struct(features struct(id varchar, geometry json)[])' });
@@ -29,8 +29,8 @@ const landCells = (towns) => rowsOf('select distinct h3_h3_to_string(cell) as ce
   create table touch as select distinct unnest(h3_polygon_wkb_to_cells_experimental(shape, ${RES}, 'overlap')) as cell from shape;
   create table middle as select h3_latlng_to_cell(b.center[2], b.center[1], ${RES}) as cell from (select unnest(barangays) as b from town);`).map(({ cell }) => cell);
 
-/** Gives a function (network, lat, lon) => dBm, or null for "not enough records". A place gets an answer only if phones recorded a mast near enough, and
- *  also one of its antennas: a mast is a point we worked out, an antenna is where phones were. */
+/** Returns (network, lat, lon) => dBm, or null for "Not enough data". A place needs both a tower and an antenna of the network within reach:
+ *  the position of a tower is calculated, while that of an antenna is where phones were. */
 export function estimator(masts, antennas) {
   const finder = (list) => {
     const finders = new Map([...Map.groupBy(list, ({ network }) => network)].map(([network, some]) => [network, around(some, REACH_KM)]));
@@ -40,20 +40,20 @@ export function estimator(masts, antennas) {
   return (network, lat, lon) => (antennasNear(network, lat, lon).length ? estimate(mastsNear(network, lat, lon)) : null);
 }
 
-// The grids are in the projection of the map, one dot about 600 m wide. Every network has a file of its own with one byte for each dot, and so has the
-// land: a visitor loads only what the map shows. 0 is "not enough records". -108 dBm on the line is 100, and every dBm more adds 5, so that "Good signal
-// likely" (-98 or more) begins at 150. Half way to 0, at 50, the colour ends.
+// The grids use the map's projection, with pixels about 600 m wide and one byte per pixel. Each network has its own file, and so does the
+// land, so the browser only loads what the map shows. 0 is "Not enough data". -108 dBm is 100 and each dBm adds 5, which makes -98 dBm,
+// where "Good signal likely" starts, 150. The color ends at 50, halfway to 0.
 const value = (dbm) => (dbm === null ? 0 : 100 + 5 * (dbm + 108));
-const STEP = 4; // whole steps of 4 make the files a sixth smaller
+const STEP = 4; // rounding to steps of 4 makes the files a sixth smaller
 
 const WORLD = 65536;
-const MARGIN = 64; // dots around the land
-const LAND_M = 1500; // land is every dot this near to a hexagon on land: a little too much, because the water of the background map covers the rest
+const MARGIN = 64; // pixels around the land
+const LAND_M = 1500; // pixels this close to a land hexagon count as land. Slightly too much, but the basemap's water covers the rest
 const BLUR_M = 300;
 const ROUNDS = 4;
 
-/** Draws the hexagons as smooth grids. cells: [{ cell, dbm: [one for each network, or null] }]. Returns the frame, the land, a grid for each network, and how
- *  often the map and the estimate differ. */
+/** Draws the hexagons as smooth grids. cells: [{ cell, dbm: [one per network, or null] }]. Returns the frame, the land, one grid per network,
+ *  and `other`, how often the map and the estimate differ. */
 export function drawGrids(cells) {
   const count = cells[0].dbm.length;
   const dots = cells.map(({ cell, dbm }) => {
@@ -66,8 +66,7 @@ export function drawGrids(cells) {
   const [left, top] = [least('x'), least('y')];
   const [width, height] = [most('x') - left, most('y') - top];
 
-  // How near each dot is to the hexagons around it. A hexagon at sea is not land without records: it is left out of the average, so the coast stays as
-  // strong as the land behind it.
+  // Weights of the hexagons around each pixel. Hexagons at sea aren't in the average, so they don't weaken the signal along the coast.
   const near = dots.flatMap(({ x, y, metres }, k) => {
     const reach = Math.ceil(LAND_M / metres);
     const found = [];
@@ -88,7 +87,7 @@ export function drawGrids(cells) {
     return Uint8Array.from(sum, (total, at) => (total > 0 ? Math.min(255, Math.round(total / weight[at] / STEP) * STEP) : 0));
   };
 
-  /** The smooth grid at the middle of a hexagon, as the map reads it (levelAt in site/js/strength.js). */
+  /** Reads the smooth grid at the center of a hexagon, like levelAt in site/js/strength.js. */
   const read = (grid, { x, y }) => {
     const [column, row] = [Math.floor(x - left - 0.5), Math.floor(y - top - 0.5)];
     const [across, down] = [spline(x - left - 0.5 - column), spline(y - top - 0.5 - row)];
@@ -100,8 +99,8 @@ export function drawGrids(cells) {
   const level = (sum) => LIMITS.filter((from) => sum >= from).length;
   let other = 0;
   const grids = Array.from({ length: count }, (_, n) => {
-    // Blending hexagons with their neighbours takes a quarter of the better ones down a step. So we read the smooth map back at every hexagon, add what
-    // is missing, and blend again. After four rounds the map says what the estimate says nearly everywhere: `other` counts where it does not.
+    // Blending moves a quarter of the better hexagons down one level. To correct that, the smooth grid is read back at every hexagon, the
+    // difference is added, and it's blended again. After four rounds the map matches the estimate nearly everywhere. `other` counts the rest.
     const wanted = dots.map(({ values }) => values[n]);
     let grid = blend(wanted);
     for (let round = 0; round < ROUNDS; round++) {
@@ -128,7 +127,7 @@ if (isStarted(import.meta.url)) {
   save('land', land);
   networks.forEach(({ id }, n) => save(id, grids[n]));
 
-  // The share of its masts that phones last heard before 2020. The key of the map says "many before 2020" only where that is true.
+  // Share of the network's towers last seen before 2020. The legend mentions it if it's over 0.25 (site/js/strength.js).
   const before2020 = (id) => {
     const years = masts.filter(({ network, far }) => network === id && !far).map(({ year }) => year);
     return Number((years.filter((year) => year < 2020).length / years.length).toFixed(2));

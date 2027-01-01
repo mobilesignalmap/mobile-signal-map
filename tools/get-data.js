@@ -13,14 +13,15 @@ import { readJson } from './lib/files.js';
 import { isStarted } from './lib/main.js';
 import { download, root } from './lib/sources.js';
 
-/** The rest of the world lies in these folders of data/, and everything else belongs to the Philippines. test: a file that is always there. */
+/** Folders of data/ for the rest of the world. Everything else belongs to the Philippines. */
 export const WORLD = ['world', 'ookla/world'];
+/** test: a file that's always in the archive. */
 export const ARCHIVES = {
   ph: { file: 'data-ph.tar.gz', what: 'the Philippines', test: 'ph/towns.json' },
   world: { file: 'data-world.tar.gz', what: 'the rest of the world', test: 'world/zones.json' },
 };
 
-/** Which of the two parts are not in the folder data, and a friendly sentence for one of them. */
+/** The archives that haven't been unpacked into the folder `data`. */
 export const missingParts = (data) => Object.keys(ARCHIVES).filter((id) => !existsSync(join(data, ARCHIVES[id].test)));
 export const howToGet = (id) => `No data for ${ARCHIVES[id].what}. Run "npm run get-data -- ${id}" to download it.`;
 
@@ -32,7 +33,7 @@ function remove(folder, id) {
   if (existsSync(join(data, 'ookla'))) for (const one of readdirSync(join(data, 'ookla'))) if (one !== 'world') rmSync(join(data, 'ookla', one), { recursive: true });
 }
 
-/** folder: where the archives and data/ are. code: the address of the repository. sums: lines as shasum writes them. only: ph and world, or one of them. */
+/** folder: has the archives and data/. code: URL of the repository. sums: checksums in the format of shasum. only: ph, world or both. */
 export async function getData({ folder = root, code = readJson(root, 'site/config.json').code, sums = readFileSync(join(root, 'tools/base-data.sha256'), 'utf8'), only = Object.keys(ARCHIVES) } = {}) {
   for (const id of only) {
     const { file, what } = ARCHIVES[id];
@@ -49,7 +50,7 @@ export async function getData({ folder = root, code = readJson(root, 'site/confi
       throw new Error(`The downloaded ${file} doesn't match tools/base-data.sha256. Run this again. If that doesn't help, update to the latest commit.`);
     }
     remove(folder, id);
-    // m: the files get the time of now. In the archive all have the same one, and a browser would take a new file for the one it knows.
+    // -m sets the modification times to now. In the archive they're all the same, so a browser would mistake a new file for its cached copy.
     const { status } = spawnSync('tar', ['-xmzf', file], { cwd: folder, stdio: ['ignore', 'ignore', 'inherit'] });
     if (status !== 0) throw new Error(`Failed to unpack ${path}`);
     console.log(`Unpacked ${file} (${what})`);

@@ -1,7 +1,7 @@
-// Makes the downloads in build/release: one folder for each license, each with its own LICENSE and README.
-//   node tools/release.js                 all of them. Run "npm run data" first: they need files in build/ that the website does not have
-//   node tools/release.js reports         only the folders named here
-// tools/release-check.js looks at the result, and a release that fails is deleted.
+// Creates the downloads in build/release, with one folder per license, each with its own LICENSE and README.
+//   node tools/release.js                 all folders. Build the data first (docs/data.md), since some files are only in build/
+//   node tools/release.js reports         only the given folders
+// tools/release-check.js checks the result, and a release that fails is deleted.
 
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync, writeSync } from 'node:fs';
@@ -97,7 +97,7 @@ const PLACES = [
   ['approximate', '`true` if no exact border was published and the shape is a guess'],
 ];
 
-// The towns of the world. Every table about them begins and ends in the same way.
+// First and last columns of every table with towns outside the Philippines.
 const TOWN = [
   ['country', 'ISO 3166-1 alpha-2 code, such as `KE`. `NA` is Namibia, which R and pandas read as a missing value by default. Empty in disputed areas'],
   ['region', 'Region from GeoNames. Empty in disputed areas, in a few countries that others claim, and if GeoNames has none'],
@@ -164,7 +164,7 @@ To the extent possible under law, the Mobile Signal Map contributors have waived
 rights to this data.
 `;
 
-// One folder for each license. "tables" are its files, each with its columns and the function that gives the rows.
+// One folder per license. tables: its files, each with the columns and the function that returns the rows.
 const FOLDERS = {
   reports: {
     tables: { 'reports.csv': [REPORTS, reportRows] },
@@ -355,7 +355,7 @@ function* reportRows(data) {
   }
 }
 
-/** The networks in the estimate: [{ id, few }]. few: the page says only that phones recorded a mast near here, and so do we. */
+/** The networks in the estimate: [{ id, few }]. few: the network only gets "Tower nearby", as on the page. */
 function estimated(data) {
   const { networks } = readJson(data, COUNTRY, 'grid.json');
   return networks.map((one) => ({ id: one.id, few: isFew(one, networks) }));
@@ -379,7 +379,8 @@ function* barangayRows(data) {
   }
 }
 
-/** Without the countries where we show no networks because of a war: none of their codes, and nothing inside of them, where phones also recorded codes of others. */
+/** Leaves out the countries with an armed conflict or attacks on cell towers: all rows with their codes, and all rows inside them, because
+ *  phones recorded other countries' codes there too. */
 function* sightingRows(data, build) {
   const codes = new Set(Object.values(list.leftOut.countries).map(String));
   const isLeft = leftOutAt(data);
@@ -450,19 +451,19 @@ function writeSums(folder) {
   writeFileSync(join(folder, 'SHA256SUMS'), lines.join(''));
 }
 
-// Only our own folders, in case somebody names a folder with other things in it.
+// Only deletes the folders of a release, in case `out` has other files.
 const clear = (out, only) => only.forEach((name) => rmSync(join(out, name), { recursive: true, force: true }));
 
-/** Writes the folders named in `only` and returns what tools/release-check.js found wrong with them. data and build are the folders with these names. */
+/** Writes the folders in `only` and returns the problems that tools/release-check.js found. data and build: the folders with these names. */
 export function makeRelease({ data, build, out, only = Object.keys(FOLDERS) }) {
   const index = readJson(data, 'index.json');
   clear(out, only);
   mkdirSync(out, { recursive: true });
   for (const name of only) {
-    if (name === 'reports' && reportRows(data).next().done) continue; // nobody has reported yet
+    if (name === 'reports' && reportRows(data).next().done) continue; // no reports yet
     const folder = join(out, name);
     mkdirSync(folder, { recursive: true });
-    // Pretend answers keep their mark as a column of their own, which the check does not allow.
+    // Fake results keep their mark in an extra column, which the check rejects.
     const mark = name === 'reports' && index.results.pretend ? [['pretend']] : [];
     for (const [table, [columns, rows]] of Object.entries(FOLDERS[name].tables)) writeTable(join(folder, table), [...columns, ...mark], rows(data, build));
     if (name === 'boundaries') writeShapes(join(folder, 'barangays.geojson'), data);

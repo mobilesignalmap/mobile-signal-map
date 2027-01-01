@@ -1,4 +1,4 @@
-// The tables for research about the towns of the world, made from the finished data: they pass the check, and say the same as the page.
+// Checks the world tables made from the finished data against the release check, docs/data.md and the page.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,19 +9,19 @@ import { readJson } from '../../tools/lib/files.js';
 import { makeRelease } from '../../tools/release.js';
 import { noData, noWorld, root } from '../needs.js';
 
-describe('the downloads from the finished data', { skip: noData || noWorld }, () => {
+describe('downloads from the finished data', { skip: noData || noWorld }, () => {
   const out = mkdtempSync(join(tmpdir(), 'mobile-signal-map-'));
   after(() => rmSync(out, { recursive: true }));
-  /** The rows of a table without its first line. The last three columns are the place and its people, so commas in a name do no harm to them. */
+  /** Rows of a table without the header. Names can contain commas, so cut() reads the columns from the end. */
   const rows = (file) => readFileSync(join(out, file), 'utf8').trim().split('\n').slice(1);
-  /** Of a row about a town: its number, and what stands between that and the place. */
+  /** ID, position and the values in between, from a row about a town. */
   const cut = (line) => { const [, id, more, lat, lon] = /,(\d+),([^"]+),(-?[\d.]+),(-?[\d.]+),\d+$/.exec(line); return { id, said: more.split(','), lat: Number(lat), lon: Number(lon) }; };
 
-  test('they pass the check', () => {
+  test('pass the release check', () => {
     assert.deepEqual(makeRelease({ data: join(root, 'data'), build: join(root, 'build'), out, only: ['estimate-world', '5g-tests', 'speeds-ookla'] }), []);
   });
 
-  test('docs/data.md says how long the tables of the world are', () => {
+  test('docs/data.md has the right table sizes', () => {
     const told = [...readFileSync(join(root, 'docs/data.md'), 'utf8').matchAll(/^\| `((?:estimate-world|speeds-ookla|5g-tests)\/(?:towns|networks|world-towns)\.csv)` \|.*\| about ([\d,]+) \|/gm)];
     assert.equal(told.length, 4);
     for (const [, file, about] of told) {
@@ -30,20 +30,20 @@ describe('the downloads from the finished data', { skip: noData || noWorld }, ()
     }
   });
 
-  test('the example in docs/data.md is what comes out of the table', () => {
+  test('the example result in docs/data.md matches the table', () => {
     const kenya = rows('speeds-ookla/world-towns.csv').filter((line) => line.startsWith('KE,') && !line.includes('"')).map((line) => line.split(','))
       .filter(([, , , , internet, , , , phones]) => internet === 'mobile' && phones >= 20).sort((a, b) => b.at(-1) - a.at(-1)).slice(0, 5);
     const table = kenya.map(([, region, town, , , down, , tests, phones, wide]) => `| ${town} | ${region} | ${Number(down).toFixed(1)} | ${tests} | ${phones} | ${wide} |`).join('\n');
     assert.ok(readFileSync(join(root, 'docs/data.md'), 'utf8').includes(table), table);
   });
 
-  test('every speed of a barangay and a town of the Philippines is there', () => {
+  test('all speeds of Philippine towns and barangays are included', () => {
     const counted = ['mobile', 'home'].flatMap((set) => readdirSync(join(root, `data/ookla/${set}/ph/town`)).map((name) => readJson(root, `data/ookla/${set}/ph/town/${name}`)));
     assert.equal(rows('speeds-ookla/speeds.csv').length, counted.reduce((sum, { town, barangays }) => sum + (town ? 1 : 0) + Object.keys(barangays).length, 0));
   });
 
-  test('at 400 towns of the world they say what the page says', async (t) => {
-    // The page as it is, with files from here in place of a host.
+  test('400 towns have the same values as on the page', async (t) => {
+    // Runs the page's code with local files instead of a server.
     t.mock.method(globalThis, 'fetch', async (path) => new Response(readFileSync(join(root, path))));
     globalThis.document = { documentElement: null };
     globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#000000' });
@@ -59,7 +59,7 @@ describe('the downloads from the finished data', { skip: noData || noWorld }, ()
       const { networks, levels } = await page.signalAt(lon, lat);
       const answers = networks.map((one, n) => [one.id, ['unknown', '4g', 'good'][levels[n]]]).sort(([a], [b]) => (a < b ? -1 : 1));
       if (words.has(id)) assert.deepEqual(said(words, id), answers, id);
-      else assert.ok(answers.every(([, answer]) => answer === 'unknown'), id); // a country that we leave out, beside a border: the networks are those of the other side
+      else assert.ok(answers.every(([, answer]) => answer === 'unknown'), id); // left-out country next to a border, which lists the networks of the other side
       const around = await Promise.all([['mobile', 'mobile'], ['home', 'wifi']].map(async ([set, internet]) => [internet, await page.speedAt(lon, lat, set)]));
       const own = around.filter(([, one]) => one && !one.withheld && !one.away).map(([internet, { down, up, tests, phones, km }]) => [internet, down, up, tests, phones, km.toFixed(1)].map(String));
       assert.deepEqual(said(speeds, id), own, id);

@@ -1,4 +1,4 @@
-// A website of its own for a test, which can go off the net, change, and send its reports to a real server.
+// Runs a separate website for one test, which can go offline, be rebuilt, and use a real report server.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,8 +8,11 @@ import { EMPTY } from '../needs.js';
 import { writeSmallWorld } from './small-world.js';
 import { OPERATOR, PATIENCE, PHONE, hasCopies, newVisitor } from './visit.js';
 
-/** run() with a website and a visitor. asked: every file that the host was asked for, and sent(): how many bytes it has given. down() takes the website off the net and up() brings it back. reports: true for the pretend server of tools/site.js, or a
- *  function that gets the address of the website and gives that of a server. small and zone: as in visit(). */
+/**
+ * Calls run() with a new website and visitor. `asked` lists the requested files and sent() returns the bytes sent so far.
+ * down() and up() stop and restart the web server. `reports` is true for the test server of tools/site.js, or a function that
+ * gets the website's URL and returns a server's. `small` and `zone` are the same as in visit().
+ */
 export async function website(run, { reports, small, zone = 'Asia/Manila' } = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'mobile-signal-map-'));
   const [out, data] = [join(temp, 'site'), small ? join(temp, 'data') : undefined];
@@ -49,5 +52,5 @@ export async function website(run, { reports, small, zone = 'Asia/Manila' } = {}
   }
 }
 
-/** The answer of the report form, by its words. */
+/** Selects an answer in the report form by its text. */
 export const answer = (page, name, words) => page.locator(`::-p-xpath(//label[.//input[@name="${name}"]][normalize-space()="${words}"])`).click();

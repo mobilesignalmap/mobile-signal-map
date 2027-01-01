@@ -1,8 +1,8 @@
-// Files made by others: tools/sources.json says where each one is, which version we use and what its checksum must be. They are kept in build/sources/,
-// so each one is downloaded only once. If you have a big one already, put it there or link to it.
+// Downloads the source files. tools/sources.json has the URL, version and checksum of each. They're kept in build/sources/, so each one is
+// only downloaded once. To reuse a file you already have, copy or symlink it there.
 //
-// Two kinds have no checksum, because their owners change them: the monthly tables of RTR-Netztest (see netztest.js) and the pages with the lists of
-// networks (see lists.js). The files of GeoNames are new every day ("changes"): there the checksum only says if yours is the one that we used.
+// Two kinds have no checksum, because they change: the monthly tables of RTR-Netztest (see netztest.js) and the networks' 5G pages (see
+// lists.js). GeoNames files change every day ("changes" in sources.json), so a different checksum only prints a message.
 
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
@@ -19,7 +19,7 @@ export function sourceOf(id) {
   return source;
 }
 
-/** The path of a source file on this computer. Fails when it is not exactly the file we expect. */
+/** The local path of a source file, which is downloaded if needed. Fails if the checksum is wrong, except for files with "changes". */
 export async function sourceFile(id, folder = join(root, 'build/sources')) {
   const { file, from, sha256, changes, version } = sourceOf(id);
   const path = join(folder, file);
@@ -35,18 +35,18 @@ export async function sourceFile(id, folder = join(root, 'build/sources')) {
 
 const megabytes = (bytes) => Math.round(bytes / 1e6);
 
-/** goOn: when an earlier try broke off, take only what is missing. The file can have changed since then, so this is only for one whose checksum somebody looks at. */
+/** goOn: resume an interrupted download. The file may have changed in between, so only use this if its checksum is verified afterwards. */
 export async function download(address, path, { goOn = false } = {}) {
   console.log(`Downloading ${address}`);
   mkdirSync(dirname(path), { recursive: true });
-  const part = `${path}.part`; // so that a download that stops halfway is not taken for the file
+  const part = `${path}.part`; // renamed when the download is complete
   let here = goOn && existsSync(part) ? statSync(part).size : 0;
   const again = goOn ? 'Run this again to resume.' : 'Run this again.';
   let answer = await fetch(address, here ? { headers: { range: `bytes=${here}-` } } : {}).catch((error) => { throw new Error(`Couldn't connect to ${address}. Check your internet connection. ${again}`, { cause: error }); });
-  if (answer.status === 416) answer = await fetch(address); // there is nothing after what we have, so it was another file
+  if (answer.status === 416) answer = await fetch(address); // nothing left to download, so the partial file is from another version
   if (!answer.ok) throw new Error(`${address} returned HTTP ${answer.status}`);
   if (answer.status !== 206) here = 0;
-  // Android's website sends files as base64 text.
+  // Android's source website sends files as base64 text.
   if (address.endsWith('?format=TEXT')) writeFileSync(part, Buffer.from(await answer.text(), 'base64'));
   else {
     const all = here + Number(answer.headers.get('content-length'));

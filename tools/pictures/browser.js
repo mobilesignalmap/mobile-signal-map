@@ -1,4 +1,4 @@
-// Opens the Chrome of this computer, for the tests and to turn drawings into pictures.
+// Opens the locally installed Chrome, for the tests and for rendering images.
 import { existsSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 
@@ -7,18 +7,19 @@ const PLACES = [
   '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium',
 ];
 
-/** Where Chrome is on this computer, or undefined when we do not find it. CHROME_PATH can say it. */
+/** The path of Chrome, or undefined if it isn't found. CHROME_PATH overrides it. */
 export const chrome = process.env.CHROME_PATH || PLACES.find(existsSync);
 
 export async function open() {
   if (!chrome) throw new Error('Google Chrome or Chromium not found. Set CHROME_PATH if it\'s in a non-standard location.');
-  const browser = await puppeteer.launch({ executablePath: chrome, headless: true, timeout: 120_000, protocolTimeout: 100_000, args: ['--enable-unsafe-swiftshader'] }); // draws the map also where there is no graphics chip. A busy computer may need long to start it
-  // Chrome's crash reporter and updater live on for minutes after it, with the same outputs. Without this our program would wait for them.
+  const browser = await puppeteer.launch({ executablePath: chrome, headless: true, timeout: 120_000, protocolTimeout: 100_000, args: ['--enable-unsafe-swiftshader'] }); // SwiftShader draws the map without a GPU. The timeouts are long because Chrome can start slowly on a busy computer
+  // Chrome's crash reporter and updater keep running for minutes after it closes, with the same outputs. Without unref(), Node would wait
+  // for them.
   for (const output of [browser.process().stdout, browser.process().stderr]) output?.unref();
   return browser;
 }
 
-/** A picture of an SVG at width x height. What the drawing leaves open stays transparent. */
+/** Renders an SVG to an image of width x height with a transparent background. */
 export async function picture(browser, svg, file, width, height = width) {
   const page = await browser.newPage();
   await page.setViewport({ width, height });

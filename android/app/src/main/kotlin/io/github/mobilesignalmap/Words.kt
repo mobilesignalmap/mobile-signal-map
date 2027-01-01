@@ -10,13 +10,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-// Which words belong to which answer.
+// Maps results to texts.
 
-/** What a SIM has at this moment. */
+/** Current signal of a SIM. */
 @StringRes
 fun wordOf(level: Int): Int = listOf(R.string.level_none, R.string.level_calls, R.string.level_weak, R.string.level_good)[level]
 
-/** What all measurements in one place add up to. */
+/** Combined result for a place. */
 @StringRes
 fun answerOf(level: Int): Int = listOf(R.string.answer_none, R.string.answer_calls, R.string.answer_weak, R.string.answer_good)[level]
 
@@ -30,7 +30,7 @@ fun wordOf(verdict: Verdict): Int = when (verdict.kind) {
     Kind.SKIP -> R.string.not_counted
 }
 
-/** The line under the word: the numbers, or the reason. */
+/** Details below the result: the measured values or the reason. */
 @Composable
 fun detailOf(now: SimNow): String? {
     val verdict = now.verdict
@@ -64,7 +64,7 @@ fun detailOf(now: SimNow): String? {
     }
 }
 
-/** The page of Android's settings where the owner can change it, if there is one. */
+/** Android settings page where the user can fix the problem, if there is one. */
 fun settingFor(why: Why?): String? = when (why) {
     Why.AIRPLANE -> Settings.ACTION_AIRPLANE_MODE_SETTINGS
     Why.NO_PERMISSION, Why.ROUGH_ONLY -> Settings.ACTION_APPLICATION_DETAILS_SETTINGS
@@ -82,7 +82,7 @@ fun wordOf(trouble: Trouble): Int = when (trouble) {
     Trouble.WRONG_ANSWER -> R.string.trouble_wrong_answer
 }
 
-/** All words here are English, so dates and times are too: as the phone writes them if it speaks English. */
+/** The app is English only, so dates and times are too. Uses the phone's own format if it's set to English. */
 val Context.english: Locale get() = resources.configuration.locales[0].takeIf { it.language == "en" } ?: Locale.ENGLISH
 
 fun dateOf(day: Long, context: Context): String =

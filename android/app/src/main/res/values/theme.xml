@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Only for the moment before Compose draws. The colours are in Look.kt. -->
+    <!-- Only visible until Compose draws the first screen. The colors are in Look.kt. -->
     <style name="SignalMap" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/page</item>
     </style>

@@ -113,7 +113,7 @@ private fun FindingRow(app: App, finding: Finding, large: Boolean) {
     }
 }
 
-/** The hexagon in the middle of the picture, and what the owner can do with it. */
+/** The hexagon at the center of the drawing, and its actions. */
 @Composable
 private fun Chosen(app: App, cell: String, name: String, hexagon: Hexagon?, never: Boolean) {
     val scope = rememberCoroutineScope()
@@ -175,9 +175,9 @@ private fun AddNames(app: App) {
     }
 }
 
-private const val RINGS = 4 // hexagons on each side of the middle one
+private const val RINGS = 4 // hexagons on each side of the center
 
-/** The hexagons around the middle one, in their real shape and place. No map is loaded for it. Never wider than the hexagons reach. */
+/** Draws the hexagons around the center at their real shape and position, without loading a map. The width is limited to the area they cover. */
 @Composable
 private fun Picture(middle: String, findings: Map<String, Finding?>, never: Set<String>, modifier: Modifier, choose: (String) -> Unit) {
     val colors = LocalColors.current
@@ -203,7 +203,7 @@ private fun Picture(middle: String, findings: Map<String, Finding?>, never: Set<
             }
             close()
         }
-        // Grey is what we do not know, as on the map of the website. What was measured lies on it in white.
+        // Gray means no data, as on the website. Measured hexagons are white.
         for (cell in shapes.keys) {
             drawPath(path(cell), colors.land)
             drawPath(path(cell), colors.page, style = Stroke(1.5.dp.toPx(), join = StrokeJoin.Round))
@@ -223,6 +223,6 @@ private fun Picture(middle: String, findings: Map<String, Finding?>, never: Set<
     }
 }
 
-/** East and north of the center, in degrees of latitude. Good enough for a few kilometres. */
+/** Offset to the east and north of the center, in degrees of latitude. Accurate enough for a few kilometers. */
 private fun fromCenter(point: LatLng, center: LatLng) =
     Offset(((point.lng - center.lng) * cos(Math.toRadians(center.lat))).toFloat(), (point.lat - center.lat).toFloat())

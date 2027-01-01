@@ -1,12 +1,12 @@
-// The background map. On this page colour means signal and nothing else, so the sea and the roads are white. The grey land comes from layer.js, and in the rest of the
-// world from world-layer.js.
+// The basemap. On this page, color is only used for data, so the sea and the roads are white. The gray land comes from
+// layer.js, and in the rest of the world from world-layer.js.
 
 import { AROUND } from './country.js';
 
 const STYLE = 'https://tiles.openfreemap.org/styles/positron';
-const PATIENCE_MS = 4000; // for the style. It comes from another host, and all that matters is on ours
+const PATIENCE_MS = 4000; // for the style. It's on another host, and the map works without it
 
-// The colours of the ground, the edges of roads, the rails, the signs, all borders of countries, and their names.
+// Layers that are removed: land use, road edges, railways, road signs, and all country borders and names.
 const GONE = [
   'park', 'landcover_ice_shelf', 'landcover_glacier', 'landcover_wood', 'landuse_residential',
   'highway_major_subtle', 'highway_motorway_subtle', 'highway_motorway_casing', 'highway_major_casing', 'highway_motorway_bridge_casing',
@@ -20,7 +20,7 @@ export const SEA = '#ffffff';
 const width = (...stops) => ['interpolate', ['exponential', 1.4], ['zoom'], ...stops.flat()];
 const road = (...stops) => ({ 'line-color': '#ffffff', 'line-opacity': 1, 'line-width': width(...stops) });
 const PAINT = {
-  background: { 'background-color': SEA }, // the land is ours: see layer.js
+  background: { 'background-color': SEA }, // the land is drawn in layer.js
   water: { 'fill-color': SEA },
   waterway: { 'line-color': SEA },
   highway_minor: { ...road([12, 0.4], [14, 1.6], [16, 5], [20, 20]), 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0, 13, 0.75, 15, 1] },
@@ -32,23 +32,27 @@ const PAINT = {
   building: { 'fill-color': '#1d2730', 'fill-outline-color': 'rgba(0,0,0,0)', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0, 15, 0.07] },
 };
 
-// On the West Philippine Sea the background map also writes foreign names, and it draws the claims of several countries as
-// lines around the islands and shoals. We take those out and keep the two Philippine names it has there.
+// In the West Philippine Sea, the basemap also has foreign names and draws the claims of several countries as lines around
+// the islands and shoals. Those are removed. The two Philippine names it has there are kept.
 const OUR_NAMES = ['West Philippine Sea', 'Kalayaan'];
 const box = (west, south, east, north) => [[[west, south], [east, south], [east, north], [west, north], [west, south]]];
 const WEST_SEA = { type: 'Polygon', coordinates: box(105, 3, 119.7, 24) };
 const ISLANDS = { type: 'MultiPolygon', coordinates: [box(111, 6.5, 116.6, 12.3), box(117.4, 14.9, 118.1, 15.4)] }; // Kalayaan, Bajo de Masinloc
 
-// From far away only the towns of this country have their name on the map, until it shows the world: app.js sets this state of the map.
+// When zoomed out, only towns in the Philippines have labels, unless the world map is shown. app.js sets this state.
 export const WORLD = 'world';
 const isWorld = ['==', ['global-state', WORLD], true];
 const isHome = ['within', AROUND];
-// Outside of the Philippines only towns, what is in them, and lakes have a name. Names of regions, islands and seas are often disputed, so none of them stands here.
+// Outside the Philippines, only towns, places in them and lakes have labels. Names of regions, islands and seas are
+// often disputed, so they're left out.
 const isOneOf = (...classes) => ['all', ['!', isHome], ['in', ['get', 'class'], ['literal', classes]]];
 const REGIONS = isOneOf('state', 'province', 'region', 'county', 'district', 'island', 'archipelago');
-const SEAS = ['all', isWorld, isOneOf('ocean', 'sea', 'bay', 'strait')]; // the map of the Philippines keeps those around it
+const SEAS = ['all', isWorld, isOneOf('ocean', 'sea', 'bay', 'strait')]; // the Philippine map keeps the ones around it
 
-/** The style of the map service in our colours. The land and the strength go in right after the background, under the borders, the water and the roads. */
+/**
+ * The style of the map service in the colors of this website. Land and signal go right after the background, below the
+ * borders, water and roads.
+ */
 export async function basemap() {
   let style;
   try {
@@ -56,10 +60,10 @@ export async function basemap() {
     if (!response.ok) throw new Error(response.status);
     style = await response.json();
   } catch {
-    return { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: PAINT.background }] }; // the strength alone still shows the country
+    return { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: PAINT.background }] }; // the signal layer alone still shows the country
   }
   const isWater = ({ id }) => id === 'water' || id === 'waterway';
-  const isBorder = ({ id }) => id === 'boundary_3'; // of towns: they go under the water, where they only confuse
+  const isBorder = ({ id }) => id === 'boundary_3'; // borders of towns. They go below the water, because they're only confusing there
   const kept = style.layers.filter(({ id }) => !GONE.includes(id));
   const order = (layer) => (layer.type === 'background' ? 0 : isBorder(layer) ? 1 : isWater(layer) ? 2 : 3);
   const layers = kept.sort((a, b) => order(a) - order(b)).map((layer) => ({
@@ -68,12 +72,13 @@ export async function basemap() {
     ...(layer.type === 'symbol' && label(layer)),
     ...(layer['source-layer'] === 'boundary' && { filter: ['all', layer.filter ?? true, isHome, ['!', ['any', ['==', ['get', 'maritime'], 1], ['within', ISLANDS]]]] }),
   }));
-  // Without an address for letters, MapLibre draws them itself with the font of the page. The pictures of the style are a big file, and we need only the dot
-  // of a town, so we draw that too.
+  // Without a URL for glyphs, MapLibre draws the labels with the font of the page. The sprite of the style is a large
+  // file, and only the dot of
+  // a town is needed, so townDot draws it.
   return { version: 8, sources: { openmaptiles: style.sources.openmaptiles }, layers };
 }
 
-/** The dot beside the name of a town, for three pixels of the screen per pixel of the page. */
+/** The dot next to the name of a town, at 3 screen pixels per CSS pixel. */
 export function townDot() {
   const pen = Object.assign(document.createElement('canvas'), { width: 18, height: 18 }).getContext('2d');
   pen.fillStyle = '#1d2730';

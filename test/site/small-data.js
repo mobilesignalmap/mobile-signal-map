@@ -1,4 +1,4 @@
-// A made-up corner of a country, for tests that need no real data, and a website built from it.
+// Small made-up dataset for the Philippines, and a website built from it.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -47,7 +47,7 @@ export const DATA = {
   },
 };
 
-/** Builds a website with this data and these settings. load() gives one of its scripts to Node. Call remove() at the end. */
+/** Builds a website with this data and these settings. load() imports one of its scripts. Call remove() when done. */
 export function smallSite({ data = DATA, settings } = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'mobile-signal-map-'));
   for (const [path, content] of Object.entries(data)) {
@@ -55,7 +55,7 @@ export function smallSite({ data = DATA, settings } = {}) {
     writeFileSync(join(temp, 'data', path), JSON.stringify(content));
   }
   const dir = buildSite({ out: join(temp, 'site'), data: join(temp, 'data'), settings: { ...EMPTY, ...settings } });
-  writeFileSync(join(dir, 'package.json'), '{ "type": "module" }'); // so that Node reads the scripts the way a browser does
+  writeFileSync(join(dir, 'package.json'), '{ "type": "module" }'); // makes Node load the scripts as modules
   return {
     dir,
     data: join(temp, 'data'),

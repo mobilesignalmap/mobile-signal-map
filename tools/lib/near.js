@@ -1,14 +1,14 @@
-// Finds the points around a place quickly: they are sorted into boxes of latitude and longitude.
+// Finds the points around a position, using a grid of latitude and longitude.
 
 const KM_PER_DEGREE = 111.32;
 
-/** Distance in km, exact enough for the few km we need. */
+/** Distance in km. An approximation that's accurate enough for a few km. */
 export function kilometres(lat1, lon1, lat2, lon2) {
   const x = (lon2 - lon1) * Math.cos(((lat1 + lat2) / 2) * (Math.PI / 180));
   return KM_PER_DEGREE * Math.hypot(x, lat2 - lat1);
 }
 
-/** Gives a function (lat, lon) => the points up to `reach` km away, each with its distance in `km`. */
+/** Returns (lat, lon) => the points up to `reach` km away, each with its distance in `km`. */
 export function around(points, reach) {
   const boxes = new Map();
   const high = reach / KM_PER_DEGREE;

@@ -1,20 +1,20 @@
-// The estimated 4G signal outside of the Philippines: data/world/signal/, for the networks in networks/world.json.
+// Estimates the 4G signal outside the Philippines, for the networks in networks/world.json. Writes data/world/signal/.
 //   node tools/world/signal.js
 //
-//   16/<8 figures>          all networks of a place, for the map from close by and for the place that somebody taps
-//   14/<5 figures>/<id>     one network, for the map from farther away
-//   here/<4 figures>        which networks are shown around each square of about 10 km, for the buttons and the panel
+//   16/<8 digits>          all networks of an area, for the zoomed-in map and the place panel
+//   14/<5 digits>/<id>     one network, for the zoomed-out map
+//   here/<4 digits>        the networks shown around each square of about 10 km, for the buttons and the panel
 //
-// docs/design.md says what is in each file. index.js writes the list of all of them.
+// The formats are described in docs/design.md. index.js writes the list of all files.
 //
-// Where is a network shown? Phones do not record every network in every place, and a network with few records beside others with many would look as if it had no
-// signal there. So we look at the hexagon of about 250 km2 around a mast and the six around it. The mast counts when phones recorded at least MASTS masts of the
-// network there, and when its answers cover at least SHARE of the area of the widest network. In the countryside all networks have few records, and there the
-// words were right nearly as often as elsewhere (see proof/world.js), so MASTS is small. Only where a network is not at home it needs MASTS_ABROAD: few masts are
-// no sign of a thin countryside there, but of a border near by, like those of China Mobile in Hong Kong, and each would be one more name that nobody there looks
-// for.
+// Phones recorded some networks far less than others, and those would look like they have no signal. So a tower only counts if, in its
+// hexagon of about 250 km2 and the six around it, at least MASTS towers of the network were recorded, and the network's estimates cover at
+// least SHARE of the area of the widest network. MASTS is small because all networks have few recorded towers in rural areas, where the
+// labels were right nearly as often as elsewhere (see proof/world.js). Outside its home countries, a network needs MASTS_ABROAD. A few
+// towers there are usually from across a nearby border, like those of China Mobile in Hong Kong, and would only add names that people there
+// don't need.
 //
-// The map is drawn with those masts only, and everything else is read from the map: so the buttons, the map and the panel always agree.
+// The map is only drawn from these towers, and everything else is read from the map, so the buttons, the map and the panel always agree.
 
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,21 +36,21 @@ import { REGION, readRecords } from './records.js';
 export const MASTS = 3;
 export const MASTS_ABROAD = 10;
 export const SHARE = 1 / 5;
-const SQUARES = TILE / SQUARE; // squares of about 10 km in a file from side to side
+const SQUARES = TILE / SQUARE; // squares of about 10 km on each side of a file
 const ALL = COUNT * SQUARES; // and around the world
 const HERE = { figures: 4, width: 256 };
-/** What stands in here/ where no network is shown. */
-export const NOTHING = 0; // phones recorded no 4G antenna in this square or one that touches it
-export const TOO_FEW = 65534; // they did, but no network of our list has enough
-export const LEFT_OUT = 65535; // a war is fought here
+/** Values in here/ where no network is shown. */
+export const NOTHING = 0; // no 4G antenna was recorded in this square or one that touches it
+export const TOO_FEW = 65534; // there were some, but no network on the list has enough
+export const LEFT_OUT = 65535; // a country in leftOut
 
 const BUILD = join(root, 'build/world');
-/** The masts that count in the end, for proof/: network, lat, lon, samples, spread, year. */
+/** The towers that count, for proof/: network, lat, lon, samples, spread, year. */
 export const mastsFile = join(BUILD, 'masts.parquet');
-/** What index.js needs from here: [{ id, name, old }]. */
+/** The networks on the map, for index.js: [{ id, name, old }]. */
 export const networksFile = join(BUILD, 'networks.json');
 
-/** Gives a function (hexagon) => the countries in it: those of its towns, or when it has none, that of the town nearest to its middle. */
+/** Returns (hexagon) => the countries of its towns, or if it has none, the country of the town nearest to its center. */
 export function countriesIn(towns) {
   const found = new Map();
   for (const { lat, lon, country } of towns) { const cell = latLngToCell(lat, lon, REGION); (found.get(cell) ?? found.set(cell, new Set()).get(cell)).add(country); }
@@ -64,8 +64,8 @@ export function countriesIn(towns) {
   };
 }
 
-/** For each network the hexagons in which its masts count. measured: for each network what measureNetwork gives. isHome(place of the network, hexagon): whether
- *  one of its countries is there. */
+/** The hexagons in which the towers of each network count. measured: the results of measureNetwork, one per network. isHome(index of the
+ *  network, hexagon): whether one of its countries is there. */
 export function whereShown(measured, isHome) {
   const widest = new Map();
   for (const rows of measured) for (const [cell, , area] of rows) widest.set(cell, Math.max(widest.get(cell) ?? 0, area));
@@ -73,7 +73,7 @@ export function whereShown(measured, isHome) {
   return measured.map((rows, i) => rows.filter(([cell, masts, area]) => area > 0 && area >= SHARE * widest.get(cell) && enough(i, cell, masts)).map(([cell]) => cell));
 }
 
-/** The squares of a list and those that touch them, each once. A square is row * ALL + column. */
+/** The given squares and those that touch them, without duplicates. A square is row * ALL + column. */
 export function withThoseAround(squares) {
   const all = new Set();
   for (const at of squares) {
@@ -83,7 +83,7 @@ export function withThoseAround(squares) {
   return all;
 }
 
-/** The squares that lie mostly in some countries. some: rows of dots, as rowsOfCountries gives them. */
+/** The squares that are mostly in some countries. some: rows of pixels from rowsOfCountries. */
 export function squaresIn(some) {
   const count = new Map();
   for (const [row, all] of some) for (let i = 0; i < all.length; i += 2) for (let first = all[i]; first <= all[i + 1];) {
@@ -97,11 +97,11 @@ export function squaresIn(some) {
 }
 
 /**
- * What the files in here/ say: { name of the file: { networks, sets, numbers } }. coloured: for each network the squares in which the map has a colour of it.
- * recorded: squares in which phones recorded anything. left: the squares in countries that we leave out.
+ * The contents of the files in here/: { file name: { networks, sets, numbers } }. coloured: for each network, the squares where it has a color
+ * on the map. recorded: the squares where phones recorded any antenna. left: the squares in the countries in leftOut.
  */
 export function whatIsHere({ ids, coloured, recorded, left }) {
-  const networksAt = new Map(); // square -> the places in ids, in order
+  const networksAt = new Map(); // square -> indexes into ids, sorted
   const own = new Set(coloured.flat());
   coloured.forEach((squares, n) => { for (const at of withThoseAround(squares)) (networksAt.get(at) ?? networksAt.set(at, []).get(at)).push(n); });
   const files = {};
@@ -115,7 +115,7 @@ export function whatIsHere({ ids, coloured, recorded, left }) {
     }
     file.numbers[(row % HERE.width) * HERE.width + (column % HERE.width)] = value;
   };
-  // In order, so that the same records always give the same files.
+  // Sorted, so the same input always gives the same files.
   for (const at of [...withThoseAround(recorded).union(networksAt)].sort((a, b) => a - b)) put(at, left.has(at) && !own.has(at) ? LEFT_OUT : networksAt.get(at) ?? TOO_FEW);
   return Object.fromEntries(Object.entries(files).sort().map(([name, { places, sets, numbers }]) =>
     [name, { networks: [...places.keys()].map((n) => ids[n]), sets: [...sets.keys()].map((set) => set.split(',').map(Number)), numbers }]));
@@ -123,8 +123,8 @@ export function whatIsHere({ ids, coloured, recorded, left }) {
 
 const bytesOf = (numbers) => [Uint8Array.from(numbers, (number) => number & 255), Uint8Array.from(numbers, (number) => number >> 8)];
 
-/** Writes everything into out, and masts.parquet and networks.json into folder. world: what readWorld() gives. towns: [{ lat, lon, country }], which say in which
- *  country a place is. never: the countries where "Good signal likely" is never said. */
+/** Writes the map files to `out`, and masts.parquet and networks.json to `folder`. world: from readWorld(). towns: [{ lat, lon, country }],
+ *  used to find the country of a place. never: the countries where "Good signal likely" isn't shown. */
 export async function makeWorldSignal({ mozilla, outlines, tests, world, towns, never, out, folder = BUILD }) {
   const { features } = readJson(outlines);
   const missing = new Set([...world.lines.flat(), ...world.leftOut, ...never]).difference(new Set(features.map(({ properties }) => codeOf(properties))));
@@ -151,9 +151,9 @@ export async function makeWorldSignal({ mozilla, outlines, tests, world, towns, 
 
   console.time('files');
   rmSync(out, { recursive: true, force: true });
-  // The order of the list, so that every file has its networks in alphabetical order.
+  // In the order of the list, so the networks in every file are in alphabetical order.
   const list = drawn.map((one, i) => ({ ...one, ...networks[i], place: order[i].n })).filter(({ close }) => close.length).sort((a, b) => a.place - b.place);
-  const close = new Map(); // number of the tile -> [[id, packed grid]]
+  const close = new Map(); // tile number -> [[id, packed grid]]
   for (const { id, close: tiles } of list) for (const [number, packed] of tiles) (close.get(number) ?? close.set(number, []).get(number)).push([id, packed]);
   const nameOf = (number, figures) => tileName(number % 2 ** figures, Math.floor(number / 2 ** figures), figures);
   const files = {
@@ -170,7 +170,7 @@ export async function makeWorldSignal({ mozilla, outlines, tests, world, towns, 
   const recorded = readFileSync(join(folder, 'recorded.csv'), 'utf8').trim().split('\n').map((line) => line.split(',').map(Number)).map(([column, row]) => row * ALL + column);
   const here = whatIsHere({ ids: list.map(({ id }) => id), coloured, recorded, left: squaresIn(none) });
   made.here = sizes(Object.entries(here).map(([name, { networks: some, sets, numbers }]) => writeTile(join(out, `here/${name}.bin.gz`), { networks: some, sets }, ...bytesOf(numbers))));
-  // The key of the map says "many before 2020" only where that is true.
+  // With `old`, the legend mentions that many towers were last seen before 2020.
   writeJson(join(folder, 'networks.json'), list.map(({ id, name, masts, old }) => ({ id, name, ...(old / masts > 0.25 && { old: true }) })));
   for (const large of ['masts', 'antennas', 'counted']) rmSync(join(folder, large), { recursive: true });
   console.timeEnd('files');
@@ -178,7 +178,7 @@ export async function makeWorldSignal({ mozilla, outlines, tests, world, towns, 
   return { made, networks: list.length, without: world.networks.filter(({ id }) => !list.some((one) => one.id === id)), masts: drawn.reduce((total, { masts }) => total + masts, 0), dots: sum('dots'), other: sum('other') };
 }
 
-/** The networks that have masts, as jobs { n }, the largest first. */
+/** The networks that have towers, as jobs { n }, largest first. */
 function readMastCounts(folder) {
   const file = join(folder, 'counts.csv');
   runSql(`copy (select network, count(*) as masts from read_csv(${quote(join(folder, 'masts/*/*.csv'))}, header = false, hive_partitioning = true, all_varchar = true) group by network order by masts desc, network) to ${quote(file)} (header false);`);

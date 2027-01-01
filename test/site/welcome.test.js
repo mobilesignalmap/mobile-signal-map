@@ -1,4 +1,4 @@
-// The introduction in Chrome: when it opens, every way out of it, and that it fits.
+// Browser tests for the welcome dialog: when it opens, how it closes, and its layout.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { skip } from '../needs.js';
@@ -10,8 +10,8 @@ const atMap = (page) => page.waitForFunction(() => document.activeElement.classN
 const visit = (run, options) => anyVisit(run, { closed: false, ...options });
 const again = async (page) => { await page.reload({ waitUntil: 'domcontentloaded' }); await drawn(page); };
 
-describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
-  test('it comes back until somebody closed it, and then never again', () => visit(async (page) => {
+describe('welcome dialog', { skip, concurrency: AT_ONCE }, () => {
+  test('opens on every visit until it is closed once', () => visit(async (page) => {
     await again(page);
     assert.equal(await isOpen(page), true);
     await press(page, 'Explore the map');
@@ -21,7 +21,7 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
     assert.equal(await page.evaluate(() => window.asked), 0);
   }));
 
-  test('Escape closes it, also for good, and the keyboard goes on at the map', () => visit(async (page) => {
+  test('Escape closes it for good and moves focus to the map', () => visit(async (page) => {
     await page.keyboard.press('Escape');
     await page.waitForSelector('#welcome', { hidden: true });
     await atMap(page);
@@ -29,7 +29,7 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
     assert.equal(await isOpen(page), false);
   }, COMPUTER));
 
-  test('Escape before the map is there: the keyboard goes on at the map once it comes', () => visit(async (page) => {
+  test('Escape before the map has loaded moves focus to the map later', () => visit(async (page) => {
     await page.waitForSelector('#welcome');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#welcome', { hidden: true });
@@ -37,14 +37,14 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
     await atMap(page);
   }, { ...COMPUTER, hold: /maplibre-gl\.mjs/ }));
 
-  test('a tap on the map beside it closes it, and does not also open a place', () => visit(async (page) => {
+  test('tapping the map next to it closes it without opening a place', () => visit(async (page) => {
     await page.touchscreen.tap(195, 200);
     await page.waitForSelector('#welcome', { hidden: true });
     await pause(300);
     assert.equal(await page.$eval('#panel', ({ hidden }) => hidden), true);
   }));
 
-  test('the keyboard stays inside: title first, then the two ways on', () => visit(async (page) => {
+  test('keyboard focus starts at the title and stays inside the dialog', () => visit(async (page) => {
     const at = () => page.evaluate(() => document.activeElement.textContent.trim());
     assert.equal(await at(), TITLE);
     await page.keyboard.press('Tab');
@@ -57,7 +57,7 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
     }
   }, COMPUTER));
 
-  test('a screen reader hears the name of the dialog, all texts and the two buttons, and nothing behind it', () => visit(async (page) => {
+  test('screen readers get the title, texts and two buttons, and nothing behind the dialog', () => visit(async (page) => {
     const tree = await page.accessibility.snapshot({ interestingOnly: false });
     const all = [];
     (function walk(node) { all.push(node); (node.children ?? []).forEach(walk); })(tree);
@@ -67,19 +67,19 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
     for (const part of ['Mobile Signal Map', 'Philippines', 'DITO, Globe, Smart', 'Estimated 4G signal. Darker is better.', 'All networks combined, 4G and 5G.', 'TM and GOMO: Globe. TNT: Smart.', 'Gray: not enough data', 'You may still get a signal.', 'Tap a place for 5G and home internet.']) assert.ok(words.includes(part), part);
   }));
 
-  test('without permission it says what to do instead', () => visit(async (page) => {
+  test('without location permission, suggests the search', () => visit(async (page) => {
     await press(page, 'Use my location');
     await says(page, '#message', 'Search for a place');
   }, { allow: false }));
 
-  test('where location is switched off in the browser it says the same', () => visit(async (page) => {
+  test('without geolocation support, suggests the search', () => visit(async (page) => {
     await press(page, 'Use my location');
     await says(page, '#message', 'Search for a place');
   }, { before: () => Object.defineProperty(navigator, 'geolocation', { value: undefined }) }));
 
-  test('"About this map" brings it back, and the map stays where it was', () => visit(async (page) => {
+  test('can be reopened from "About this map" without moving the map', () => visit(async (page) => {
     await press(page, 'Explore the map');
-    await pause(1000); // the country moves into the free room
+    await pause(1000); // the map moves into the free space
     await pick(page, 'globe');
     const before = await hash(page);
     await press(page, 'About this map');
@@ -91,14 +91,14 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
     assert.equal(await hash(page), before);
   }));
 
-  test('where the browser keeps nothing it does not open by itself, but About still has it', () => visit(async (page) => {
+  test('without local storage, it only opens from About', () => visit(async (page) => {
     assert.equal(await isOpen(page), false);
     await press(page, 'About this map');
     await press(page, 'Show the introduction');
     assert.equal(await isOpen(page), true);
   }, { storage: false }));
 
-  test('it fits every screen, also a small phone and one on its side', () => visit(async (page) => {
+  test('fits on all screens, including small phones in landscape', () => visit(async (page) => {
     for (const [width, height] of [[320, 568], [360, 640], [PHONE.width, PHONE.height], [844, 390], [640, 360], [1024, 768]]) {
       await page.setViewport({ width, height });
       await pause(300);
@@ -110,12 +110,12 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
         return { box: round(dialog), ways: [...dialog.querySelectorAll('.ways button')].map(round), wide: dialog.scrollWidth > dialog.clientWidth, high };
       });
       assert.equal(wide, false, `${width}`);
-      if (height > 568) assert.equal(high, false, `${width} x ${height}`); // no line is cut
+      if (height > 568) assert.equal(high, false, `${width} x ${height}`); // no scrolling needed
       for (const one of [box, ...ways]) assert.ok(one.left >= 0 && one.top >= 0 && one.right <= width && one.bottom <= height + 1, `${width} x ${height}: ${JSON.stringify(one)}`);
     }
   }));
 
-  test('over a shared place the first Escape closes the introduction, and only the second one the place', () => visit(async (page) => {
+  test('over a shared place, the first Escape closes the dialog and the second one the place', () => visit(async (page) => {
     await drawn(page);
     await page.waitForSelector('#welcome[open]');
     await page.keyboard.press('Escape');

@@ -1,11 +1,12 @@
-// Makes data/ph/5g/facts.json, all that the website knows about 5G.
+// Writes data/ph/5g/facts.json, the website's 5G data for the Philippines.
 //   node tools/fiveg.js
 // Run tools/places.js first. Needs DuckDB and `unzip`, and reads about 4 GB the first time (see lib/netztest.js).
 //
-// There are two kinds of facts, and they are never mixed:
-// - tests: a phone showed 5G in a speed test of RTR-Netztest. We publish the barangay, the network and the newest month. Never a point, a day, a phone or a
-//   number of tests, and nothing from a barangay with fewer than 50 people.
-// - sources: what the networks say, from their own lists and from news. networks/5g/ph.json has the news, each with its link, and says what we may read.
+// It has two kinds of data, which are kept apart:
+// - tests: a phone showed 5G during a speed test with RTR-Netztest. Only the barangay, network and newest month are published, never a
+//   position, day, phone or number of tests, and nothing from barangays with fewer than 50 people.
+// - sources: 5G published by the networks, in their own lists or in news. networks/5g/ph.json has the news with links, and which pages may
+//   be read.
 
 import { join } from 'node:path';
 import { COUNTRY } from '../site/js/country.js';
@@ -17,13 +18,13 @@ import { readPlaces } from './lib/names.js';
 import { netztest } from './lib/netztest.js';
 import { root, sourceOf } from './lib/sources.js';
 
-const FAR_M = 100; // a position less exact than this may be in another barangay
-export const MIN_PEOPLE = 50; // about 11 homes, the smallest group for which the French statistics office publishes numbers
+const FAR_M = 100; // less accurate positions may be in another barangay
+export const MIN_PEOPLE = 50; // about 11 homes, the smallest group the French statistics office publishes numbers for
 
 /**
- * Gives a function that tells the network of a test: by its number, or by its name, as in "GLOBE | Telekom.de" for a German SIM. An iPhone tells neither,
- * then we take the network of the SIM, if it is one of the country. 'unknown' when nothing says it, null for a network of another country, whose signal
- * can reach over the sea.
+ * Returns a function that finds the network of a test: by its code, by its name ("GLOBE | Telekom.de" with a German SIM), or by the SIM if it's
+ * a local one, since iPhones report neither code nor name. Returns 'unknown' if none of them match, and null for a foreign network, whose
+ * signal can reach across the sea.
  */
 export function networkFinder(networks) {
   const byCode = new Map(networks.flatMap(({ id, codes }) => codes.map((code) => [code, id])));
@@ -34,7 +35,7 @@ export function networkFinder(networks) {
   };
 }
 
-/** The tests as { town: { barangay: { network: newest month } } }. A test outside every barangay is not in the country. */
+/** Groups the tests as { town: { barangay: { network: newest month } } }. Tests outside all barangays aren't in the country. */
 export function groupTests(tests, { barangayOf, townOf }, peopleOf) {
   const towns = {};
   for (const { network, month, lon, lat } of tests) {
@@ -48,7 +49,7 @@ export function groupTests(tests, { barangayOf, townOf }, peopleOf) {
 
 const unique = (list) => [...new Set(list)].sort();
 
-/** The sources as the page needs them: every place with its code. A town that is named is also a part of its province. */
+/** The sources in the format of the page, with codes for all places. The provinces of the named towns are added. */
 export async function readSources(sources, places, lists = LISTS) {
   const provinces = new Set([...places.towns.values()].map(({ province }) => province));
   const said = [];

@@ -132,7 +132,7 @@ private fun Delete(app: App) {
 @Composable
 private fun Addresses(app: App) {
     val settings = app.settings
-    // Reports have to be deleted where they were sent, so the address stays until that is done.
+    // Reports have to be deleted on the server they were sent to, so the URL is locked until that's done.
     val locked = stored(app) { settings.sharing || app.store.sent().isNotEmpty() || app.store.toForget().isNotEmpty() } ?: return
     if (locked) Quiet(stringResource(R.string.address_locked))
     Address(R.string.address_website, R.string.address_website_about, settings.website, !locked) { app.useWebsite(it) }

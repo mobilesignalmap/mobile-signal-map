@@ -34,7 +34,7 @@ class SignalTest {
     private fun skips(why: Why, phone: Phone, fix: Fix? = this.fix, steadyMs: Long = STEADY_MS) =
         assertEquals(Verdict(SKIP, why), ask(phone, fix, steadyMs))
 
-    // The six answers
+    // The six results
 
     @Test
     fun `on its own network`() = assertEquals(Verdict(SERVICE, code = "515-02", tech = "4g", dbm = -95), ask(phone))
@@ -65,7 +65,7 @@ class SignalTest {
 
     @Test
     fun `moments that do not count`() {
-        // The phone says "no signal" in each of these, and it would be wrong to believe it.
+        // The phone reports "no signal" in all of these, but that isn't reliable.
         skips(Why.AIRPLANE, gone.copy(airplane = true))
         skips(Why.NO_PERMISSION, gone.copy(mayReadPhone = false))
         skips(Why.ROUGH_ONLY, gone.copy(mayLocate = false))
@@ -92,7 +92,7 @@ class SignalTest {
         assertEquals(SERVICE, ask(phone, fix.copy(errorM = MAX_FIX_ERROR_M.toFloat(), ageMs = FRESH_MS)).kind)
     }
 
-    // The traps
+    // Special cases
 
     @Test
     fun `wifi calling is not signal`() = assertEquals(NONE, ask(gone.copy(rows = listOf(wifi, lostVoice, lostData))).kind)
@@ -185,7 +185,7 @@ class SignalTest {
         skips(Why.REFUSED, gone.copy(rows = listOf(lostVoice.copy(emergency = true), lostData), heard = listOf(own)))
         skips(Why.REFUSED, gone.copy(home = "515-03", heard = listOf(own.copy(code = "515-05"))))
         skips(Why.OTHER_CALL, gone.copy(callOnOtherSim = true, heard = listOf(own)))
-        // A weak one can be too weak to connect to, an old one can be gone, and another network's says nothing.
+        // A weak cell may be too weak to connect to, an old one may be gone, and another network's cell proves nothing.
         for (cell in listOf(own.copy(dbm = GOOD_DBM - 1), own.copy(dbm = null), own.copy(ageMs = FRESH_MS + 1), own.copy(code = "515-03"), own.copy(code = null))) {
             assertEquals("$cell", NONE, ask(gone.copy(heard = listOf(cell))).kind)
         }
@@ -198,7 +198,7 @@ class SignalTest {
         assertEquals(SERVICE, ask(phone.copy(home = "310-260", rows = listOf(data.copy(code = "310-260")), cells = listOf(Cell("4g", -99, 0, null)))).kind)
     }
 
-    // The minute
+    // The one-minute wait
 
     @Test
     fun `the minute starts again after a change or a gap, but not between emergency only and no signal`() {

@@ -1,12 +1,13 @@
-// From votes to one answer for one area and network. This runs where the public files are built.
+// Turns the votes for one area and network into a result. The rules are in docs/reports.md.
 
 import { CLEAR_SHARE, DOUBT_SHARE, MIN_PHONES, MOST_SHARE } from './rules.js';
 
 /**
- * votes: { n: [none, calls, weak, good], w: [same, with old votes counted half], people, usual, short }
- *   n counts phones, people is how many of them were typed by a person, usual is how many "none" votes came with
- *   "it is usually like this here", and short is true when all "none" votes fall within two weeks.
+ * votes: { n: [none, calls, weak, good], w: [same, with old votes at half weight], people, usual, short }
+ *   n: phones per level. people: how many of them are typed reports. usual: "none" votes marked as usual for the place.
+ *   short: all "none" votes fall within two weeks.
  * Returns { label, sure }. label: few, good, weak, calls, none, mixed or once. sure: hint, likely, strong or null.
+ * outage: true is added if the "none" votes were set aside.
  */
 export function labelOf(votes) {
   const { n, w, people = 0, usual = 0, short = false } = votes;
@@ -16,7 +17,7 @@ export function labelOf(votes) {
   const all = sum(w);
   const doubt = atLeast(w[0], all, DOUBT_SHARE);
 
-  // Everybody who lost signal did so within two weeks, and nobody says it is usual: that looks like an outage.
+  // All "none" votes within two weeks and none of them marked as usual: looks like an outage.
   if (doubt && short && usual === 0) {
     if (atLeast(w[0], all, CLEAR_SHARE)) return { label: 'once', sure: null };
     const rest = labelOf({ n: [0, ...n.slice(1)], w: [0, ...w.slice(1)] });
@@ -35,8 +36,8 @@ const sum = (list) => list.reduce((a, b) => a + b, 0);
 const atLeast = (part, all, [top, bottom]) => part * bottom >= all * top;
 const moreThan = (part, all, [top, bottom]) => part * bottom > all * top;
 
-// Does the lower end of the 95% Wilson interval reach the share t? Written without a square root.
-// Reports are not a random sample, so this only sorts answers into three words. We never print "95% sure".
+// Whether the lower end of the 95% Wilson interval reaches the share t, without a square root.
+// Reports aren't a random sample, so this only picks hint, likely or strong. Never show it as "95% sure".
 const passes = (k, all, t) => k >= t * all && (k - t * all) ** 2 >= 3.8416 * t * (1 - t) * all;
 
 function sureness(k, all, onlyTyped) {

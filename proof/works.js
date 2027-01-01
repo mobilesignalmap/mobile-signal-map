@@ -1,9 +1,10 @@
-// Is there really mobile internet where tools/lib/squares.js says so? A check with tests that also note failures: those of Arcep, the French regulator.
+// Tests the rule for "Mobile data works here" (tools/lib/squares.js) with the measurements of Arcep, the French regulator, which include
+// failed tests.
 //   node proof/works.js
 //
-// We make the same map for France and its islands from Ookla's tests, with the same rule, and look at every small hexagon with 8 official tests or more
-// of a network: did any network have 4G in most of them? French Guiana says the most about remote places. Its coast has towns, and the rest is forest
-// with villages along rivers.
+// The rule is applied to Ookla's tests in France and its overseas regions. Each hexagon of about 0.7 km2 with at least 8 Arcep tests of a
+// network then counts as covered if any of these networks had 4G in at least half of its tests. French Guiana is the best test for remote
+// areas, with towns along the coast and otherwise forest with villages along rivers.
 
 import { HERE, NEARBY } from '../site/js/strength.js';
 import { around } from '../tools/lib/near.js';
@@ -15,7 +16,7 @@ const REGIONS = {
   'French Guiana': [-55, 2, -51, 6], 'Guadeloupe, Martinique, Saint Martin': [-63.5, 14, -60.5, 18.5], 'Mainland France': [-5.5, 41, 10, 51.5],
 };
 const MIN_TESTS = 8;
-const MIN_PLACES = 20; // with fewer we say nothing
+const MIN_PLACES = 20; // smaller groups aren't shown
 
 const places = [...Map.groupBy(await readMeasured(), ({ cell }) => cell).values()].flatMap((rows) => {
   const sum = (list, key) => list.reduce((all, row) => all + row[key], 0);

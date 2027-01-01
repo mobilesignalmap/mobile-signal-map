@@ -44,18 +44,18 @@ const save = (path, value) => {
 
 const CELL = SMALL.slice(3);
 
-// The made-up world of the tests of the page, only with networks that are on our list.
+// Small test world, with networks from networks/world.json only.
 const world = newFolder();
 const { berlin, kreuzberg, jena, weimar, nairobi, phnompenh, luanda, kyiv, moscow, manila } = PLACES;
-// A town in a country at war, beside the border: phones recorded the masts of the other side, and showed 5G on them. And one where even the files do not say the country.
+// A border town in a country at war, with towers and 5G detected from the other side, and a second place whose country is missing in the files.
 const chop = { name: 'Chop', cc: 'UA', region: 'Zakarpattia', lat: 48.4333, lon: 22.2, people: 8919, id: 20, near: { vodafone: 2 }, mobile: [14, 33, 9, 60, 21], fiveg: [['vodafone', '2026-01']] };
 writeSmallWorld(world, [berlin, kreuzberg, jena, weimar, nairobi, phnompenh, luanda, { ...kyiv, cc: '', region: '', mobile: [14, 40, 12, 500, 200] }, moscow, manila, chop]);
 
-// Older sightings: in Chop also of a network of another country, and in Berlin also of one of Ukraine, as they were recorded near borders and by travellers.
+// Older sightings as recorded near borders and by travelers: a foreign network in Chop, and a Ukrainian one in Berlin.
 const [IN_LEGAZPI, IN_CHOP, IN_BERLIN, IN_MOSCOW] = [[LAT, LON], ...[chop, berlin, moscow].map(({ lat, lon }) => [lat, lon])].map((at) => latLngToCell(...at, 7));
 const SIGHTINGS = [`${IN_LEGAZPI},310-260,,2016`, `${IN_LEGAZPI},smart,2023,2019`, `${IN_CHOP},231-01,2023,`, `${IN_CHOP},255-03,2024,2024`, `${IN_BERLIN},255-03,2024,`, `${IN_BERLIN},262-01,2024,`, `${IN_MOSCOW},250-01,2022,`].sort();
 
-/** The folders data/ and build/ with one town and two barangays, as docs/design.md describes them. Returns the path of data. */
+/** Creates data/ and build/ with one town and two barangays, in the format of docs/design.md. Returns the path of data/. */
 function dataFolder() {
   const dir = newFolder();
   const [data, build] = [join(dir, 'data'), join(dir, 'build')];
@@ -72,7 +72,7 @@ function dataFolder() {
   });
   save(join(build, 'ph/barangays.json'), { '0500506012': [1200, false], '0500506013': [900, true] });
 
-  // Globe has records in all hexagons around, Smart in most and DITO in one.
+  // Globe has data in all hexagons, Smart in all but one, and DITO in one.
   const cells = gridDisk(CELL, 2).sort();
   const most = (cell) => (cell === cells[0] ? null : -104);
   const estimate = cells.map((cell) => ({ cell, dito: cell === CELL ? -95 : null, globe: -95, smart: most(cell) }));
@@ -101,7 +101,7 @@ const row = (area, network, more = {}) => ({
   inside: { n: [0, 1, 3, 2], w: [0, 1, 3, 2] }, outside: null, powercut: [4, 2], showed5g: null, ...more,
 });
 
-test('results: each answer lands in the file the website looks in', () => {
+test('results: written to the files the website reads', () => {
   const data = dataFolder();
   const rows = [row('ph:0500506000', 'globe'), row('ph:0500506012', 'globe'), row('ph:0500506012', 'smart', { showed5g: true }), row(SMALL, 'globe'), row(BIG, 'globe')];
   assert.deepEqual(writeResults(data, { week: WEEK, rows }), []);
@@ -115,17 +115,17 @@ test('results: each answer lands in the file the website looks in', () => {
   assert.equal(town.areas['ph:0500506012'].globe.showed5g, null);
   assert.deepEqual(Object.keys(read(data, `results/${REGION}.json`).areas), [SMALL, BIG]);
   const { method, results } = read(data, 'index.json');
-  assert.deepEqual([method, results], [METHOD, { week: WEEK, files: [REGION] }]); // the places may be from before the last method
+  assert.deepEqual([method, results], [METHOD, { week: WEEK, files: [REGION] }]); // the places can be from an older method
 });
 
-test('results: places and networks that do not exist are left out, and old answers go away', () => {
+test('results: unknown places and networks are left out, and old results are deleted', () => {
   const data = dataFolder();
   writeResults(data, { week: WEEK - 1, rows: [row('ph:0500506012', 'globe'), row(SMALL, 'globe')] });
   const wrong = [
-    row('ph:0500506999', 'globe'), // no such barangay
-    row('ph:0500506012', 'maxis'), // no such network
-    row('xx:0500506012', 'globe'), // no such country
-    row(hexAreas(0, 0)[0], 'globe'), // far out at sea
+    row('ph:0500506999', 'globe'), // unknown barangay
+    row('ph:0500506012', 'maxis'), // unknown network
+    row('xx:0500506012', 'globe'), // unknown country
+    row(hexAreas(0, 0)[0], 'globe'), // at sea
     row('h8:ffffffffffffffff', 'globe'),
   ];
   assert.deepEqual(writeResults(data, { week: WEEK, rows: wrong }), wrong);
@@ -133,7 +133,7 @@ test('results: places and networks that do not exist are left out, and old answe
   assert.deepEqual(read(data, 'index.json').results, { week: WEEK, files: [] });
 });
 
-test('results: inside and outside never sound surer than we can know, and an outage counts as one there too', () => {
+test('results: inside and outside are at most "likely", and outages are recognized there too', () => {
   const ten = { n: [0, 0, 0, 10], w: [0, 0, 0, 10] };
   const good = answerOf(row(SMALL, 'globe', { ...ten, people: 0, short: null, inside: ten }));
   assert.deepEqual([good.label, good.sure, good.inside.label, good.inside.sure], ['good', 'strong', 'good', 'likely']);
@@ -144,7 +144,7 @@ test('results: inside and outside never sound surer than we can know, and an out
   const usual = answerOf(row(SMALL, 'globe', { ...five, people: 5, usual: 1, inside: five }));
   assert.deepEqual([usual.label, usual.inside.label], ['none', 'none']);
 
-  // Six inside had none and five outside had good signal, all in one week. The place is mixed, the inside maybe an outage.
+  // Six without signal inside and five with good signal outside, in the same week: mixed overall, and a possible outage inside.
   const inside = { n: [6, 0, 0, 0], w: [6, 0, 0, 0] };
   const outside = { n: [0, 0, 0, 5], w: [0, 0, 0, 5] };
   const both = { n: [6, 0, 0, 5], w: [6, 0, 0, 5], people: 11, inside, outside };
@@ -153,13 +153,13 @@ test('results: inside and outside never sound surer than we can know, and an out
   assert.equal(answerOf(row(SMALL, 'globe', { ...both, usual: 1 })).inside.label, 'none');
   assert.equal(answerOf(row(SMALL, 'globe', { ...both, short: false })).inside.label, 'none');
 
-  // Most have good signal and three lost it in the same week: good, with a note about the outage.
+  // Mostly good, and three without signal in the same week: good, with a note about the outage.
   const some = { n: [3, 0, 0, 9], w: [3, 0, 0, 9] };
   const short = answerOf(row(SMALL, 'globe', { ...some, inside: some }));
   assert.deepEqual([short.label, short.sure, short.outage, short.inside.label, short.inside.sure], ['good', 'hint', true, 'good', 'hint']);
 });
 
-test('results: reads every page, and stops when the server breaks the rules', async () => {
+test('results: reads all pages and rejects invalid responses', async () => {
   let pages;
   const server = createServer((request, answer) => {
     const url = new URL(request.url, 'http://localhost');
@@ -198,7 +198,7 @@ test('results: reads every page, and stops when the server breaks the rules', as
   }
 });
 
-test('results: from a vote at the real server to a release', async () => {
+test('results: from votes on a real server to a release', async () => {
   const data = dataFolder();
   const town = 'ph:0500506000';
   const DB = join(data, 'votes.sqlite');
@@ -211,7 +211,7 @@ test('results: from a vote at the real server to a release', async () => {
       assert.equal(answer.status, 200, await answer.text());
     }
     const db = new DatabaseSync(DB);
-    db.exec('DELETE FROM run'); // as if a week went by
+    db.exec('DELETE FROM run'); // as if a week had passed
     db.close();
     await server.jobs();
     assert.deepEqual(writeResults(data, await readResults(address)), []);
@@ -231,18 +231,18 @@ function goodRelease() {
   return { out, data };
 }
 
-test('a table says the day on which it was made, and not that of the data in it', () => {
+test('tables have the date they were made, not the date of the data', () => {
   const [data, out] = [dataFolder(), newFolder()];
   assert.notEqual(read(data, 'index.json').made, localDate());
   assert.deepEqual(release(data, out, ['boundaries']), []);
   assert.ok(readFileSync(join(out, 'boundaries/README.md'), 'utf8').includes(`\nMade on ${localDate()}. `));
 });
 
-test('a release has one folder per licence, and its files say what is in them', () => {
+test('a release has one documented folder per license', () => {
   const { out } = goodRelease();
   const text = (path) => readFileSync(join(out, path), 'utf8');
   assert.deepEqual(readdirSync(out).sort(), ['5g-tests', 'boundaries', 'estimate', 'estimate-world', 'mozilla-2024', 'reports', 'speeds-ookla']);
-  // Every column of every table is explained, in its own README and in docs/data.md.
+  // Every column is described in the folder's README and in docs/data.md.
   const columnsInDocs = readFileSync(join(root, 'docs/data.md'), 'utf8').split('## Columns')[1].split('## Example queries')[0];
   for (const folder of readdirSync(out)) {
     for (const table of readdirSync(join(out, folder)).filter((name) => name.endsWith('.csv'))) {
@@ -256,18 +256,18 @@ test('a release has one folder per licence, and its files say what is in them', 
   const lines = readFileSync(join(out, 'reports/reports.csv'), 'utf8').trim().split('\n');
   assert.equal(lines.length, 5);
   assert.equal(lines.at(-1), 'ph:0500506012,smart,good,hint,false,1,0,2,9,7,2026-12,weak,hint,0,1,3,2,,,,,,,4,2,true');
-  assert.match(lines.at(-2), /^ph:0500506012,globe,.*,4,2,$/); // empty, and nothing that reads like "no 5G"
+  assert.match(lines.at(-2), /^ph:0500506012,globe,.*,4,2,$/); // empty instead of "no 5G"
   assert.match(text('boundaries/places.csv'), /^ph:0500506012,barangay,"Barangay 12, ""Lapu-lapu""",ph:0500506000,Albay,1200,.*,false\nph:0500506013,.*,900,.*,true$/m);
   assert.deepEqual(read(out, 'boundaries/barangays.geojson').features.map((f) => f.properties.area), ['ph:0500506012', 'ph:0500506013']);
-  // Nothing of a country at war: none of its codes, and no hexagon in it. Those where we only list no networks stay.
+  // No networks or hexagons of countries at war. Countries listed as untested, such as Russia, stay.
   assert.deepEqual(text('mozilla-2024/older-sightings.csv').trim().split('\n').slice(1), SIGHTINGS.filter((line) => !/255-03|231-01/.test(line)));
-  // Which masts count depends on a yes or no from Ookla, and everybody who gets the estimate reads that.
+  // Ookla's data decides which towers are used, and everyone who downloads the estimate has to be told.
   for (const file of [text('estimate-world/README.md'), text('estimate-world/LICENSE'), readFileSync(join(root, 'LICENSE-DATA.md'), 'utf8')]) assert.match(file, /a tower is only used if Ookla has a speed test in the same square of about 40 km\. There are no Ookla figures in/);
   assert.match(text('boundaries/LICENSE'), /Copyright \(c\) James Faeldon[^]*Permission is hereby granted/);
 
-  // The estimate says what the page says: for DITO, with records in less than a fifth of the land, only that a mast was recorded.
+  // Same as on the map. DITO has data in less than a fifth of the area, so its rows only say that a tower was recorded.
   assert.match(text('estimate/hexagons.csv'), new RegExp(`^${SMALL},dito,mast\\n${SMALL},globe,good\\n${SMALL},smart,4g$`, 'm'));
-  assert.equal(text('estimate/hexagons.csv').trim().split('\n').length, 1 + 1 + 19 + 18); // no row without records
+  assert.equal(text('estimate/hexagons.csv').trim().split('\n').length, 1 + 1 + 19 + 18); // no rows without data
   assert.match(text('estimate/barangays.csv'), /^ph:0500506012,dito,mast\nph:0500506012,globe,good\nph:0500506012,smart,4g$/m);
   assert.equal(text('5g-tests/5g-tests.csv'), 'area,network,newest_month\nph:0500506013,smart,2024-10\nph:0500506013,unknown,2022-05\n');
   assert.deepEqual(text('speeds-ookla/speeds.csv').trim().split('\n').slice(1), [
@@ -276,10 +276,10 @@ test('a release has one folder per licence, and its files say what is in them', 
   assert.match(text('speeds-ookla/LICENSE'), /Speedtest® by Ookla®.*accessed on.*for July to September 2026/);
 });
 
-test('the tables of the world say what the page says at the middle of each town, and nothing where it says nothing', () => {
+test('world tables match the map at the center of each town', () => {
   const { out } = goodRelease();
   const rows = (path) => readFileSync(join(out, path), 'utf8').trim().split('\n').slice(1);
-  assert.deepEqual(rows('estimate-world/towns.csv'), [ // in alphabetical order, and none in Chop, Kyiv, Moscow, Nairobi and Manila
+  assert.deepEqual(rows('estimate-world/towns.csv'), [ // alphabetical, without Chop, Kyiv, Moscow, Nairobi and Manila
     'AO,Luanda,Luanda,10,orange,4g,-8.8368,13.2343,2776168',
     'DE,Berlin,Berlin,1,o2,good,52.5244,13.4105,3426354',
     'DE,Berlin,Berlin,1,telekom,4g,52.5244,13.4105,3426354',
@@ -287,39 +287,39 @@ test('the tables of the world say what the page says at the middle of each town,
     'DE,Berlin,Kreuzberg,2,o2,good,52.4987,13.4034,153135',
     'DE,Berlin,Kreuzberg,2,telekom,4g,52.4987,13.4034,153135',
     'DE,Berlin,Kreuzberg,2,vodafone,good,52.4987,13.4034,153135',
-    'DE,Thuringia,Jena,3,o2,unknown,50.9288,11.5899,104712', // on the list, and too little recorded in the middle of the town
+    'DE,Thuringia,Jena,3,o2,unknown,50.9288,11.5899,104712', // available here, but without enough data in the town center
     'DE,Thuringia,Jena,3,telekom,4g,50.9288,11.5899,104712',
     'DE,Thuringia,Jena,3,vodafone,unknown,50.9288,11.5899,104712',
     'DE,Thuringia,Weimar,4,telekom,4g,50.9803,11.329,64131',
     'KH,Phnom Penh,Phnom Penh,8,smart,4g,11.5625,104.916,1573544',
   ]);
   const speeds = rows('speeds-ookla/world-towns.csv');
-  assert.equal(speeds[0], ',,Kyiv,12,mobile,40,12,500,200,1.6,50.4547,30.5238,2797553'); // from 5 phones or more, and no country, as on the page
+  assert.equal(speeds[0], ',,Kyiv,12,mobile,40,12,500,200,1.6,50.4547,30.5238,2797553'); // at least 5 devices, and no country, as on the page
   assert.deepEqual(speeds.slice(1, 5), [
     'DE,Berlin,Berlin,1,mobile,280,35,130,44,1.5,52.5244,13.4105,3426354',
     'DE,Berlin,Berlin,1,wifi,210,63,626,200,1.5,52.5244,13.4105,3426354',
     'DE,Berlin,Kreuzberg,2,mobile,120,20,40,7,1.5,52.4987,13.4034,153135',
-    'DE,Thuringia,Jena,3,wifi,90,30,60,6,3.1,50.9288,11.5899,104712', // the page names the mobile speed of Weimar here. It is not that of Jena
+    'DE,Thuringia,Jena,3,wifi,90,30,60,6,3.1,50.9288,11.5899,104712', // no mobile row, because the page shows the speed of Weimar here
   ]);
   assert.equal(speeds.at(-1), 'UA,Zakarpattia,Chop,20,mobile,33,9,60,21,1.6,48.4333,22.2,8919');
   assert.ok(!speeds.some((line) => /Moscow|Manila/.test(line)));
   assert.deepEqual(rows('5g-tests/world-towns.csv'), ['DE,Berlin,Berlin,1,o2,2025-03,52.5244,13.4105,3426354', 'DE,Berlin,Berlin,1,telekom,2026-11,52.5244,13.4105,3426354',
-    'KH,Phnom Penh,Phnom Penh,8,unknown,2026-09,11.5625,104.916,1573544']); // no phone told its network
+    'KH,Phnom Penh,Phnom Penh,8,unknown,2026-09,11.5625,104.916,1573544']); // network not reported
   const networks = rows('estimate-world/networks.csv');
   assert.ok(networks.includes('2degrees,NZ,2degrees,530-24,https://www.2degrees.nz/,2026-12-31'));
   assert.equal(networks.length, read(import.meta.dirname, '../networks/world.json').networks.length);
 });
 
-test('before the first answer there is a release without reports', () => {
+test('a release without results has no reports folder', () => {
   const out = newFolder();
   assert.deepEqual(release(dataFolder(), out), []);
   assert.deepEqual(readdirSync(out).sort(), ['5g-tests', 'boundaries', 'estimate', 'estimate-world', 'mozilla-2024', 'speeds-ookla']);
 
-  // The weekly build asks only for the reports, on a computer that never made a release.
+  // The weekly workflow only builds the reports, on a fresh machine.
   assert.deepEqual(release(dataFolder(), newFolder(), ['reports']), []);
 });
 
-test('one folder alone, as the weekly build makes it, needs nothing from build/', () => {
+test('the reports folder can be built without build/', () => {
   const data = dataFolder();
   rmSync(join(data, '../build'), { recursive: true });
   writeResults(data, { week: WEEK, rows: [row('ph:0500506012', 'globe')] });
@@ -328,9 +328,9 @@ test('one folder alone, as the weekly build makes it, needs nothing from build/'
   assert.deepEqual(readdirSync(out), ['reports']);
 });
 
-test('the check finds each broken promise', () => {
+test('release check finds every kind of error', () => {
   const { out: good, data } = goodRelease();
-  // Changes one file of a good release, makes the checksums fit again, and returns what the check says.
+  // Changes one file of a valid release, updates the checksums and returns the problems found.
   const broken = (path, change) => {
     const dir = newFolder();
     cpSync(good, dir, { recursive: true });
@@ -353,7 +353,7 @@ test('the check finds each broken promise', () => {
   const abroad = (from, to) => broken('speeds-ookla/world-towns.csv', (text) => text.replace(from, to));
   const addRow = (path, line) => broken(path, (text) => `${text}${line}\n`);
   const addColumn = (name, value) => (text) => text.trim().split('\n').map((line, i) => `${line},${i ? value : name}`).join('\n');
-  const first = ',1,0,2,9,7,2026-12,'; // counts, typed and month of a row
+  const first = ',1,0,2,9,7,2026-12,'; // counts, typed reports and month of a row
 
   for (const [name, problems, message] of [
     ['four phones', reports(first, ',0,0,0,4,4,2026-12,'), /only 4 phones/],
@@ -374,7 +374,7 @@ test('the check finds each broken promise', () => {
     ['"no 5G"', reports(',4,2,\n', ',4,2,false\n'), /showed_5g is "false"/],
     ['how many used 5G', reports(',4,2,true\n', ',4,2,5\n'), /showed_5g is "5"/],
     ['5G where only four phones measured', reports(/,7,(2026-12,.*,true\n)/, ',8,$1'), /only 4 phones measured, too few for 5G/],
-    ['one area twice', reports(/(ph:0500506012,smart.*\n)/, '$1$1'), /is there twice/],
+    ['one area twice', reports(/(ph:0500506012,smart.*\n)/, '$1$1'), /is duplicated/],
     ['a token in a column of its own', broken('reports/reports.csv', addColumn('token', '374f1d2aa17a38790e88c7f83c7b0ee1')), /column "token"/],
     ['a token in a name', broken('boundaries/places.csv', (text) => text.replace('Barangay 13', '374f1d2aa17a38790e88c7f83c7b0ee1')), /looks like a token/],
     ['a ranking', broken('reports/reports.csv', addColumn('rank', '1')), /column "rank"/],
@@ -382,8 +382,8 @@ test('the check finds each broken promise', () => {
     ['an antenna number behind the network', sightings('310-260', '310-260-4021-20251'), /no network 310-260-4021/],
     ['a finer hexagon', sightings(/[0-9a-f]{15}/, SMALL.slice(3)), /cell is/],
     ['a sighting with a day', sightings('2023', '2023-05-01'), /newest_4g is/],
-    ['a sighting of a network of a country at war', sightings('262-01', '255-03'), /a network in a country where we show none because of a war/],
-    ['a sighting inside such a country', broken('mozilla-2024/older-sightings.csv', (text) => `${text.split('\n')[0]}\n${IN_CHOP},231-01,2023,\n`), /a network in a country where we show none because of a war/],
+    ['a sighting of a network of a country at war', sightings('262-01', '255-03'), /a network in a country where networks are not shown/],
+    ['a sighting inside such a country', broken('mozilla-2024/older-sightings.csv', (text) => `${text.split('\n')[0]}\n${IN_CHOP},231-01,2023,\n`), /a network in a country where networks are not shown/],
     ['a sighting after the export ended', sightings('2023', '2026'), /newest_4g is/],
     ['a place that does not exist in the list of places', broken('boundaries/places.csv', (text) => text.replace('ph:0500506013', 'ph:0500506014')), /no such area/],
     ['a gap in the records as a row', hexagons(',globe,good', ',globe,unknown'), /answer is "unknown"/],
@@ -401,7 +401,7 @@ test('the check finds each broken promise', () => {
     ['a speed from four phones', speeds(',80,12', ',80,4'), /only 4 phones/],
     ['a speed for one network', speeds(',mobile,52', ',smart,52'), /internet is "smart"/],
     ['fewer tests than phones', speeds(',80,12', ',8,12'), /fewer tests than phones/],
-    // The towns of the world.
+    // World towns
     ['a place that is not the middle of a town', abroad('52.5244,13.4105', '52.5301,13.4105'), /the latitude of this town is "52.5244" and not "52.5301"/],
     ['a place that is more exact than a town', abroad('52.5244,13.4105', '52.52441,13.4105'), /latitude is "52.52441"/],
     ['a town that does not exist', towns('Weimar,4,', 'Weimar,44,'), /there is no town 44/],
@@ -409,14 +409,14 @@ test('the check finds each broken promise', () => {
     ['a speed of a whole region', abroad(',44,1.5,', ',44,19.5,'), /an area 19.5 km wide/],
     ['a speed of one small square', abroad(',44,1.5,', ',44,0.4,'), /an area 0.4 km wide/],
     ['a network in the column of the speeds', abroad('1,mobile', '1,telekom'), /internet is "telekom"/],
-    ['a network in a country at war', addRow('estimate-world/towns.csv', 'UA,Zakarpattia,Chop,20,vodafone,good,48.4333,22.2,8919'), /a network in a country where we show none because of a war/],
-    ['the same with 5G', addRow('5g-tests/world-towns.csv', 'UA,Zakarpattia,Chop,20,vodafone,2026-01,48.4333,22.2,8919'), /a network in a country where we show none because of a war/],
-    ['a network where nobody knows the country', towns('AO,Luanda', ',,Kyiv,12,vodafone,good,50.4547,30.5238,2797553\nAO,Luanda'), /a network in a country where we show none because of a war/],
+    ['a network in a country at war', addRow('estimate-world/towns.csv', 'UA,Zakarpattia,Chop,20,vodafone,good,48.4333,22.2,8919'), /a network in a country where networks are not shown/],
+    ['the same with 5G', addRow('5g-tests/world-towns.csv', 'UA,Zakarpattia,Chop,20,vodafone,2026-01,48.4333,22.2,8919'), /a network in a country where networks are not shown/],
+    ['a network where nobody knows the country', towns('AO,Luanda', ',,Kyiv,12,vodafone,good,50.4547,30.5238,2797553\nAO,Luanda'), /a network in a country where networks are not shown/],
     ['a town out of its order', addRow('speeds-ookla/world-towns.csv', ',,Kyiv,12,mobile,40,12,500,200,1.6,50.4547,30.5238,2797553'), /in alphabetical order/],
     ['a network of a country at war on the list', broken('estimate-world/networks.csv', (text) => text.replace(',NZ,2degrees,530-24', ',NZ UA,2degrees,530-24')), /a network in a country where we show none/],
     ['its code', broken('estimate-world/networks.csv', (text) => text.replace(',NZ,2degrees,530-24', ',NZ,2degrees,530-24 255-1')), /a network in a country where we show none/],
     ['a country at a disputed place', abroad(',,Kyiv', 'UA,,Kyiv'), /the country of this town is "" and not "UA"/],
-    ['a network that is not on the list', towns('1,telekom', '1,tele-com'), /no network tele-com on our list/],
+    ['a network that is not on the list', towns('1,telekom', '1,tele-com'), /no network tele-com on the list/],
     ['the better word where it was wrong too often', towns('orange,4g', 'orange,good'), /never says "good" in this country/],
     ['no signal in a town', towns(',unknown,', ',none,'), /answer is "none"/],
     ['a town of the Philippines', abroad('UA,', 'PH,Metro Manila,Manila,17,mobile,60,10,900,300,1.2,14.05,121.05,1600000\nUA,'), /has tables of its own/],
@@ -424,7 +424,7 @@ test('the check finds each broken promise', () => {
     ['towns without their credit', broken('estimate-world/LICENSE', (text) => text.replaceAll('GeoNames', 'Somebody')), /does not say GeoNames/],
     ['speeds of towns without the credit for the towns', broken('speeds-ookla/LICENSE', (text) => text.replaceAll('GeoNames', 'Somebody')), /does not say GeoNames/],
     ['a speed in the estimate of the world', broken('estimate-world/towns.csv', addColumn('download_mbps', '52')), /column "download_mbps"/],
-    // Rows and columns in a folder with another licence.
+    // Rows and columns from a folder with a different license
     ['a speed in the estimate', broken('estimate/barangays.csv', addColumn('download_mbps', '52')), /column "download_mbps"/],
     ['a row of speeds in the estimate', addRow('estimate/barangays.csv', 'ph:0500506013,wifi,52,11,29,80,12'), /has 7 values/],
     ['a row of speeds cut to fit', addRow('estimate/barangays.csv', 'ph:0500506013,wifi,good'), /no network wifi there/],
@@ -432,7 +432,7 @@ test('the check finds each broken promise', () => {
     ['an older sighting in the estimate', addRow('estimate/hexagons.csv', `${latLngToCell(LAT, LON, 7)},smart,2023,2019`), /has 4 values/],
     ['a hexagon of the estimate among the reports', addRow('reports/reports.csv', `${SMALL},globe,good`), /has 3 values/],
     ['the estimate of the world without a word of what comes from Ookla', broken('estimate-world/LICENSE', (text) => text.replace('There are no Ookla figures', 'There is nothing of Ookla')), /does not say There are no Ookla figures/],
-    ['a network without a name in the estimate', towns('1,telekom', '1,unknown'), /no network unknown on our list/],
+    ['a network without a name in the estimate', towns('1,telekom', '1,unknown'), /no network unknown on the list/],
     ['a word of Ookla in another folder', broken('estimate/README.md', (text) => `${text}Compared with Ookla.\n`), /has something of Ookla in it/],
     ['speeds without their credit', broken('speeds-ookla/LICENSE', (text) => text.replaceAll('Speedtest®', 'A test')), /does not say Speedtest® by Ookla®/],
     ['speeds that may be sold', broken('speeds-ookla/LICENSE', (text) => text.replace('Non-commercial use only', 'Any use')), /does not say Non-commercial use only/],
@@ -445,7 +445,7 @@ test('the check finds each broken promise', () => {
     assert.match(problems[0], message, name);
   }
 
-  // A file that has no business there, a file that is gone, and a file changed after the checksums were made.
+  // Extra files, missing files, and files changed after the checksums were written.
   const copy = () => {
     const dir = newFolder();
     cpSync(good, dir, { recursive: true });
@@ -464,7 +464,7 @@ test('the check finds each broken promise', () => {
   assert.match(checkRelease({ dir: changed, data })[0], /SHA256SUMS does not match/);
 });
 
-test('the tools and the server also start through a linked folder', () => {
+test('tools and server start from a symlinked folder', () => {
   const link = newFolder();
   symlinkSync(join(import.meta.dirname, '..'), link);
   const start = (file, env = {}) => spawnSync(process.execPath, [join(link, file)], { env: { ...process.env, ...env }, encoding: 'utf8' }).stderr;
@@ -472,7 +472,7 @@ test('the tools and the server also start through a linked folder', () => {
   assert.match(start('server/node.js', { DB: ':memory:', COUNTRIES: 'xx' }), /"xx" is not a country we know/);
 });
 
-test('pretend reports look like real ones, are marked, and never get into a release', async () => {
+test('test reports are marked and cannot be released', async () => {
   const data = dataFolder();
   assert.deepEqual(pretend(data, WEEK), ['City of Legazpi, Albay']);
   assert.equal(read(data, 'index.json').results.pretend, true);
@@ -482,7 +482,7 @@ test('pretend reports look like real ones, are marked, and never get into a rele
   const problems = release(data);
   assert.match(problems[0], /column "pretend"/);
 
-  // They pass the same door as the server's numbers, and are the same every time.
+  // They're read like results from a server, and are the same on every run.
   const rows = () => pretendRows([read(data, 'ph/town/0500506000.json')], ['globe'], WEEK);
   assert.deepEqual(rows(), rows());
   save(join(data, 'page.json'), { method: METHOD, week: WEEK, rows: rows(), next: null, pretend: true });
@@ -490,7 +490,7 @@ test('pretend reports look like real ones, are marked, and never get into a rele
   assert.ok(rows().every(({ n }) => n.reduce((a, b) => a + b) >= MIN_PHONES));
 });
 
-test('the worked examples in docs/reports.md are what the code says', () => {
+test('examples in docs/reports.md match the code', () => {
   const text = readFileSync(new URL('../docs/reports.md', import.meta.url), 'utf8');
   const examples = [...text.matchAll(/^\| (\d+), (\d+), (\d+), (\d+) \| (.+?) \| `(\w+)`(?:, `(\w+)`)? \|/gm)];
   assert.equal(examples.length, 12);
@@ -506,12 +506,12 @@ test('the worked examples in docs/reports.md are what the code says', () => {
   for (const words of [`This is method ${METHOD}.`, `below ${GOOD_DBM} dBm |`, `at ${GOOD_DBM} dBm or better |`]) assert.ok(text.includes(words), words);
 });
 
-test('every file in networks/ is complete, and the server knows the country', () => {
+test('files in networks/ are complete and their countries are set up in the server', () => {
   const folder = join(import.meta.dirname, '../networks');
   const land = read(import.meta.dirname, '../server/countries.json');
-  const files = readdirSync(folder).filter((name) => /^[a-z]{2}\.json$/.test(name)); // world.json has a test of its own
+  const files = readdirSync(folder).filter((name) => /^[a-z]{2}\.json$/.test(name)); // world.json has its own tests
   const all = files.map((file) => read(folder, file));
-  const once = (list, what) => assert.equal(new Set(list).size, list.length, `${what} is there twice`);
+  const once = (list, what) => assert.equal(new Set(list).size, list.length, `${what} is duplicated`);
 
   all.forEach(({ country, name, checked, networks, satellite, notes }, i) => {
     assert.equal(files[i], `${country}.json`);

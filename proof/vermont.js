@@ -1,13 +1,14 @@
-// Is there any 4G where we say "4G likely"? Tested where somebody also wrote down that there was nothing.
+// Compares the estimate with drive tests in Vermont (USA), which also recorded places without service.
 //   node proof/vermont.js
 // Run tools/world/signal.js first.
 //
-// A phone without a connection cannot send its test to RTR-Netztest, so world.js hardly sees the places without signal. The state of Vermont in the USA drove
-// along its roads from autumn 2024 to summer 2025 with a phone of each network and started a speed test again and again, also where it failed. Vermont has
-// mountains, forests and small towns, and many roads there have no signal. The table has no strength, so it cannot test "Good signal likely".
+// A phone without a connection can't submit its RTR-Netztest result, so world.js has hardly any places without signal. The state of Vermont
+// drove its roads from fall 2024 to summer 2025 with one phone per network, running speed tests repeatedly and recording the failed ones.
+// Vermont has mountains, forests and small towns, and many of its roads have no signal. The data has no signal strength, so it can't test
+// "Good signal likely".
 //
-// A place is a small hexagon and a network. "Some 4G" is at least half of its tests with 4G or 5G, "internet works" at least half that got through. As in
-// world.js, only places count in which the page names the network.
+// A place is one network in one hexagon of about 0.7 km2. "Some 4G" means at least half of its tests were on 4G or 5G, "internet works" that
+// at least half succeeded. As in world.js, only places where the page lists the network count.
 
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,10 +20,10 @@ import { sayAbroad } from './abroad.js';
 import { compare, isRight } from './pairs.js';
 import { keep, percent, range, share, show, thousands } from './shares.js';
 
-const NETWORKS = { ATT: 'AT&T', TMobile: 'T-Mobile', Verizon: 'Verizon' }; // the name in Vermont's tables, and in ours
+const NETWORKS = { ATT: 'AT&T', TMobile: 'T-Mobile', Verizon: 'Verizon' }; // the name in Vermont's tables, and in networks/world.json
 const MIN_TESTS = 5;
 
-/** All tests of one network, 2,000 at a time. */
+/** Downloads all tests of one network, 2,000 at a time. */
 async function download(network) {
   const file = join(root, `build/proof/vermont-${network}.ndjson`);
   if (!existsSync(file)) {
@@ -66,10 +67,10 @@ show('What the phones had', WORDS.map(([word, answer]) => {
   return { 'we say': word, places: some.length, 'some 4G': range(some, with4g, areaOf), 'internet works': range(some, works, areaOf) };
 }));
 
-// The question of pairs.js, for places where only one of two networks had internet.
+// Same comparison as in pairs.js, for places where only one of two networks had internet.
 const alone = compare(places.map((place) => ({ ...place, dbm: Number(place.works) })));
 keep('vermont', {
   table: WORDS.map(([word, answer]) => { const some = places.filter(({ says }) => says === answer); return [word, thousands(some.length), percent(share(some, with4g)), percent(share(some, works))]; }),
   'only one of two had internet': [thousands(alone.length), range(alone, isRight, areaOf)],
 });
-console.log(`\nIn ${alone.length} cases our words for two networks differ and only one of the two had internet. It was the one with the better word in ${range(alone, isRight, areaOf)}.`);
+console.log(`\nIn ${alone.length} cases the labels of two networks differ and only one of them had internet. It had the better label in ${range(alone, isRight, areaOf)}.`);

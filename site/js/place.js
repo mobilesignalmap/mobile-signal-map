@@ -1,20 +1,20 @@
-// What is at a position, and where is a place that somebody searched.
+// Finds the place at a position, and loads the place picked in the search.
 
 import { COUNTRY } from './country.js';
 import { once, readJson } from './files.js';
 import { barangayAt, distance, isCity, makeList, readTowns, townCodes, townsAround } from './places.js';
 
-/** All cities and towns, as readTowns gives them. */
+/** All cities and towns, as returned by readTowns. */
 export const allTowns = () => once('towns', async () => readTowns(await readJson(`data/${COUNTRY}/towns.json`)));
 const townFile = (code) => readJson(`data/${COUNTRY}/town/${code}.json`);
 
 const areas = async () => (await readJson(`data/${COUNTRY}/areas.json`)).areas;
 
-/** Every place the search can find. The barangays are a big file, so there is a list without them for the meantime. */
+/** Every place for the search. The barangays are a large file, so townList() is used until it has loaded. */
 export const searchList = () => once('all places', async () => makeList(await allTowns(), await readJson(`data/${COUNTRY}/names.json`), await areas()));
 export const townList = () => once('only towns', async () => makeList(await allTowns(), null, await areas()));
 
-/** People say "Lipa City"; the official list has "City of Lipa". */
+/** "Lipa City" is the common name, and "City of Lipa" the one in the official list. */
 export const everyday = (name) => (name === 'City of Manila' ? 'Manila' : name.replace(/^City of (.+)$/, '$1 City'));
 
 /** The barangay at a position, or null. */
@@ -24,7 +24,7 @@ export async function placeAt(lon, lat) {
   return code && barangay(code, files.find(({ barangays }) => barangays.some((one) => one.code === code)));
 }
 
-/** A found place: a barangay, or a city or town with all its barangays. */
+/** A place from the search: a barangay, or a city or town with all its barangays. */
 export async function placeOf({ code, town }) {
   const file = await townFile(town.code);
   if (code !== town.code) return barangay(code, file);
@@ -35,7 +35,7 @@ export async function placeOf({ code, town }) {
   };
 }
 
-/** The place with this code, for a link: a city or town, or a barangay. */
+/** The place with this code, for links: a city, a town or a barangay. */
 export async function placeWith(code) {
   const all = await allTowns();
   return placeOf({ code, town: all.get(townCodes(code).find((town) => all.has(town))) });
@@ -48,10 +48,13 @@ function barangay(code, file) {
   return { kind: 'barangay', code, townCode: file.code, name, town, officialTown: file.name, province: file.province, lon, lat, shape };
 }
 
-const FAR_KM = 400; // farther than this from every town it is not the Philippines, nor the sea around them
+const FAR_KM = 400; // farther than this from every town, it's neither the Philippines nor the sea around them
 
-/** The nearest town of a position without a barangay, as { km, town }, or null when all are far away. The box around a town is mostly sea, so we go to its
- *  shore: nearest boxes first, until the next box is farther away than the shore we have. That takes one to four files. */
+/**
+ * The nearest town to a position outside all barangays, as { km, town }, or null if all are too far away. The box around a
+ * town is mostly sea, so the distance is measured to its borders. Nearest boxes first, until the next box is farther away
+ * than the best result. That takes one to four files.
+ */
 export async function nearestTown(lon, lat) {
   const boxes = [...(await allTowns()).values()].map(({ code, name, province, box: [west, south, east, north] }) =>
     ({ code, town: `${everyday(name)}, ${province}`, km: distance([lon, lat], { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] }) }));

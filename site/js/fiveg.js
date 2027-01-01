@@ -1,18 +1,21 @@
-// What we know about 5G at a place. There are two kinds of facts, and they are never mixed: a phone showed 5G there, or a network says that it has 5G there.
-// Where we have neither, we do not know. That is never "no 5G", and we do not guess. To withdraw what a network says, remove its entry from "sources" in
-// the file.
+// 5G at a place. Two kinds of facts are kept apart: 5G detected on a phone, and 5G published by a network. With neither,
+// it's unknown. Never show that as "no 5G", and never guess. To withdraw a source, see "For maintainers" in docs/data.md.
 
 import { COUNTRY } from './country.js';
 import { readJson } from './files.js';
 
-/** { tests, sources, lists, closed }: what phones did, what networks say, where each network has its list, and which networks do not let us use theirs. */
+/**
+ * { tests, sources, lists, closed }: 5G detected on phones, 5G published by networks, the URL of each network's list,
+ * and the networks whose list isn't used.
+ */
 export const readFiveg = () => readJson(`data/${COUNTRY}/5g/facts.json`);
 
 const EXACT = { here: 3, other: 2, some: 2, only: 2, town: 2, share: 2, province: 1 };
 
 /**
- * What a source says about a place: here, other (barangays of this town), some (the same, but the list has names in this town that we could not match, so
- * one of them may be this place), only (one island of the town), town, share (of the people around), province, or null.
+ * How a source covers a place: here, other (other barangays of this town), some (the same, but some names listed for this
+ * town couldn't be matched, and one of them may be this place), only (one island of the town), town, share (of the people
+ * in the area), province, or null.
  */
 function scopeOf({ kind, barangays = [], unsure = [], only = {}, towns, provinces }, place) {
   if (barangays.includes(place.code)) return 'here';
@@ -22,8 +25,9 @@ function scopeOf({ kind, barangays = [], unsure = [], only = {}, towns, province
 }
 
 /**
- * What we know about a place: { rows, unnamed, little }. A row for each network has seen, the newest test of a phone, and said, the most exact word of the
- * network, and of two such words the newer one. unnamed is a test on a network we do not know. little: at least one network has no word about this town.
+ * 5G at a place: { rows, unnamed, little }. Each network has a row with seen, the newest detection, and said, its most exact
+ * source, or the newest of several. unnamed: 5G detected on an unknown network, if none is known.
+ * little: at least one network has no detection, and no source that's more exact than the province.
  */
 export function factsAt({ tests, sources }, place, networks) {
   const inTown = tests.towns[place.townCode] ?? {};

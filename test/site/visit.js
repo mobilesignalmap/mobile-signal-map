@@ -1,4 +1,4 @@
-// A visitor in Chrome, for the tests that use the page.
+// Browser helpers for the website tests.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -9,20 +9,20 @@ import { buildSite, serveSite } from '../../tools/site.js';
 import { EMPTY, noChrome, root } from '../needs.js';
 import { writeSmallWorld } from './small-world.js';
 
-export const ME = { latitude: 10.30198, longitude: 123.89412 }; // somewhere in Sambag I, a barangay of Cebu City, but not its middle
+export const ME = { latitude: 10.30198, longitude: 123.89412 }; // in Sambag I, Cebu City, but not at its center
 export const SAMBAG = '&place=10.30086,123.89176';
 export const PHONE = { width: 390, height: 844 };
 export const COMPUTER = { width: 1440, height: 900 };
 export const OPERATOR = { name: 'Test', email: 'test@example.org' };
-/** The most that a first visit may load from our own host until the colours are there, in the Philippines and in the world. Somebody on a slow line pays for every byte. */
+/** Maximum download from the website's host until the first visit shows map colors, in bytes. Applies to both maps. */
 export const MOST_BYTES = 600_000;
 export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** How many visitors a file of tests may have at once. Each draws a map, and several files run at the same time: with more visitors all of them only wait for the memory and the graphics chip. */
+/** Visitors per test file at the same time. Each one draws a map, and several files run in parallel, so more would only compete for memory and the GPU. */
 export const AT_ONCE = Math.min(3, Math.ceil(availableParallelism() / 2));
-export const PATIENCE = 60_000; // such a computer may need that long, and nobody waits for it when all is well
+export const PATIENCE = 60_000; // ms, for slow computers
 
-/** Tries a check until it passes, for up to 10 seconds: after a change the page needs a moment, and a slow computer more than one. */
+/** Retries a check until it passes, for up to 10 seconds. */
 export async function soon(check) {
   for (const end = Date.now() + 10_000; ;) {
     try {
@@ -46,28 +46,37 @@ if (temp) {
 }
 
 const sites = new Map();
-/** The website with the finished data, or with the made-up data of small-world.js. */
+/** Serves the website with the finished data, or with the test data of small-world.js. */
 function siteOf(small) {
   if (!sites.has(small)) {
     const [out, data] = [join(temp, `site-${small}`), small ? join(temp, 'data') : undefined];
     if (small) writeSmallWorld(data);
-    // The visitors here have no service worker. So nobody needs to know what is in the finished data, and to look at its 28,000 files takes a second in every file of tests.
+    // These visitors have no service worker, so the build can skip hashing the 28,000 data files, which takes a second per test file.
     sites.set(small, serveSite({ dir: buildSite({ out, data: data ?? temp, withData: false, settings: EMPTY }), data, port: 0 }));
   }
   return sites.get(small);
 }
 
-/** A visitor of its own, who has never been here. Close it at the end. */
+/** New browser profile. Close it when done. */
 export const newVisitor = () => browser.createBrowserContext();
 
 /**
- * run(page) with a visitor of its own, once the page has drawn its map. The page counts how often it asks for the location, and any error on it fails
- * the test. closed: the introduction was closed on an earlier visit. fail: files that do not arrive before page.repair(). hold: files that do not
- * answer before page.release(). swap: { part of an address: text } to answer with something else. asked: gets the address of every file. slow: the
- * location answers only when the test calls window.answer() in the page. before: runs in the page before its own scripts.
- * map: false when no map will come. moves: with the slow ways of the map to a place, which other tests need not wait for. path: another page than the map.
- * zone: the time zone of the browser. small: with made-up data in place of the finished ones. streets: true for a test that needs the streets, the water or the names under our
- * colours. They come from another host and are work for the browser, so the others go without them. locale: the language of the browser. reports: they are open, and the pretend server of tools/site.js takes them.
+ * Opens the website as a new visitor and calls run(page) once the map is drawn. Errors on the page fail the test.
+ * The page counts location requests in `window.asked`. Options:
+ * - path, hash: page and fragment to open
+ * - closed: the welcome dialog was closed on an earlier visit
+ * - fail: requests to abort until page.repair()
+ * - hold: requests to delay until page.release()
+ * - swap: { end of a URL: response body }
+ * - asked: array that collects all requested URLs
+ * - slow: the location is only returned when the test calls window.answer()
+ * - before: function to run before the page's own scripts
+ * - map: false if no map will be drawn
+ * - moves: keep map animations, which are turned off by default to save time
+ * - zone, locale: time zone and language of the browser
+ * - small: use the test data of small-world.js
+ * - streets: load the basemap tiles, for tests that need streets, water or labels. Off by default, because they're external and slow.
+ * - reports: enable reports with the test server of tools/site.js
  */
 export async function visit(run, { hash = '', width = PHONE.width, height = PHONE.height, storage = true, allow = true, me = ME, slow = false, before, closed = true, fail, hold, swap = {}, asked, path = '', map = !hold && !path, moves = false, zone = 'Asia/Manila', small = false, streets = false, locale, reports = false } = {}) {
   const context = await newVisitor();
@@ -75,9 +84,9 @@ export async function visit(run, { hash = '', width = PHONE.width, height = PHON
   page.setDefaultTimeout(PATIENCE);
   const wrong = [];
   page.on('pageerror', (error) => wrong.push(error.message));
-  page.on('console', (message) => /Content Security Policy/.test(message.text()) && wrong.push(message.text())); // the page may load only what it says it loads
+  page.on('console', (message) => /Content Security Policy/.test(message.text()) && wrong.push(message.text())); // catches requests that aren't allowed by the page's policy
   if (asked) page.on('request', (request) => asked.push(request.url()));
-  await page.setBypassServiceWorker(true); // it has tests of its own, and it would bring files that a test here holds back
+  await page.setBypassServiceWorker(true); // tested separately, and it would bypass `hold`
   if (!moves) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await page.emulateTimezone(zone);
   await page.setViewport({ width, height, isMobile: width < 700, hasTouch: width < 700 });
@@ -118,25 +127,25 @@ export async function visit(run, { hash = '', width = PHONE.width, height = PHON
   await context.close();
 }
 
-/** For swap: the page gives its map to the test as window.theMap. */
+/** Value for `swap` that exposes the map as window.theMap. */
 export const WITH_MAP = { 'js/app.js': `${readFileSync(join(root, 'site/js/app.js'))}\nObject.defineProperty(window, 'theMap', { get: () => map });` };
 
-/** The words of all pages: en.map.close. */
+/** Texts of all pages, such as en.map.close. */
 export const en = JSON.parse(readFileSync(join(root, 'site/i18n/en.json')));
 
-/** Somebody opens another link in the tab that is already here. */
+/** Opens another link in the same tab. */
 export const follow = (page, hash) => page.evaluate((hash) => { location.hash = hash; }, hash);
 
-/** Until the map has its colours. */
+/** Waits until the map has colors. */
 export const drawn = (page) => page.waitForFunction(() => document.querySelector('#legend').childElementCount && !document.querySelector('#loading'));
 
-/** A click, once nothing slides any more. The key is drawn again when its data comes, so it may take a second try. */
+/** Clicks a button once it has stopped moving. The locator retries if the legend is redrawn in between. */
 export const press = (page, words) => page.locator(`::-p-xpath(//button[normalize-space()="${words}"])`).click();
 
-/** A tap on DITO, Globe, Smart, Speed, or one of its halves. */
+/** Selects DITO, Globe, Smart, Speed or one of the two speed types. */
 export const pick = (page, value) => page.evaluate((value) => document.querySelector(`#bar [value=${value}], #legend [value=${value}]`).click(), value);
 
-/** Types into the search and gives the lines of the list once one of them has the expected name. */
+/** Types into the search and returns the results once one has the expected name. */
 export async function type(page, words, expected) {
   await page.evaluate(() => { document.querySelector('#search').value = ''; });
   await page.type('#search', words);
@@ -144,7 +153,7 @@ export async function type(page, words, expected) {
   return page.$$eval('#found li', (items) => items.map((item) => [...item.children].map((one) => one.textContent)));
 }
 
-/** Until the browser has a copy of the page and of every file of the data that it has read, however slow the computer is, and a moment more for the streets. */
+/** Waits until the page and all data files it has loaded are cached, plus 1.5 seconds for the basemap. */
 export async function hasCopies(page) {
   await page.waitForFunction(async () => (await Promise.all((await caches.keys()).map(async (name) => (await caches.open(name)).match(location.pathname)))).some(Boolean), { polling: 200 });
   await page.waitForFunction(async () => {
@@ -157,7 +166,7 @@ export async function hasCopies(page) {
 export const text = (page, selector) => page.$eval(selector, (element) => element.innerText.replace(/\s+/g, ' ').trim());
 export const hash = (page) => page.evaluate(() => location.hash);
 
-/** How many pixels of the map, between the controls and the key of a phone, have this colour of css/tokens.css. */
+/** Number of map pixels in this color of css/tokens.css, between the controls and the legend on a phone. */
 export async function painted(page, name) {
   await page.waitForNetworkIdle();
   await pause(500);
@@ -174,16 +183,16 @@ export async function painted(page, name) {
   }, picture, name);
 }
 
-/** Waits until an element says something. */
+/** Waits until an element contains this text. */
 export const says = (page, selector, words) => page.waitForFunction((selector, words) => document.querySelector(selector)?.textContent.includes(words), {}, selector, words);
 
-/** Waits until the panel has a place with this name, or any, and everything about it. Gives its sections: { title: words }. */
+/** Waits until the panel shows a place, optionally with this name, and all of its data. Returns the sections as { title: text }. */
 export async function place(page, name) {
   await page.waitForFunction((name) => {
     const panel = document.querySelector('#panel');
     const title = panel.querySelector('h2')?.textContent;
     const welcome = document.querySelector('#welcome');
-    if (welcome && !welcome.open) return false; // on a phone it hides the panel until it is gone
+    if (welcome && !welcome.open) return false; // covers the panel on phones
     return title && (!name || title === name) && panel.querySelector('.last') && !panel.querySelector('.waiting');
   }, {}, name);
   return page.$$eval('#panel section:has(h3)', (all) => Object.fromEntries(all.map((one) => [one.querySelector('h3').textContent, one.innerText.replace(/\s+/g, ' ').trim()])));

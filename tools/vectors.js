@@ -1,5 +1,6 @@
-// Writes spec/vectors.json: worked examples that both the JavaScript and the Android tests must reproduce.
-// Run it only when a rule changes on purpose, and read the difference.
+// Writes spec/vectors.json, the test cases that both the JavaScript and the Android tests must reproduce.
+//   node tools/vectors.js
+// Only run it after an intended rule change, and review the diff.
 
 import { writeFileSync } from 'node:fs';
 import { hexAreas } from '../core/area.js';

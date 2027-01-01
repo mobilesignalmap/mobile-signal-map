@@ -1,7 +1,9 @@
-// node tools/pictures/share.js   Draws the share pictures of both pages (1200 x 630, for Facebook and Messenger), the one of the repository (1280 x 640, for its settings on GitHub), the
-// header of the README, and the world for docs/data.md. tour.js draws the moving picture of the README. All but the header show the measured speeds, so they have Ookla's credit in them,
-// and lie in their folder, brand/ookla, under their licence. Draw them again with every new quarter. The header shows our own estimate around Manila Bay, from public domain records. It
-// names no network: a place is green when any network should have signal there.
+// Draws the share images of both pages (1200 x 630, for Facebook and Messenger), the image of the repo (1280 x 640, for its settings on
+// GitHub), the README header, and the world map in docs/data.md. tour.js makes the README animation.
+//   node tools/pictures/share.js
+// All except the header show Ookla's speeds, so they include its credit and are in brand/ookla, under its license. They have to be redrawn
+// every quarter. The header shows the 4G estimate around Manila Bay, from public domain data. It doesn't name a network: a place is green if
+// any network should have signal there.
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -20,7 +22,7 @@ const about = json('data/ph/grid.json');
 const grids = [...about.networks.map(({ id }) => id), 'land'].map((name) => gunzipSync(readFileSync(path(`data/ph/grid/${name}.bin.gz`))));
 const few = about.networks.map((one) => isFew(one, about.networks));
 
-/** The smooth map between the dots, as the page draws it: one value per network, and the land. */
+/** Interpolates the grids at a position, as the page does: one value per network, and the land. */
 function read(x, y) {
   const [column, row] = [Math.floor(x - 0.5), Math.floor(y - 0.5)];
   const [across, down] = [spline(x - 0.5 - column), spline(y - 0.5 - row)];
@@ -30,7 +32,7 @@ function read(x, y) {
   return sum;
 }
 
-/** What to paint on land: 0 is grey. */
+/** The color index on land. 0 is gray. */
 const signal = (values) => Math.max(...about.networks.map((_, i) => (values[i] >= LIMITS[1] && !few[i] ? 2 : values[i] >= LIMITS[0] ? 1 : 0)));
 
 const OOKLA = 'data/ookla/mobile/';
@@ -41,7 +43,7 @@ const steps = new Map([...Object.keys(far.squares).filter((key) => key.length ==
 }));
 const speed = (values, lon, lat) => steps.get(squareKey(lat, lon, FAR)) ?? 0;
 
-/** A part of the country, [west, south, east, north], as a picture of the given width: every pixel is the average of a few looks at the map under it. */
+/** Draws a part of the country, [west, south, east, north], at the given width. Each pixel is the average of LOOKS x LOOKS samples. */
 function map([west, south, east, north], width, what, colors) {
   const paint = ['land', ...colors].map(color);
   const [[x0, y0], [x1, y1]] = [dot(about, west, north), dot(about, east, south)];
@@ -72,7 +74,7 @@ const browser = await open();
 async function draw(file, width, height, scale, place, body) {
   const page = await browser.newPage();
   await page.setViewport({ width, height, deviceScaleFactor: scale });
-  await page.goto(`file://${path('site/css/tokens.css')}`); // any page of this folder may read its font
+  await page.goto(`file://${path('site/css/tokens.css')}`); // gives the page a file:// origin
   await page.setContent(`<!doctype html><style>${css}
     @font-face{font-family:P;src:url(data:font/woff2;base64,${readFileSync(path('site/fonts/public-sans-latin-wght-normal.woff2')).toString('base64')});font-weight:100 900}
     *{margin:0;box-sizing:border-box}body{width:${width}px;height:${height}px;background:#fff;color:var(--ink);font-family:P;overflow:hidden;position:relative}
@@ -89,7 +91,7 @@ async function draw(file, width, height, scale, place, body) {
   await save(page, file);
   await page.close();
 }
-/** Facebook wants PNG. For the README there is WebP, which is a fifth as large. */
+/** Facebook needs PNG. The README uses WebP, which is a fifth of the size. */
 async function save(page, file) {
   await page.screenshot({ path: path(file), ...file.endsWith('.webp') && { type: 'webp', quality: 88 } });
   console.log(file, Math.round(statSync(path(file)).size / 1000), 'KB');
@@ -113,7 +115,7 @@ await draw('brand/ookla/repository.png', 1280, 640, 1, { width: 1000, left: 232,
   <p style="position:absolute;left:64px;bottom:48px;width:180px;font-size:14px;line-height:1.45">Average mobile speed,<br>${months}.<br>Gray: not enough tests,<br>or none published.<br>Speedtest by Ookla,<br>${licence}</p>`);
 writeFileSync(path('brand/ookla/CREDIT.txt'), `The pictures in this folder\n\n${credit}\nLicense: ${licence}, ${licenceUrl}\nData: ${url}\nChanged: averaged, rounded and drawn as map colors.\nPhilippine borders and place names: NAMRIA and PSA via OCHA, CC BY 3.0 IGO. Land areas: Natural Earth, public domain. Town names in other countries: GeoNames, CC BY 4.0.\nBasemap, where shown: OpenFreeMap, OpenMapTiles, OpenStreetMap, ODbL. 5G tests, where shown: RTR-Netztest, CC BY 4.0.\n`);
 
-// The world in docs/data.md: larger, with a key, because nobody can press on it.
+// The world map in docs/data.md is larger and has a legend, because it isn't interactive.
 const ends = WORLD_STEPS.mobile;
 const keys = [...ends, null].map((end, i) => `<li><i style="background:var(--mobile-${i + 1})"></i>${i === 0 ? `Under ${end}` : end ? `${ends[i - 1]} to ${end}` : `${ends.at(-1)} Mbps or more`}</li>`).toReversed();
 await draw('brand/ookla/world-with-key.webp', 1000, 470, 2, { width: 960, left: 28, top: 14, colors: BLUES }, `

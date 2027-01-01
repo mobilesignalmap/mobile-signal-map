@@ -1,5 +1,5 @@
-// Asks for the files of the first picture while the large scripts of the page are still on their way. files.js reads every file only once, so app.js finds them
-// there. If one of them does not come, app.js asks again and says so.
+// Requests the files for the first view while the large scripts are still loading. files.js reads each file only once, so
+// app.js reuses them. If one fails, app.js requests it again and shows the error.
 
 import { firstBox, startsAbroad } from './start.js';
 import { readFrame, readGrid } from './strength.js';

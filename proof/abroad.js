@@ -1,5 +1,5 @@
-// What the map says outside of the Philippines, at places where phones tested it. It is worked out from the masts that tools/world/signal.js leaves over
-// after all its rules, so the numbers are about what readers of the map see. Run that tool first.
+// The estimate outside the Philippines at the places where phones were tested. It's calculated from the towers that
+// tools/world/signal.js keeps after filtering, so it matches the map. Run that tool first.
 
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,8 +20,8 @@ import { readVotes } from './tests.js';
 const folder = join(root, 'build/proof');
 const keyOf = ({ network, cell }) => `${network} ${cell}`;
 
-/** The networks of networks/world.json as readVotes needs them: { alone: [{ id, codes }], shared: Map }. shared has the codes that stand at two networks, each with
- *  [{ id, countries }]. */
+/** The networks of networks/world.json for readVotes: { alone: [{ id, codes }], shared: Map }. shared has the codes used by more than one
+ *  network, each with [{ id, code, countries }]. */
 export function codesAbroad({ networks }) {
   const users = Map.groupBy(networks.flatMap(({ name, codes, countries }) => codes.map((code) => ({ id: idOf(name), code, countries }))), ({ code }) => code);
   const isShared = ([, some]) => new Set(some.map(({ id }) => id)).size > 1;
@@ -29,10 +29,10 @@ export function codesAbroad({ networks }) {
   return { alone: [...Map.groupBy(alone, ({ id }) => id)].map(([id, some]) => ({ id, codes: some.map(({ code }) => code) })), shared: new Map([...users].filter(isShared)) };
 }
 
-/** Gives a function (cell) => the country of the nearest town, such as 'DE', or undefined. The page takes its number for a country from there too. */
+/** Returns (cell) => the country of the nearest town, such as 'DE', or undefined. The page picks the accuracy of a country the same way. */
 export async function countryFinder() {
   const towns = await readTowns();
-  const finders = [15, FAR_KM].map((km) => around(towns, km)); // most places have a town near by, and that is found much faster
+  const finders = [15, FAR_KM].map((km) => around(towns, km)); // most places have a town nearby, and the small radius is much faster
   return (cell) => {
     for (const find of finders) {
       const near = find(...cellToLatLng(cell));
@@ -42,9 +42,12 @@ export async function countryFinder() {
   };
 }
 
-/** What the records hold around places [{ network, cell }]: a Map from place to { masts, around, anyone }. masts: those of the network that are near enough
- *  for an answer. around: how many of its masts count in the hexagon of about 250 km2 and the six around it. The page names a network only where there are some.
- *  anyone: how far the nearest mast of any network is, in km, or null for more than 5. */
+/**
+ * The towers around places [{ network, cell }], as a Map from "network cell" to { masts, around, anyone }.
+ * masts: the network's towers within REACH_KM.
+ * around: number of its towers in the hexagon of about 250 km2 and the six around it. The page only lists a network where this isn't 0.
+ * anyone: distance to the nearest tower of any network in km, or null if it's over 5.
+ */
 function readRecords(places, mastsFile) {
   const file = join(folder, 'places.ndjson');
   mkdirSync(folder, { recursive: true });
@@ -65,8 +68,8 @@ function readRecords(places, mastsFile) {
   return new Map(found.map((one) => [keyOf(one), one]));
 }
 
-/** The votes (see readVotes) outside of the Philippines, each with the country of the nearest town. Those at sea and in countries without networks on our map are
- *  left out. When two networks share a code, it belongs to the one that uses it in this country. If both do, the test does not say which one it was. */
+/** The votes (see readVotes) outside the Philippines, each with the country of the nearest town. Votes at sea and in countries where the map
+ *  shows no networks are dropped. A shared code counts for the network that uses it in that country, and is dropped if more than one does. */
 export async function votesAbroad(periods, options, { table, list = readJson(root, 'networks/world.json'), countryOf } = {}) {
   table ??= (await netztest({ world: true })).table;
   countryOf ??= await countryFinder();
@@ -81,8 +84,8 @@ export async function votesAbroad(periods, options, { table, list = readJson(roo
   });
 }
 
-/** Adds to each place [{ network, cell, ... }] what the page says there: { says, line, around, anyone }. says: 'good', '4g' or 'unknown' (see answerOf). Places where the page
- *  does not name the network are left out. */
+/** Adds what the page shows to each place [{ network, cell, ... }]: { line, says, around, anyone }. line is the estimate in dBm or null, and
+ *  says is 'good', '4g' or 'unknown' (see answerOf). Places where the page doesn't list the network are dropped. */
 export function sayAbroad(places, mastsFile = mastsOfTheMap) {
   const records = readRecords(places, mastsFile);
   return places.flatMap((place) => {

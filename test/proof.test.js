@@ -1,4 +1,4 @@
-// How we count how often the estimate is right: which tests count, what is compared, and what the page may say afterwards. With made-up tests.
+// Tests for the accuracy scripts in proof/, with made-up measurements, and for the numbers in the docs and on the website.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,7 +19,7 @@ import { root } from './needs.js';
 
 const many = (count, make) => Array.from({ length: count }, (_, i) => make(i));
 
-test('ranges: 100 places that are right or wrong together in tens say as much as ten', () => {
+test('ranges: correlated locations count as one', () => {
   const right = ({ right }) => right;
   const alone = many(100, (i) => ({ right: i % 4 > 0, area: i }));
   assert.equal(range(alone, right), '75% (66 to 82)');
@@ -31,7 +31,7 @@ test('ranges: 100 places that are right or wrong together in tens say as much as
   assert.deepEqual([median([3, 1, 2]), median([4, 1, 2, 3])], [2, 2.5]);
 });
 
-/** A table of tests as netztest() gives it. */
+/** SQL table in the format of netztest(). */
 const HERE = { lat: 48.2, lon: 16.37 };
 const tableOf = (tests) => `(select * from (values ${tests.map((more) => {
   const { month, day, lat, lon, accuracy, technology, rsrp, platform, model, network } = { ...HERE, month: '2024-01', day: '2024-01-05', accuracy: 10, technology: '4G', rsrp: -90, platform: 'Android', model: 'A', network: '232-01', ...more };
@@ -39,7 +39,7 @@ const tableOf = (tests) => `(select * from (values ${tests.map((more) => {
 }).join(', ')}) as t(month, day, lat, lon, accuracy, technology, rsrp, platform, model, network))`;
 const WHEN = { then: ['2023-01', '2024-09'] };
 
-test('tests: a model of phone has one vote in a place, 3G counts as no 4G, and what we cannot use is left out', { skip: noDuckdb }, () => {
+test('tests: one vote per phone model and location, 3G counts as no 4G, unusable tests are left out', { skip: noDuckdb }, () => {
   const table = tableOf([
     { rsrp: -80 }, { rsrp: -90, day: '2024-01-06' }, { rsrp: -120, day: '2024-01-06' }, { model: 'B', technology: '3G', rsrp: 'null' }, { model: 'C', technology: '3G/4G', rsrp: -100 },
     { network: '232-3', rsrp: -70 }, { lat: 47, rsrp: -60 },
@@ -59,7 +59,7 @@ test('tests: a model of phone has one vote in a place, 3G counts as no 4G, and w
   assert.deepEqual(daily.map(({ day, dbm }) => [day, dbm]), [['2024-01-05', -80], ['2024-01-06', -105]]);
 });
 
-test('abroad: one name is one network, and a code that two networks share counts only where one of them uses it', { skip: noDuckdb }, async () => {
+test('abroad: networks are matched by name, and a shared code only counts where one of them uses it', { skip: noDuckdb }, async () => {
   const list = {
     networks: [
       { name: 'Vodafone', countries: ['DE'], codes: ['262-2'] }, { name: 'Vodafone', countries: ['NL'], codes: ['204-4'] },
@@ -77,7 +77,7 @@ test('abroad: one name is one network, and a code that two networks share counts
   for (const nowhere of ['PH', 'UA', 'RU', undefined]) assert.deepEqual(await said(nowhere), []);
 });
 
-test('abroad: we say of a place what its own masts say, and leave out a network that the page does not name', { skip: noDuckdb }, () => {
+test('abroad: estimates use the towers of the same network, and networks the page does not show are left out', { skip: noDuckdb }, () => {
   const work = mkdtempSync(join(tmpdir(), 'mobile-signal-map-'));
   after(() => rmSync(work, { recursive: true }));
   const mastsFile = join(work, 'masts.parquet');
@@ -90,10 +90,10 @@ test('abroad: we say of a place what its own masts say, and leave out a network 
   assert.ok(said.every(({ anyone }) => Math.abs(anyone - 0.3) < 0.01));
 });
 
-/** Places in a country: `right` of them strong or good, each in its own area, or all in one. */
+/** Made-up locations in a country. The share `right` is strong or good. Each has its own area and phone model by default. */
 const country = (name, count, right, { model = (i) => `phone ${i}`, area = (i) => i } = {}) => many(count, (i) => ({ country: name, area: `${name} ${area(i)}`, network: 'one', models: [model(i)], dbm: i < count * right ? -100 : -115 }));
 
-test('the page says a number only where many places of many phones were tested, and never "good" where it was wrong too often', () => {
+test('verdicts: a number needs 100 locations and varied phones, and low accuracy gives "never"', () => {
   const others = [0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9].flatMap((right, i) => country(`O${i}`, 200, right));
   const { others: spread, countries } = verdicts([
     ...others, ...country('MANY', 100, 0.73), ...country('HALF', 100, 0.45), ...country('FEW', 99, 0.73), ...country('LOW', 20, 0.45), ...country('ONCE', 2, 0),
@@ -103,51 +103,51 @@ test('the page says a number only where many places of many phones were tested, 
   assert.deepEqual(countries.MANY, { places: 100, right: 0.73, show: 'number' });
   assert.deepEqual(countries.FEW, { places: 99, right: 0.737, show: 'range' });
   assert.deepEqual([countries.HALF.show, countries.LOW.show], ['never', 'never']);
-  assert.deepEqual(countries.ONCE, { places: 2, show: 'range' }); // two places are no reason for anything
-  assert.deepEqual(countries.SAME, { places: 1, show: 'range' }); // 300 places of one phone in one area are one
+  assert.deepEqual(countries.ONCE, { places: 2, show: 'range' }); // two locations are too few
+  assert.deepEqual(countries.SAME, { places: 1, show: 'range' }); // one phone in one area counts as one location
   assert.deepEqual(countries.FLEET, { places: 300, right: 0.9, show: 'range', model: 0.53 });
-  assert.deepEqual(countries.LATER, { places: 0, show: 'range' }); // somebody tested there, but not in the time of the records
+  assert.deepEqual(countries.LATER, { places: 0, show: 'range' }); // tested, but not in the period of the tower data
   assert.deepEqual(Object.keys(countries), Object.keys(countries).toSorted());
   assert.deepEqual(eightOfTen(many(11, (i) => i / 10)), [0.1, 0.5, 0.9]);
 });
 
 const vote = (network, says, dbm, more) => ({ cell: 'here', area: 'around', network, says, dbm, ...more });
 
-test('two networks: the better word is compared with the stronger signal, whatever the order', () => {
+test('two networks: compares the higher level with the stronger signal, in any order', () => {
   const pair = [vote('a', 'good', -90), vote('b', '4g', -100)];
   for (const votes of [pair, pair.toReversed()]) assert.deepEqual(compare(votes), [{ cell: 'here', area: 'around', words: 'good,4g', ahead: 10 }]);
   assert.deepEqual(compare([vote('a', 'good', -100), vote('b', 'unknown', -90)]).map(({ ahead }) => ahead), [-10]);
-  assert.deepEqual(compare([vote('a', 'good', -90), vote('b', 'good', -100)]), []); // the same word
-  assert.deepEqual(compare([vote('a', 'good', -90), vote('b', '4g', -90)]), []); // equally strong
+  assert.deepEqual(compare([vote('a', 'good', -90), vote('b', 'good', -100)]), []); // same level
+  assert.deepEqual(compare([vote('a', 'good', -90), vote('b', '4g', -90)]), []); // same signal
   assert.deepEqual(compare([vote('a', 'good', -90), vote('b', '4g', -100, { cell: 'elsewhere' })]), []);
   assert.equal(compare([vote('a', 'good', -90), vote('b', '4g', -100), vote('c', 'unknown', -95)]).length, 3);
 });
 
-test('two networks: many tests of one place are one case, and only those that fit are compared', () => {
+test('two networks: tests in one location count once, and only matching ones are compared', () => {
   const votes = [vote('a', 'good', -90, { day: 1 }), vote('a', 'good', -120, { day: 2 }), vote('b', '4g', -100, { day: 1 }), vote('b', '4g', -105, { day: 3 })];
   assert.deepEqual(compare(votes).map(({ ahead }) => ahead), [-2.5]);
   assert.deepEqual(compare(votes, { fit: (a, b) => a.day === b.day }).map(({ ahead }) => ahead), [10]);
   assert.deepEqual(compare(votes, { fit: () => false }), []);
 });
 
-test('two networks: the counting gives a coin 50%, and a place that never changes 100%', () => {
-  // Every way to give three words to three networks, with the same measured strengths.
+test('two networks: random levels score 50%, and repeated tests 100%', () => {
+  // All ways to assign three levels to three networks with fixed signal strengths.
   const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
   const coin = orders.flatMap((order) => compare(['a', 'b', 'c'].map((network, i) => vote(network, ['good', '4g', 'unknown'][order[i]], [-90, -103, -111][i]))));
   assert.equal(coin.length, 18);
   assert.equal(share(coin, isRight), 0.5);
 
-  // Our words are wrong here, but the tests of one day tell the other day.
+  // The estimate is wrong here, but the tests of one day predict the other.
   const votes = ['2024-01-01', '2024-01-02'].flatMap((day) => [vote('a', '4g', -90, { day }), vote('b', 'good', -100, { day })]);
   assert.equal(share(compare(votes), isRight), 0);
   const others = rankedByTests(votes, ({ day }) => day);
-  assert.deepEqual([...new Set(others.map(({ day }) => day))], ['2024-01-02']); // never the tests that already said which one is stronger
+  assert.deepEqual([...new Set(others.map(({ day }) => day))], ['2024-01-02']); // excludes the tests used for the ranking
   assert.equal(share(compare(others, { rankOf: ({ rank }) => rank }), isRight), 1);
-  assert.deepEqual(rankedByTests(votes.slice(0, 2), ({ day }) => day), []); // with one day there is nothing to compare
-  assert.deepEqual(compare(others.map((one) => ({ ...one, says: 'good' })), { rankOf: ({ rank }) => rank }), []); // only where our words differ, so that both can be compared
+  assert.deepEqual(rankedByTests(votes.slice(0, 2), ({ day }) => day), []); // one day has nothing to compare with
+  assert.deepEqual(compare(others.map((one) => ({ ...one, says: 'good' })), { rankOf: ({ rank }) => rank }), []); // only where the estimated levels differ, so both methods are compared on the same cases
 });
 
-test('networks/world-tested.json has only sums for whole countries', () => {
+test('networks/world-tested.json only has figures for whole countries', () => {
   const { others, countries, ...rest } = readJson(root, 'networks/world-tested.json');
   assert.deepEqual(Object.keys(rest), ['about', 'from', 'until']);
   assert.ok(others.length === 2 && others.every(Number.isInteger) && others[0] < others[1]);
@@ -159,13 +159,13 @@ test('networks/world-tested.json has only sums for whole countries', () => {
   }
 });
 
-// The numbers in our words. The scripts write them into proof/numbers.json and networks/world-tested.json, and nobody may forget a sentence when they change.
+// Numbers in the texts. The scripts write them to proof/numbers.json and networks/world-tested.json, and the texts have to match.
 
 const { others, countries, from, until } = readJson(root, 'networks/world-tested.json');
 const numbers = readJson(root, 'proof/numbers.json');
 const english = readJson(root, 'site/i18n/en.json');
 
-/** All numbers in a text or a list, in their order: "76% (60 to 88) on 4G" has 76, 60 and 88. */
+/** All numbers in a text or list, in order. "76% (60 to 88) on 4G" returns 76, 60 and 88. */
 const figures = (words) => String([words].flat(Infinity).join(' ')).replace(/\b[45]G\b|\]\([^)]*\)/g, ' ').match(/\d+(?:[.,]\d+)*/g) ?? [];
 const same = (words, wanted, where) => assert.deepEqual(figures(words), figures(wanted), `${where}: ${JSON.stringify(words).slice(0, 160)}`);
 
@@ -177,7 +177,7 @@ const years = [from, until].map((month) => month.slice(0, 4));
 const { world, pairs, vermont, france, philippines, records } = numbers;
 const pairOf = ([count, share]) => [share.split(' ')[0], count];
 
-test('the page about the method says the numbers of the last run', () => {
+test('method page matches the last run', () => {
   const { sections } = english.method;
   const [{ text }] = sections;
   const after = (title) => { const at = text.findIndex((one) => one.title === title); assert.ok(at > 0, title); return at; };
@@ -205,7 +205,7 @@ test('the page about the method says the numbers of the last run', () => {
   assert.ok(never.startsWith(`“Good signal likely” isn’t used in ${new Intl.ListFormat('en-GB').format(left)}, `), left.join());
 });
 
-test('"About this map" and the panel say the numbers of the last run', () => {
+test('"About this map" and the place panel match the last run', () => {
   const { about, map } = english;
   const part = (parts, title) => parts.find((one) => one.title === title).text;
   const correct = [philippines.table[0][3].split(' ')[0], philippines.table[0][1]];
@@ -214,15 +214,15 @@ test('"About this map" and the panel say the numbers of the last run', () => {
   same(part(about.world, 'Networks')[0], [MASTS], 'About');
 });
 
-test('docs/method.md says the numbers of the last run', () => {
+test('docs/method.md matches the last run', () => {
   const text = readFileSync(join(root, 'docs/method.md'), 'utf8');
-  /** The rows of the first table under a heading, without their first cells. */
+  /** Rows of the first table under a heading, without the first column. */
   const tableUnder = (heading, from = 1) => {
     const [, more] = text.split(`\n${heading}\n`);
     assert.ok(more, heading);
     return more.match(/(?:^\|.*\n)+/m)[0].trim().split('\n').slice(2).map((row) => row.split('|').slice(1, -1).map((cell) => cell.trim()).slice(from));
   };
-  /** The one line with these words: a paragraph, or a point of a list. */
+  /** The only line that contains this text. */
   const line = (words) => {
     const found = text.split('\n').filter((one) => one.includes(words));
     assert.equal(found.length, 1, words);
@@ -261,14 +261,14 @@ test('docs/method.md says the numbers of the last run', () => {
   same(line('- The Philippines has only'), pairs['in the Philippines'], 'two networks at home');
 });
 
-test('the README says the numbers of the last run', () => {
+test('README matches the last run', () => {
   const text = readFileSync(join(root, 'README.md'), 'utf8').replace(/\s+/g, ' ');
   const from = (words, until) => { const [, more] = text.split(words); assert.ok(more, words); return more.split(until)[0]; };
   same(from('- **Philippines:**', '- **'), [philippines.table[0][3].split(' ')[0], philippines.table[0][1]], 'README');
   const enough = Object.values(countries).filter(({ places }) => places >= 100).map(({ right }) => Math.round(right * 100)).sort((a, b) => a - b);
   const middle = parseInt(world.table[0][2]);
   same(from('- **Other countries:**', ' That'), [enough[0], enough.at(-1), middle, enough.length], 'README');
-  assert.equal(enough.filter((share) => share >= middle).length, enough.length / 2); // "median"
+  assert.equal(enough.filter((share) => share >= middle).length, enough.length / 2); // it's the median
   same(from("That's ", ' than assuming'), [world['better than "good" everywhere']], 'README');
   same(from('the stronger signal only ', ' of the time'), [pairs['all other countries'][1].split(' ')[0]], 'README');
 });

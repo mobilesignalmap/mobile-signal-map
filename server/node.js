@@ -1,4 +1,4 @@
-// Runs the server on Node, with the SQLite that is built into it. The settings are environment variables: see README.md.
+// Runs the server on Node with its built-in SQLite. Configured with environment variables, see README.md.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -7,13 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { createApp, whyClosed } from './app.js';
 
 const MINUTE = 60000;
-const POSTS_A_MINUTE = 60; // from one address. The same number is in wrangler.jsonc
+const POSTS_A_MINUTE = 60; // per address, same as in wrangler.jsonc
 
 export async function serve(settings) {
   const { DB = 'mobile-signal-map.sqlite', HOST = '127.0.0.1', PORT = '8080', ADDRESS_HEADER } = settings;
 
   const sqlite = new DatabaseSync(DB);
-  // secure_delete overwrites deleted votes with zeros, instead of leaving them in the file until the space is needed.
+  // secure_delete overwrites deleted votes with zeros. Otherwise they stay in the file until the space is reused.
   sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA secure_delete = ON; PRAGMA busy_timeout = 5000');
   sqlite.exec(readFileSync(new URL('schema.sql', import.meta.url), 'utf8'));
 
@@ -29,7 +29,7 @@ export async function serve(settings) {
     }
   }
 
-  const posts = new Map(); // address: requests this minute. Only in memory
+  const posts = new Map(); // address -> requests this minute, only in memory
   function mayPost(address) {
     const n = (posts.get(address) ?? 0) + 1;
     posts.set(address, n);
@@ -42,7 +42,7 @@ export async function serve(settings) {
     posts.clear();
     try {
       await app.jobs();
-      sqlite.exec('PRAGMA wal_checkpoint(TRUNCATE)'); // deleted votes must not live on in the write-ahead log
+      sqlite.exec('PRAGMA wal_checkpoint(TRUNCATE)'); // otherwise deleted votes stay in the write-ahead log
     } catch (error) {
       console.error(error);
     }
@@ -51,7 +51,7 @@ export async function serve(settings) {
   const timer = setInterval(everyMinute, MINUTE);
 
   const server = createServer(async (req, res) => {
-    // A proxy adds the address it sees to the end of the list. What stands before it was sent by the visitor.
+    // A proxy appends the address it sees to the list. Everything before that comes from the client.
     const proxied = ADDRESS_HEADER && req.headers[ADDRESS_HEADER.toLowerCase()]?.split(',').at(-1).trim();
     let response;
     try {
@@ -82,7 +82,7 @@ export async function serve(settings) {
   };
 }
 
-// The path may go through a linked folder. A file that is only imported does not start a server.
+// Starts the server only if this file is run, not imported. The path can contain a symlink.
 if (existsSync(process.argv[1] ?? '') && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = await serve(process.env);
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, server.close);

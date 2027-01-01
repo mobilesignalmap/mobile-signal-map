@@ -4,8 +4,8 @@ import com.uber.h3core.LengthUnit
 import com.uber.h3core.util.LatLng
 import kotlin.math.abs
 
-// What did one SIM have at one moment? decide() answers it from plain values, so that every case has a test.
-// When we cannot be sure, the answer is SKIP and the reason why. A skipped moment gives no reading.
+// Decides what a SIM's signal was at one moment. decide() only uses plain values, which makes every case testable.
+// Unclear cases return SKIP with a reason and aren't stored as readings.
 
 enum class Kind { SERVICE, NONE, EMERGENCY, ROAMING, SATELLITE, SKIP }
 
@@ -15,8 +15,8 @@ enum class Why {
 }
 
 /**
- * One row of ServiceState.getNetworkRegistrationInfoList(). cellular is false for a row about Wi-Fi: Wi-Fi calling can
- * make a phone say "in service" where there is no signal at all.
+ * One entry of ServiceState.getNetworkRegistrationInfoList(). `cellular` is false for Wi-Fi entries, because with Wi-Fi calling a
+ * phone can be "in service" without any signal.
  */
 data class Row(
     val cellular: Boolean,
@@ -29,12 +29,12 @@ data class Row(
     val refused: Boolean = false,
 )
 
-/** The strength of one cell. dbm is RSRP for 4G and SS-RSRP for 5G, or null when the phone gives none. */
+/** Signal strength of a cell. `dbm` is RSRP for 4G and SS-RSRP for 5G, or null if the phone doesn't report it. */
 data class Cell(val tech: String, val dbm: Int?, val ageMs: Long, val code: String?)
 
 /**
- * cells are those the SIM is connected to. heard has every cell its radio picked up, also of networks it may not use.
- * shows5g: Android shows 5G for this SIM. With 4G it does that also where 5G is only possible.
+ * `cells` are the ones the SIM is connected to, and `heard` all that its radio detected, including other networks. `shows5g` is
+ * true if Android displays 5G for this SIM. On 4G, that can also mean that 5G is only available.
  */
 data class Phone(
     val airplane: Boolean,
@@ -52,10 +52,10 @@ data class Phone(
     val shows5g: Boolean,
 )
 
-/** clockOffMs is how far the phone's clock is from the time that came with the position. */
+/** `clockOffMs` is the difference between the phone's clock and the time of the position. */
 data class Fix(val lat: Double, val lon: Double, val errorM: Float, val ageMs: Long, val fake: Boolean, val clockOffMs: Long)
 
-/** tech and dbm are of the network that carries the SIM. showed5g is also true when the phone showed 5G on top of 4G. */
+/** `tech` and `dbm` belong to the network the SIM is registered on. `showed5g` is also true for 5G on top of 4G. */
 data class Verdict(
     val kind: Kind,
     val why: Why? = null,
@@ -71,8 +71,8 @@ const val CLOCK_MS = 10 * 60_000L
 const val GAP_MS = 30_000L
 
 /**
- * steadyMs is how long sameState() has been true for this SIM. A phone that has lost its network may find it again in a few
- * seconds, so that has to last. A phone that is on its network, with a fresh strength, is sure at once.
+ * `steadyMs` is how long sameState() has been true for this SIM. A lost network often returns within seconds, so every other state
+ * has to last a minute. A SIM on its own network with a fresh signal strength counts immediately.
  */
 fun decide(phone: Phone, fix: Fix?, steadyMs: Long, networks: Networks): Verdict {
     val radio = radioOf(phone, networks)
@@ -88,7 +88,7 @@ fun decide(phone: Phone, fix: Fix?, steadyMs: Long, networks: Networks): Verdict
     }
 }
 
-/** The part of the answer that comes from the radio alone, without the position and the waiting time. */
+/** The result based on the radio alone, without position and waiting time. */
 fun radioOf(phone: Phone, networks: Networks): Verdict {
     when {
         phone.airplane -> return skip(Why.AIRPLANE)
@@ -101,16 +101,16 @@ fun radioOf(phone: Phone, networks: Networks): Verdict {
     }
     val home = phone.home ?: return skip(Why.SIM_NOT_READY)
     val rows = phone.rows.filter { it.cellular }
-    if (rows.isEmpty()) return skip(Why.UNKNOWN) // a new state says "out of service" before the phone has looked
+    if (rows.isEmpty()) return skip(Why.UNKNOWN) // a new ServiceState is "out of service" before the phone has searched
 
     val on = rows.filter { it.registered }
     if (on.isEmpty()) {
         return when {
-            // The SIM's own network answered and said no, so there is signal. Another network's no proves nothing.
+            // The SIM's own network refused the connection, so there is a signal. A refusal by another network proves nothing.
             rows.any { it.refused && (it.code == null || networks.same(it.code, home)) } -> skip(Why.REFUSED)
-            // Two SIMs often share one radio. A call on one can take the other off its network.
+            // Two SIMs often share one radio, and a call on one can disconnect the other.
             phone.callOnOtherSim -> skip(Why.OTHER_CALL)
-            // Many phones do not tell of a no. But one that hears a good cell of the SIM's own network has signal.
+            // Many phones don't report refusals. But a good cell of the SIM's own network means there is a signal.
             phone.heard.any {
                 it.ageMs in 0..FRESH_MS && levelOf(it.tech, it.dbm) == 3 && it.code != null && networks.same(it.code, home)
             } -> skip(Why.REFUSED)
@@ -119,33 +119,33 @@ fun radioOf(phone: Phone, networks: Networks): Verdict {
         }
     }
 
-    val row = on.find { it.data } ?: on.first() // calls may go over 2G while the internet comes over 4G
+    val row = on.find { it.data } ?: on.first() // calls can use 2G while data uses 4G
     if (on.any { it.satellite || networks.isSatellite(it.code) }) return Verdict(Kind.SATELLITE, code = row.code)
     if (row.code == null || row.tech == null) return skip(Why.UNKNOWN)
     fun strengthOf(tech: String) = phone.cells.find { cell ->
         cell.tech == tech && cell.ageMs in 0..FRESH_MS && levelOf(cell.tech, cell.dbm) != null &&
-            (cell.code == null || networks.same(cell.code, row.code)) // some phones mix in the other SIM's cells
+            (cell.code == null || networks.same(cell.code, row.code)) // some phones include cells of the other SIM
     }?.dbm
-    // With 5G on top of 4G the row says 4G. What Android shows is not enough: there must be a 5G strength too. Both together
-    // are still no proof of a connection, so no text may say that there was one.
+    // On non-standalone 5G, the entry says 4G. Android's 5G display isn't enough, so a 5G signal strength is required too.
+    // Even both together don't prove a connection, so no text may claim one.
     val showed5g = row.tech == "5g" || row.tech == "4g" && phone.shows5g && strengthOf("5g") != null
     val kind = if (networks.same(row.code, home)) Kind.SERVICE else Kind.ROAMING
     return Verdict(kind, code = row.code, tech = row.tech, dbm = strengthOf(row.tech), showed5g = showed5g)
 }
 
-/** "Emergency calls only" and "no service" are both "not on its own network", and a phone goes back and forth between them. */
+/** "Emergency calls only" and "no service" count as the same state, because phones switch back and forth between them. */
 fun sameState(a: Verdict, b: Verdict): Boolean = a.why == b.why && (a.kind == b.kind || lost(a) && lost(b))
 
 fun lost(verdict: Verdict): Boolean = verdict.kind == Kind.NONE || verdict.kind == Kind.EMERGENCY
 
-/** How long one SIM has been in the same state. now is the time since the phone started, which nobody can set. */
+/** How long a SIM has been in the same state. `now` is the time since boot, which users can't change. */
 class Steady {
     private var last: Verdict? = null
     private var since = 0L
     private var seen = 0L
 
     fun update(radio: Verdict, now: Long): Long {
-        // After a gap we do not know what happened in between, so the minute starts again.
+        // After a gap, the state in between is unknown, so the time starts again.
         if (last?.let { sameState(it, radio) } != true || now - seen > GAP_MS) since = now
         last = radio
         seen = now
@@ -154,15 +154,15 @@ class Steady {
 }
 
 /**
- * What the owner said about inside or outside stays true until the phone has left that place. A phone that gives no exact
- * position in the first minute may have left before it does, so then the answer goes too.
+ * Keeps the user's indoor or outdoor answer until the phone has moved away. If there's no accurate position within the first
+ * minute, the phone may already have moved, so the answer is dropped too.
  */
 class Stay {
     private var said: Boolean? = null
     private var since = 0L
     private var place: Fix? = null
 
-    /** What is still true of the owner's answer: the same, or null. */
+    /** Returns the answer if it's still valid, or null. */
     fun update(answer: Boolean?, fix: Fix?, now: Long): Boolean? {
         if (answer != said) {
             said = answer

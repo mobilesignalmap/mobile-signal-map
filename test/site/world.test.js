@@ -1,4 +1,4 @@
-// The first screen abroad, and what the panel says about a place there, with the made-up world of small-world.js. So these tests need no finished data.
+// Browser tests for the first view and the place panel outside the Philippines, with the test data of small-world.js.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { noChrome } from '../needs.js';
@@ -6,8 +6,8 @@ import { PARTS, at, face, isAt, isIn, row, view, visit } from './abroad.js';
 import { PLACES } from './small-world.js';
 import { AT_ONCE, COMPUTER, PHONE, en, hash, pause, place, press, says, text } from './visit.js';
 
-describe('the first screen and a place abroad', { skip: noChrome, concurrency: AT_ONCE }, () => {
-  test('it asks about the place where the reader lives, names the networks there, and says nothing of a barangay', async () => {
+describe('first view and places abroad', { skip: noChrome, concurrency: AT_ONCE }, () => {
+  test('first visit in Germany shows the local networks and does not mention barangays', async () => {
     const asked = [];
     await visit(async (page) => {
       await says(page, '#welcome h2', 'Check the signal where you live');
@@ -17,9 +17,9 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
       assert.deepEqual(await page.$$eval('#welcome button', (all) => all.map((one) => one.textContent)), ['Use my location', 'Explore the map', en.world.welcome.philippines]);
       await page.waitForNetworkIdle();
       const files = asked.filter((url) => url.startsWith('http://127.0.0.1')).map((url) => new URL(url).pathname);
-      assert.deepEqual(files.filter((file) => /data\/ph|works|towns\/(?!near)|5g|search\./.test(file) && !/js\//.test(file)), []); // nothing of the Philippines, and nothing that nobody asked for
-      assert.ok(files.filter((file) => /towns\/near/.test(file)).length < 2); // only the towns around the middle of the map, where no phone recorded a network: they say in which country it is
-      assert.deepEqual(asked.filter((url) => /Europe|Berlin/i.test(url)), []); // the time zone stays here
+      assert.deepEqual(files.filter((file) => /data\/ph|works|towns\/(?!near)|5g|search\./.test(file) && !/js\//.test(file)), []); // no data of the Philippines, and nothing that isn't needed yet
+      assert.ok(files.filter((file) => /towns\/near/.test(file)).length < 2); // only the towns around the map center, which has no networks. They're needed to find the country.
+      assert.deepEqual(asked.filter((url) => /Europe|Berlin/i.test(url)), []); // the time zone isn't sent
       assert.equal(await page.evaluate(() => window.asked), 0);
     }, { closed: false, asked });
   });
@@ -31,11 +31,11 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
       const there = await view(page);
       assert.ok(isIn(there, box), JSON.stringify(there));
       await face(page, 'World');
-      assert.equal(await page.$eval('#away', (one) => one.hidden), true); // nobody has to find the way back from home
+      assert.equal(await page.$eval('#away', (one) => one.hidden), true); // the button to return is hidden in the visitor's own region
     }, { ...size, zone, closed: false }));
   }
 
-  test('a browser that does not say where it is shows the whole world, and one that asked for the Philippines before begins there', async () => {
+  test('an unknown time zone shows the whole world, and choosing the Philippines is saved', async () => {
     await Promise.all([
       visit(async (page) => {
         await says(page, '.networks', 'Zoom in to see networks');
@@ -54,14 +54,14 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
     ]);
   });
 
-  test('a link to a place says how the signal is near there, and shows it above the introduction', () => visit(async (page) => {
+  test('a shared place is named in the welcome dialog and shown above it', () => visit(async (page) => {
     await says(page, '#welcome h2', 'Mobile signal near Kreuzberg');
     assert.deepEqual(await page.$$eval('#welcome .ways button', (all) => all.map((one) => one.textContent)), ['Show the shared place', 'Use my location']);
     await press(page, 'Show the shared place');
     await place(page, 'Near Kreuzberg');
   }, { closed: false, hash: '#network=speed&place=52.4990,13.4100' }));
 
-  test('Berlin: the networks, how often the estimate was right, the speed of the marked area, and 5G as a fact', () => visit(async (page) => {
+  test('Berlin shows networks, accuracy, speed of the marked area and detected 5G', () => visit(async (page) => {
     const said = await place(page, 'Berlin');
     assert.deepEqual(Object.keys(said), PARTS);
     assert.equal(await text(page, '#panel .heading p'), 'Germany');
@@ -78,7 +78,7 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
     assert.match(said[en.map.fiveg.title], /^5G 5G detected in or near Phnom Penh in September 2026 \(network unknown\)\. 5G tests: RTR-Netztest, CC BY 4\.0$/);
   }, { hash: `#${at(PLACES.phnompenh)}` }));
 
-  test('the rule for the speed: 10 phones or else 5 with only a range, and else the nearest place with its distance', async () => {
+  test('speed needs 10 devices, or 5 as a range, and otherwise comes from the nearest place', async () => {
     await Promise.all([
       visit(async (page) => {
         const said = await place(page, 'Near Kreuzberg');
@@ -94,14 +94,14 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
       }, { hash: `#${at(PLACES.jena)}` }),
       visit(async (page) => {
         const said = await place(page, 'Houston');
-        assert.match(said[en.map.speed.title.mobile], /1\.3 miles wide/); // as the signs on the road say it
-        assert.doesNotMatch(said[en.map.signal.title], /compare networks/); // there is only one
+        assert.match(said[en.map.speed.title.mobile], /1\.3 miles wide/); // local units
+        assert.doesNotMatch(said[en.map.signal.title], /compare networks/); // there's only one network
         assert.match(said[en.map.signal.title], /There are no tests here to check it \(United States\)\. In most countries with enough tests, “Good signal likely” was correct in 6 to 9 of 10 locations\./);
       }, { hash: `#${at(PLACES.houston)}` }),
     ]);
   });
 
-  test('why there is no estimate: not enough data, a conflict, no data from Ookla any more, and a country that never had any', async () => {
+  test('explains a missing estimate: too little data, conflict, or no data from Ookla', async () => {
     const signal = async (page) => Object.entries(await place(page))[0];
     await Promise.all([
       visit(async (page) => {
@@ -115,15 +115,15 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
         assert.equal(title, 'No 4G estimate here');
         assert.match(said, /Networks aren’t shown in this country because of an armed conflict or attacks on cell towers\./);
         assert.match(await text(page, '#panel'), /^Kyiv Ukraine No 4G estimate/);
-        assert.match(await text(page, '#panel'), /40 Mbps/); // the measured speed stays
+        assert.match(await text(page, '#panel'), /40 Mbps/); // the speed is still shown
         assert.match(await text(page, '#panel'), /5G 5G data isn’t shown here either\./);
       }, { hash: `#${at(PLACES.kyiv)}` }),
       visit(async (page) => {
         const [title, said] = await signal(page);
         assert.equal(title, 'No 4G estimate here');
-        assert.match(said, /Networks aren’t shown in this region because of an armed conflict or attacks on cell towers\./); // the page names no country here, so the sentence does not speak of one
+        assert.match(said, /Networks aren’t shown in this region because of an armed conflict or attacks on cell towers\./); // the text doesn't mention a country, because the page doesn't name one here
         assert.match(await text(page, '#panel'), /5G data isn’t shown here either/);
-        assert.match(await text(page, '#panel'), /^Simferopol No 4G estimate/); // no region and no country, because it is disputed
+        assert.match(await text(page, '#panel'), /^Simferopol No 4G estimate/); // no region or country in a disputed area
       }, { hash: `#${at(PLACES.simferopol)}` }),
       ...[['moscow', 'Ookla no longer publishes data for this area.', 'Ookla no longer publishes data here'], ['pyongyang', 'Ookla has no data for this area.', 'Ookla has no data here']].map(([name, words, key]) => visit(async (page) => {
         const [title, said] = await signal(page);
@@ -131,19 +131,19 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
         assert.match(said, /Networks aren’t shown where Ookla doesn’t publish speed data\./);
         const all = await text(page, '#panel');
         assert.match(all, /5G data isn’t shown here either/);
-        assert.equal(all.split(words).length, 2); // once, and for Wi-Fi in few words
+        assert.equal(all.split(words).length, 2); // once, with a short version for Wi-Fi
         assert.match(all, /There’s no Wi-Fi data either\./);
-        assert.doesNotMatch(all, /Estimated from tower data/); // there is no estimate
+        assert.doesNotMatch(all, /Estimated from tower data/); // there's no estimate
         await page.click('#panel .heading button');
         await says(page, '#legend', key);
         assert.doesNotMatch(await text(page, '#legend'), /Not enough tests/);
         await says(page, '.networks .hint', 'Networks aren’t shown here');
       }, { hash: `#network=speed&${at(PLACES[name])}` })),
     ]);
-    assert.ok(!Object.values(en.world.signal).some((one) => one.includes('tower data near here')) && en.map.signal.nothingWhy); // that sentence was false where the records do hold masts
+    assert.ok(!Object.values(en.world.signal).some((one) => one.includes('tower data near here')) && en.map.signal.nothingWhy); // this text was wrong in places with recorded towers
   });
 
-  test('where no network has an answer, the panel does not sound as if the buttons were wrong', async () => {
+  test('without an estimate, the panel explains why networks are still listed', async () => {
     const said = (hash, buttons, words) => visit(async (page) => {
       await row(page, ...buttons);
       const [title, all] = Object.entries(await place(page, 'Near Weimar'))[0];
@@ -156,18 +156,18 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
     ]);
   });
 
-  test('how often it was right is said for each kind of country, and never with a country at a disputed place', async () => {
+  test('accuracy has a text for each type of country, and names no country in disputed areas', async () => {
     await Promise.all([['prague', /There are too few tests here to check it \(Czechia\)\. In most countries with enough tests, .* 6 to 9 of 10 locations\./], ['luanda', /“Good signal likely” isn’t used here \(Angola\) because it was wrong too often in tests\./], ['jakarta', /There are no tests here to check it \(Indonesia\)\./]].map(([name, sentence]) =>
       visit(async (page) => assert.match((await place(page))[en.map.signal.title], sentence), { hash: `#${at(PLACES[name])}` })));
   });
 
-  test('the open sea, the far north, and both sides of the 180th meridian', async () => {
+  test('works at sea, in the far north and on both sides of the 180th meridian', async () => {
     await Promise.all([
       visit(async (page) => {
         await says(page, '#panel h2', 'Open sea');
         assert.match(await text(page, '#panel'), /There’s no town here\. Tap a place on land\./);
         assert.doesNotMatch(await text(page, '#panel'), /Mbps/);
-      }, { streets: true, hash: '#place=30,-40' }), // the streets have the water
+      }, { streets: true, hash: '#place=30,-40' }), // the basemap has the water areas
       visit(async (page) => {
         assert.match((await place(page, 'Longyearbyen'))[en.map.speed.title.mobile], /80 Mbps/);
         assert.match((await place(page, 'Longyearbyen'))[en.map.signal.title], /Telekom 4G likely/);
@@ -177,20 +177,20 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
       ...[179.98, -179.97].map((lon) => visit(async (page) => {
         assert.match((await place(page))[en.map.speed.title.mobile], /22 Mbps/);
         await pause(1000);
-        assert.ok((await view(page)).zoom > 7, await hash(page)); // the pin and its area are next to each other, and not a world apart
+        assert.ok((await view(page)).zoom > 7, await hash(page)); // the pin and its area are on the same side of the map
         await row(page, 'Vodafone');
       }, { hash: `#network=speed&place=-16.8,${lon}`, zone: 'Pacific/Fiji' })),
     ]);
   });
 
-  test('the own location: the reader sees it, and nobody can read it from the address, also when the panel is closed again', async () => {
+  test('the exact location of the visitor is never in the URL', async () => {
     const me = { latitude: 50.941234, longitude: 11.561234 }; // between Jena and Weimar
     await visit(async (page) => {
       await press(page, 'Use my location');
       await place(page, 'Near Jena');
       const checks = async () => {
         await pause(1500);
-        assert.match(await hash(page), /map=[\d.]+\/-?\d+\.\d\d\/-?\d+\.\d\d(&place=50\.92880,11\.58990)?$/); // about a kilometre, and the middle of the town
+        assert.match(await hash(page), /map=[\d.]+\/-?\d+\.\d\d\/-?\d+\.\d\d(&place=50\.92880,11\.58990)?$/); // about a kilometer, and the town center
         assert.doesNotMatch(await hash(page), /50\.94[12]|11\.56[12]/);
       };
       await checks();
@@ -199,7 +199,7 @@ describe('the first screen and a place abroad', { skip: noChrome, concurrency: A
     }, { closed: false, me });
   });
 
-  test('a file that does not come is not "not enough tests" and not "no data", and the next try works', async () => {
+  test('failed requests are shown as errors, and retrying works', async () => {
     await Promise.all([
       visit(async (page) => {
         const said = await place(page, 'Berlin');

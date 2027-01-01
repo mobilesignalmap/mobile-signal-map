@@ -45,7 +45,7 @@ fun SurveyPage() {
     val app = context.app
     val now by Survey.now.collectAsState()
 
-    // Permissions and settings can change while the owner is in Android's settings.
+    // Permissions and settings can change while the user is in Android's settings.
     var visits by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
         visits++

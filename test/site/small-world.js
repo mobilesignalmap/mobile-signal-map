@@ -1,5 +1,5 @@
-// A made-up world in small files, in the form of docs/design.md, for tests of the page that need no real data. The places are where they are on Earth, because the streets
-// and names under them are real, but everything that we say about them is invented.
+// Small made-up world map in the file formats of docs/design.md, for tests without the real data.
+// The towns are at their real positions, because they have to match the basemap. Their data is invented.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -16,12 +16,15 @@ const NETWORKS = [
 ];
 const GERMAN = { o2: 2, telekom: 1, vodafone: 2 };
 
-/** near: networks and their level at the place, 2 for good, 1 for 4G, 0 for none. here: 'war' or 'records' in place of them. mobile and home: [size of the square, download, upload,
- *  tests, phones], or 'stopped' or 'never' where Ookla gives out nothing. */
+/**
+ * `near` has the networks and their level at the place: 2 is good, 1 is 4G, 0 is not enough data. `here` is used instead for places
+ * without networks: 'war', or 'records' if towers were recorded but no network has enough data. `mobile` and `home` are
+ * [zoom of the tile, download, upload, tests, devices], or 'stopped' or 'never' where Ookla publishes no data.
+ */
 export const PLACES = {
   berlin: { name: 'Berlin', cc: 'DE', region: 'Berlin', lat: 52.5244, lon: 13.4105, people: 3426354, id: 1, near: GERMAN, mobile: [14, 280, 35, 130, 44], home: [14, 210, 63, 626, 200], fiveg: [['o2', '2025-03'], ['telekom', '2026-11']], as: { cyrillic: 'Берлин', arabic: 'برلين', kana: 'ベルリン' } },
   kreuzberg: { name: 'Kreuzberg', cc: 'DE', region: 'Berlin', lat: 52.4987, lon: 13.4034, people: 153135, id: 2, isPart: true, near: {}, mobile: [14, 120, 20, 40, 7] },
-  jena: { name: 'Jena', cc: 'DE', region: 'Thuringia', lat: 50.9288, lon: 11.5899, people: 104712, id: 3, near: { o2: 0, telekom: 1, vodafone: 0 }, home: [13, 90, 30, 60, 6] }, // the mobile speed comes from Weimar
+  jena: { name: 'Jena', cc: 'DE', region: 'Thuringia', lat: 50.9288, lon: 11.5899, people: 104712, id: 3, near: { o2: 0, telekom: 1, vodafone: 0 }, home: [13, 90, 30, 60, 6] }, // shows the mobile speed of Weimar
   weimar: { name: 'Weimar', cc: 'DE', region: 'Thuringia', lat: 50.9803, lon: 11.3290, people: 64131, id: 4, near: { telekom: 1 }, mobile: [12, 62, 11, 30, 12] },
   prague: { name: 'Prague', cc: 'CZ', region: 'Prague', lat: 50.0880, lon: 14.4208, people: 1165581, id: 5, near: { o2: 1, vodafone: 1 }, mobile: [15, 95, 20, 300, 90], as: { latin: 'Praha' } },
   basel: { name: 'Basel', cc: 'CH', region: 'Basel-City', lat: 47.5584, lon: 7.5733, people: 164488, id: 6, near: Object.fromEntries(['11', '3', 'a1', 'bouygues', 'free', 'orange', 'proximus', 'telekom', 'vodafone'].map((id, i) => [id, 1 + (i % 2)])), mobile: [15, 150, 30, 90, 30] },
@@ -31,7 +34,7 @@ export const PLACES = {
   luanda: { name: 'Luanda', cc: 'AO', region: 'Luanda', lat: -8.8368, lon: 13.2343, people: 2776168, id: 10, near: { orange: 1 } },
   houston: { name: 'Houston', cc: 'US', region: 'Texas', lat: 29.7633, lon: -95.3633, people: 2304580, id: 11, near: { a1: 2 }, mobile: [14, 240, 20, 2000, 900] },
   kyiv: { name: 'Kyiv', cc: 'UA', region: 'Kyiv City', lat: 50.4547, lon: 30.5238, people: 2797553, id: 12, here: 'war', mobile: [15, 40, 12, 500, 200], as: { cyrillic: 'Київ' } },
-  chisinau: { name: 'Chisinau', cc: 'MD', region: 'Chisinau', lat: 47.0056, lon: 28.8575, people: 635994, id: 21, near: { orange: 1 } }, // the nearest networks for the south of Ukraine
+  chisinau: { name: 'Chisinau', cc: 'MD', region: 'Chisinau', lat: 47.0056, lon: 28.8575, people: 635994, id: 21, near: { orange: 1 } }, // closest networks to southern Ukraine
   simferopol: { name: 'Simferopol', cc: '', region: '', lat: 44.9572, lon: 34.1108, people: 341799, id: 20, here: 'war', mobile: 'stopped', home: 'stopped' },
   moscow: { name: 'Moscow', cc: 'RU', region: 'Moscow', lat: 55.7522, lon: 37.6156, people: 10381222, id: 13, mobile: 'stopped', home: 'stopped' },
   pyongyang: { name: 'Pyongyang', cc: 'KP', region: 'Pyongyang', lat: 39.0339, lon: 125.7543, people: 3222000, id: 14, mobile: 'never', home: 'never' },
@@ -43,7 +46,7 @@ export const PLACES = {
 };
 
 export const TESTED = { others: [6, 9], number: { DE: 7 }, range: ['CZ'], never: ['AO'] };
-const UKRAINE = [26.9, 44, 30.8, 50]; // its middle is in Chisinau, on the other side of the border
+const UKRAINE = [26.9, 44, 30.8, 50]; // the center is in Chisinau, across the border
 export const ZONES = { 'Europe/Berlin': [6, 47.4, 14.9, 54.6], 'Europe/Kyiv': UKRAINE, 'Europe/Kiev': UKRAINE, 'Africa/Nairobi': [34, -4.6, 41, 4], 'Pacific/Fiji': [177, -19, 180.5, -16], 'America/Chicago': [-103, 27, -83, 48], 'Asia/Dubai': [52, 22.7, 58.8, 26.2] };
 
 const COUNTRIES = { DE: { name: 'Germany', id: 1001, others: [['de', 'Deutschland'], ['ru', 'Германия']] }, US: { name: 'United States', id: 1002, others: [['en', 'USA']] }, PH: { name: 'Philippines', id: 1003, others: [] } };
@@ -58,14 +61,14 @@ const pack = (head, ...bytes) => {
 };
 const columnRow = (lon, lat, size) => toMap(lon, lat).map((at) => Math.floor(at * 2 ** size));
 
-/** Gives a list of bits a setter: (column, row). */
+/** Empty bit list for 2^figures × 2^figures cells, with a setter. */
 const bits = (figures) => {
   const bytes = new Uint8Array(4 ** figures / 8);
   return { bytes, set: (column, row) => { const n = row * 2 ** figures + column; bytes[n >> 3] |= 1 << (n & 7); } };
 };
 const memo = (make) => { const made = new Map(); return { made, get: (key) => { if (!made.has(key)) made.set(key, make(key)); return made.get(key); } }; };
 
-/** Writes everything into the folder: the world, and a small Philippines around the made-up towns of small-data.js. */
+/** Writes the world files and a small Philippine map around the towns of small-data.js. */
 export function writeSmallWorld(folder, places = all) {
   const write = (path, content) => {
     mkdirSync(dirname(join(folder, path)), { recursive: true });
@@ -77,11 +80,11 @@ export function writeSmallWorld(folder, places = all) {
   const land = bits(11);
   for (let row = 0; row < 2048; row++) for (let column = 0; column < 2048; column++) {
     const [lon, lat] = toEarth((column + 0.5) / 2048, (row + 0.5) / 2048);
-    if (!(lon > -50 && lon < -20 && lat > -40 && lat < 50)) land.set(column, row); // all of it is land but a piece of the Atlantic
+    if (!(lon > -50 && lon < -20 && lat > -40 && lat < 50)) land.set(column, row); // everything is land except a part of the Atlantic
   }
   write('world/land.bin.gz', pack({}, land.bytes));
 
-  // The networks: a round patch for each, 6 km with "4G likely" and in it 3 km with "Good signal likely".
+  // Each network is a circle with "4G likely" up to 6 km and "Good signal likely" up to 3 km.
   const value = (level, km) => (level && km < 6 ? (level > 1 && km < 3 ? 220 : 100) : 0);
   const paint = (size, figures, dots) => memo((name) => {
     const [column, row] = placeOf(name);
@@ -119,7 +122,7 @@ export function writeSmallWorld(folder, places = all) {
       const [column, row] = placeOf(key.slice(4, 12));
       for (let y = row - 2; y <= row + 2; y++) for (let x = column - 2; x <= column + 2; x++) if (x >= 0 && y >= 0 && x < 256 && y < 256 && (set.length || !numbers[y * 256 + x])) numbers[y * 256 + x] = number;
     }
-    // Every town stands in the files around it, so the nearest one is always there.
+    // Each town is also in the neighboring files, which always have the nearest town.
     for (const down of [-1, 0, 1]) for (const across of [-1, 0, 1]) {
       const [x, y] = columnRow(lon, lat, 7);
       const [column, row] = [(x + across + 128) % 128, y + down];
@@ -157,7 +160,7 @@ export function writeSmallWorld(folder, places = all) {
       const speed = place[set];
       if (!speed) continue;
       const key = squareKey(place.lat, place.lon);
-      if (typeof speed === 'string') { // a wide area
+      if (typeof speed === 'string') { // a wide area without data
         const [column, row] = columnRow(place.lon, place.lat, 10);
         for (let y = row - 6; y <= row + 6; y++) for (let x = column - 6; x <= column + 6; x++) byte10[y * 1024 + x] = SPEED_CODES[speed];
         continue;
@@ -187,7 +190,7 @@ export function writeSmallWorld(folder, places = all) {
     json(`ookla/${set}/ph/town/0500506000.json`, { town: [64, 10, 30, 900, 90], barangays: { '0500506001': [70, 11, 30, 80, 25] }, near: {} });
   }
 
-  // The Philippines, with larger dots than the real one.
+  // The Philippines, with larger cells than the real grid.
   const WIDE = 4096;
   const [[left, top], [right, bottom]] = [[116, 21.5], [128, 4]].map(([lon, lat]) => toMap(lon, lat).map((at) => Math.floor(at * WIDE)));
   const [width, height] = [right - left, bottom - top];
@@ -206,4 +209,4 @@ export function writeSmallWorld(folder, places = all) {
   write('ookla/works/works.bin.gz', gzipSync(empty));
 }
 
-if (process.argv[1] === import.meta.filename) writeSmallWorld(process.argv[2]); // node test/site/small-world.js <folder>   to look at it
+if (process.argv[1] === import.meta.filename) writeSmallWorld(process.argv[2]); // to inspect the files: node test/site/small-world.js <folder>

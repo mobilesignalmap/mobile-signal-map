@@ -1,4 +1,4 @@
-// The report form. It works without internet: a report waits in the outbox until it can be sent.
+// The report form. It works offline: reports wait in the outbox until they can be sent.
 
 import { brandsOf } from '../core/networks.js';
 import { KEEP_WEEKS, LEVELS, MAX_FIX_ERROR_M, MIN_PHONES } from '../core/rules.js';
@@ -13,42 +13,42 @@ import { everyday } from './place.js';
 import { outbox } from './sending.js';
 import { t, withLinks } from './words.js';
 
-const CONSENT = 1; // version of the text the person agrees to; goes up when we ask for something else
-const PATIENCE_MS = 8000; // after this we say "kept on this phone" and go on sending behind the page
+const CONSENT = 1; // version of the consent text, goes up when it asks for something else
+const PATIENCE_MS = 8000; // after this, say that it's saved on this phone, and keep sending in the background
 
-// The form as it is now. It stays filled in when somebody reads another page and comes back.
+// The current state of the form. It stays filled in while "My reports" is open.
 const NO_ANSWERS = { brand: undefined, level: undefined, inside: undefined, usual: undefined, powercut: undefined, agreed: false };
 const draft = { place: null, hexagons: null, near: [], sent: false, ...NO_ANSWERS };
-let brands; // made once, so that the brand somebody picked is still the same one when the form is drawn again
+let brands; // created once, so the selected brand is still the same object when the form is drawn again
 
-/** What the page shows. code: the place somebody comes from, if any. */
+/** The content of the page. code: the place the visitor came from, if any. */
 export async function reportPage(config, code) {
   const only = (title, words) => [h('h1', { tabindex: '-1' }, title), h('p', {}, words)];
   if (!isOpen(config)) return only(t('form.closed'), withLinks(t('form.closedWhy')));
   if (!outbox) return only(t('form.title'), t('form.noStorage'));
 
   brands ??= brandsOf(simsOf(await readJson(`data/${COUNTRY}/networks.json`)));
-  if (draft.sent) Object.assign(draft, { hexagons: null, near: [], sent: false }); // a new report, maybe from somewhere else
+  if (draft.sent) Object.assign(draft, { hexagons: null, near: [], sent: false }); // a new report, maybe from another location
   if (code && code !== draft.place?.code) await startWith(code);
   const page = h('div', { class: 'report' });
   showForm(page, config.operator);
   return page;
 }
 
-/** The list of networks without the Wi-Fi boxes: they stand in a house, and the form asks about a phone. */
+/** The networks without their Wi-Fi brands, because those are for home use and the form asks about a phone. */
 const simsOf = (list) => ({ ...list, networks: list.networks.map((network) => ({ ...network, brands: network.brands.filter(({ kind }) => kind === 'sim') })) });
 
-// The form was opened from the page of a place, so that page has already read the town's file.
+// The form was opened from a place on the map, so the file of its town has been loaded before.
 async function startWith(code) {
   const town = await townFileOf(code).catch(() => null);
   const name = code === town?.code ? town.name : town?.barangays.find((one) => one.code === code)?.name;
-  draft.near = []; // this place comes from its page, not from a position
+  draft.near = []; // this place is from the link, not from the location
   choose(name ? { code, name, town } : null);
 }
 
 function choose(place) {
   draft.place = place;
-  if (!draft.near.includes(place?.town.code)) draft.hexagons = null; // chosen by hand, and not where the phone is
+  if (!draft.near.includes(place?.town.code)) draft.hexagons = null; // picked from the list, and not where the phone is
 }
 
 function showForm(page, operator) {
@@ -77,12 +77,12 @@ function showForm(page, operator) {
 
   const drawPlace = (...notes) => {
     refill(where, choosePlace(drawPlace, drawSends), notes.filter(Boolean).map((note) => h('p', { class: 'note', role: 'status' }, note)));
-    where.querySelector('.chosen, input')?.focus(); // does nothing before the form is on the page
+    where.querySelector('.chosen, input')?.focus(); // does nothing until the form is on the page
     errors.place.replaceChildren();
     drawSends();
   };
   const drawSends = () => {
-    if (page.isConnected) history.replaceState(null, '', 'report.html'); // the place in the address may be another one by now
+    if (page.isConnected) history.replaceState(null, '', 'report.html'); // the place in the URL may not be the selected one anymore
     const { place, hexagons } = draft;
     const places = place && [place.code !== place.town.code && place.name, everyday(place.town.name)].filter(Boolean).join(', ');
     refill(sends,
@@ -111,7 +111,7 @@ function showForm(page, operator) {
     let report;
     try {
       report = save();
-    } catch { // the phone is full
+    } catch { // the storage is full
       errors.consent.textContent = t('form.noRoom');
       return agree.focus();
     }
@@ -119,9 +119,9 @@ function showForm(page, operator) {
     form.querySelector('[type=submit]').disabled = true;
     await Promise.race([outbox.flush(), new Promise((resolve) => setTimeout(resolve, PATIENCE_MS))]);
     page.removeAttribute('aria-busy');
-    if (!page.isConnected) return; // somebody went on to another page
+    if (!page.isConnected) return; // another page is open now
     thank(page, report, () => {
-      draft.sent = false; // another SIM in the same place, so the position still counts
+      draft.sent = false; // another SIM at the same place, so the location still counts
       showForm(page, operator);
     });
   };
@@ -144,8 +144,8 @@ function showForm(page, operator) {
   page.replaceChildren(h('h1', { tabindex: '-1' }, t('form.title')), form);
 }
 
-// Either a way to choose a place, or the chosen place with ways to make it more exact. draw() draws all of this again, and
-// drawSends() only the list of what we get.
+// Either the ways to choose a place, or the chosen place with ways to make it more exact. draw() draws all of this again,
+// and drawSends() only the list of what will be sent.
 function choosePlace(draw, drawSends) {
   const { place, hexagons } = draft;
   const locate = (label) => locateButton({ label, exact: true, found: use, outside: () => [t('locate.outside')] });
@@ -182,7 +182,7 @@ function choosePlace(draw, drawSends) {
   ];
 }
 
-// The menu stays after a choice, because with a keyboard every letter and every arrow is one.
+// The menu stays after a selection, because on a keyboard every letter and arrow key selects something.
 function barangayMenu(town, changed) {
   const townOnly = h('p', { class: 'small' }, t('form.townOnly', { town: everyday(town.name) }));
   const menu = h('select', { id: 'barangay', onchange: () => {
@@ -205,7 +205,7 @@ function save() {
     level, inside, usual: level === 0 ? usual : null, powercut, consent: CONSENT,
   };
   outbox.add(report);
-  Object.assign(draft, NO_ANSWERS, { sent: true }); // the place stays, for a second SIM
+  Object.assign(draft, NO_ANSWERS, { sent: true }); // the place stays selected, for a second SIM
   return { ...report, again };
 }
 

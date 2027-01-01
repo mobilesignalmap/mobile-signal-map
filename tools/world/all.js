@@ -1,11 +1,11 @@
-// Everything about the rest of the world: data/world/ and data/ookla/world/. This is "npm run data:world".
+// Builds the data for the rest of the world, data/world/ and data/ookla/world/. Same as "npm run data:world".
 //   node tools/world/all.js
-// Needs DuckDB and `unzip`, about 7 GB of downloads the first time, and then about two minutes. Each part can also run alone.
+// Needs DuckDB and `unzip`. Downloads about 7 GB the first time, and then takes about two minutes. Each script can also run on its own.
 
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 
-/** Runs some tools side by side. Each takes one or more files of this folder, one after the other. */
+/** Runs lists of scripts from this folder in parallel. The scripts in a list run one after the other. */
 const together = (...rows) => Promise.all(rows.map(async (files) => { for (const file of files) await run(file); }));
 
 const run = (file) => new Promise((resolve, reject) => {
@@ -14,7 +14,7 @@ const run = (file) => new Promise((resolve, reject) => {
 });
 
 console.time('everything');
-await together(['signal.js'], ['land.js', 'towns.js', 'fiveg.js']); // the first one takes every core for a minute
+await together(['signal.js'], ['land.js', 'towns.js', 'fiveg.js']); // signal.js uses every core for a minute
 await together(['withheld.js', 'speeds.js']);
 await run('index.js');
 console.timeEnd('everything');

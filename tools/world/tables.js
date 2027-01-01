@@ -1,7 +1,5 @@
-// What the website says about each town of the world, as rows for the downloads (see ../release.js). Nothing is worked out here: it is all read from the finished
-// files in data/, with the functions of the page.
-//
-// The Philippines is not in these rows. Its own tables say more, for each barangay.
+// Rows for the downloads with the website's data on each town (see ../release.js). Everything is read from the finished files in data/ with
+// the page's own functions. The Philippines isn't included, because it has more detailed tables by barangay.
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,32 +14,36 @@ import { placeOf, readPacked, readTile, squareAt } from '../lib/tiles.js';
 import { idOf } from '../lib/world.js';
 import { rowsOfCountries } from './countries.js';
 
-const HERE = 12; // figures of the squares in signal/here/, and 65,536 of them in a file
+const HERE = 12; // digits of the squares in signal/here/. A file has 65,536 of them
 const LISTS = 65536;
 const ANSWERS = ['unknown', '4g', 'good']; // the levels of the page
 
 const signal = (data, name) => readTile(join(data, 'world/signal', `${name}.bin.gz`));
 
-/** Every town of GeoNames outside of the Philippines, or with it, by the files they lie in: [{ row, id, lat, lon, people, square, isLeft }]. row: how each of the tables begins,
- *  with an empty country and region where the page leaves them out. square: the name of the small one around the middle of the town. isLeft: in a country where we
- *  show no networks because of a war. */
+/**
+ * All towns outside the Philippines, in the order of their files: [{ row, really, id, lat, lon, people, square, isLeft }].
+ * withOurs: also those in the Philippines.
+ * row: the first columns of every table. Country and region are empty where the page doesn't show them.
+ * really: the country, also where the page doesn't show it. square: name of the smallest square at the center of the town.
+ * isLeft: whether networks aren't shown there, because of an armed conflict or attacks on cell towers.
+ */
 function townsOf(data, withOurs = false) {
   const left = new Set(signal(data, 'index').head.leftOut);
   const folder = join(data, 'world/towns/near');
   return readdirSync(folder).filter((file) => file.endsWith('.json.gz')).sort().flatMap((file) => {
     const { regions, towns } = readPacked(join(folder, file));
     return towns.map(([town, n, lat, lon, people, id]) => {
-      // The third one is the country where we say nothing about it. When there is not even that, we do not know, so we show no networks.
+      // The third value is the country where the page doesn't show one. If that's missing too, networks aren't shown.
       const [country, region, really = country] = regions[n];
       return { row: [country, region, town, id], really, id, lat, lon, people, square: squareKey(lat, lon), isLeft: !really || left.has(really) };
-    }).filter(({ square, really }) => square.startsWith(file.split('.')[0]) && (withOurs || really !== COUNTRY.toUpperCase())); // towns of the next square are in the file too
+    }).filter(({ square, really }) => square.startsWith(file.split('.')[0]) && (withOurs || really !== COUNTRY.toUpperCase())); // the file also has towns of the squares around it
   });
 }
 
-/** How many towns there are outside of the Philippines, or in one country as the page names it. */
+/** Number of towns outside the Philippines, or in one country as shown on the page. */
 export const townCount = (data, only) => townsOf(data).filter(({ row: [country] }) => !only || country === only).length;
 
-/** Every town with the file of the square around it, or null when there is none. path(name) is where that lies. */
+/** Yields every town with the file of the square around it, or null if there's none, and the name of the square. path(name): path of the file. */
 function* withFiles(towns, path) {
   for (const [name, some] of Map.groupBy(towns, ({ square }) => square.slice(0, 8))) {
     const file = existsSync(path(name)) ? readTile(path(name)) : null;
@@ -50,10 +52,11 @@ function* withFiles(towns, path) {
 }
 
 const where = ({ lat, lon, people }) => [lat, lon, people];
-/** By country, region, town and its number, and then the column after them. release-check.js looks for the same order. */
+/** Sorts by country, region, town, ID and the column after them. release-check.js expects this order. */
 const inOrder = (rows) => rows.map((row) => [row.slice(0, 5).join(' '), row]).sort(([a], [b]) => (a < b ? -1 : 1)).map(([, row]) => row);
 
-/** The networks that the page shows at each town, and its word for each: country, region, town, number, network, answer, latitude, longitude, people. */
+/** The networks that the page shows at each town, with their labels: country, region, town, ID, network, answer, latitude, longitude,
+ *  people. */
 export function signalRows(data) {
   const lists = new Map(signal(data, 'index').head.here.map((name) => [name, signal(data, `here/${name}`)]));
   const networksAt = (square) => {
@@ -70,8 +73,9 @@ export function signalRows(data) {
   return inOrder(rows);
 }
 
-/** The measured speeds around the middle of each town, by the rule of the page: country, region, town, number, internet, download, upload, tests, phones, how wide the area
- *  is in km, latitude, longitude, people. The page also names the nearest place with a speed when a town has none. That is not the speed of the town, so it is not here. */
+/** The speeds around the center of each town, by the rule of the page: country, region, town, ID, internet, download, upload, tests, devices,
+ *  width of the area in km, latitude, longitude, people. If a town has no speed, the page shows the nearest place that has one. That isn't
+ *  the speed of the town, so it's not included here. */
 export function speedRows(data) {
   const towns = townsOf(data);
   const rows = [];
@@ -84,19 +88,20 @@ export function speedRows(data) {
   return inOrder(rows);
 }
 
-/** Phones that showed 5G in or near a town: country, region, town, number, network or "unknown", newest month, latitude, longitude, people. */
+/** 5G detected in or near a town: country, region, town, ID, network or "unknown", newest month, latitude, longitude, people. */
 export function fivegRows(data) {
   const folder = join(data, 'world/5g');
   const tests = Object.assign({}, ...readdirSync(folder).filter((file) => file.endsWith('.json.gz')).map((file) => readPacked(join(folder, file))));
   return inOrder(townsOf(data).filter(({ id, isLeft }) => tests[id] && !isLeft).flatMap((town) => tests[town.id].map(([network, month]) => [...town.row, network, month, ...where(town)])));
 }
 
-/** Gives a function (hexagon) => whether we show no networks there because of a war: in the country of the town nearest to its middle, or where the files do not say the country. */
+/** Returns (hexagon) => whether networks aren't shown there, because the nearest town to its center is in a country in leftOut or has no
+ *  country in the files. */
 export function leftOutAt(data) {
   const rows = rowsOfCountries(townsOf(data, true).map(({ lat, lon, isLeft }) => ({ lat, lon, country: isLeft ? 'left' : 'other' })), ['left']);
   return (cell) => isInside(rows, ...squareAt(...cellToLatLng(cell), 16));
 }
 
-/** Our own list of the networks, a row for each line: network, countries, name, codes, source, the day on which the source was read. */
+/** The list of networks, one row per entry: network, countries, name, codes, source, date on which the source was read. */
 export const networkRows = () => readJson(root, 'networks/world.json').networks.map(({ name, countries, codes, source, checked }) => [idOf(name), countries.join(' '), name, codes.join(' '), source, checked])
   .sort((a, b) => (`${a[0]} ${a[1]}` < `${b[0]} ${b[1]}` ? -1 : 1));

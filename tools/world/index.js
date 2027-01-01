@@ -1,6 +1,7 @@
-// data/world/signal/index.bin.gz: the networks, and which files there are, so that the page never asks for one that does not exist. And the LICENSE.txt files.
-//   node tools/world/index.js      run the other tools of this folder first
-// docs/design.md says what is in it.
+// Writes data/world/signal/index.bin.gz, which has the networks and the list of existing files, so the page never requests a missing one.
+// Also writes the LICENSE.txt files.
+//   node tools/world/index.js      run the other tools in this folder first
+// The format is described in docs/design.md.
 
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,21 +13,21 @@ import { bitsOf, placeOf, readPacked, writeTile } from '../lib/tiles.js';
 import { readTested, readWorld } from '../lib/world.js';
 import { networksFile } from './signal.js';
 
-/** The names of the files in a folder, without what comes after the first dot. */
+/** The names of the files in a folder, up to the first dot. */
 const namesIn = (folder) => (existsSync(folder) ? readdirSync(folder).filter((name) => !name.startsWith('.')).map((name) => name.split('.')[0]).sort() : []);
 
-/** A bit for each square with this many figures, 1 where there is a file. */
+/** One bit per square with this many digits, 1 if there's a file. */
 const bitsFor = (names, figures) => bitsOf(names.map((name) => { const [column, row] = placeOf(name); return row * 2 ** figures + column; }), 4 ** figures);
 
-/** The networks that the page has to name: those on the map, and those that only phones with 5G showed, because they are younger than the records. all: the whole list.
- *  onMap: what signal.js left over. */
+/** The networks that the page needs names for: those on the map, and those that only appear in 5G tests because they're newer than the tower
+ *  data. all: the whole list. onMap: the networks that signal.js kept. */
 export function networksToName(data, all, onMap) {
   const files = namesIn(join(data, '5g')).map((name) => readPacked(join(data, `5g/${name}.json.gz`)));
   const showed5g = new Set(files.flatMap((towns) => Object.values(towns).flat().map(([id]) => id)));
   return all.flatMap((one) => onMap.find(({ id }) => id === one.id) ?? (showed5g.has(one.id) ? one : []));
 }
 
-/** { head, bytes } of the index. networks: [{ id, name, old }]. */
+/** The index as { head, bytes }. networks: [{ id, name, old }]. */
 export function makeIndex(data, { networks, tested, leftOut, untested }) {
   const far = Map.groupBy(namesIn(join(data, 'signal/14')).flatMap((name) => namesIn(join(data, 'signal/14', name)).map((id) => [id, name])), ([id]) => id);
   return {

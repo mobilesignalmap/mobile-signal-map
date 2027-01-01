@@ -3,16 +3,16 @@ package io.github.mobilesignalmap
 import org.json.JSONArray
 import org.json.JSONObject
 
-// What goes to the server, and what has to be deleted there. docs/reports.md has the server's side of this.
+// Builds the requests to send and delete votes. docs/reports.md describes the server's side.
 
-const val CONSENT = 2 // goes up when the text the owner agrees to changes
-const val FORGET_AT_ONCE = 500 // the server takes no more in one request
+const val CONSENT = 2 // increase when the consent text changes
+const val FORGET_AT_ONCE = 500 // server limit per request
 
 data class Key(val area: String, val network: String)
 
 /**
- * One vote as we send it. level, inside and outside are 0 to 3; inside and outside may be unknown. usual is true when the
- * phone had no signal there weeks before either. showed5g is true or null, as in Vote.
+ * One vote as it's sent. `level`, `inside` and `outside` are 0 to 3, and the last two can be null. `usual` is true if the phone
+ * also had no signal there weeks earlier. `showed5g` is true or null, as in Vote.
  */
 data class Ballot(
     val key: Key,
@@ -24,7 +24,7 @@ data class Ballot(
     val showed5g: Boolean? = null,
 )
 
-/** One vote for each area and network, from all visits there. */
+/** Combines all visits into one vote per area and network. */
 fun ballotsOf(visits: Map<Spot, List<Visit>>): Map<Key, Ballot> {
     val perArea = HashMap<Key, MutableList<Visit>>()
     for ((spot, list) in visits) for (area in spot.place.areas) perArea.getOrPut(Key(area, spot.network)) { mutableListOf() } += list
@@ -36,8 +36,8 @@ fun ballotsOf(visits: Map<Spot, List<Visit>>): Map<Key, Ballot> {
 }
 
 /**
- * The votes the server does not have yet, as requests. Each request is about one place, and the places are in random
- * order, so the requests do not tell the way the phone went.
+ * Requests for the votes the server doesn't have yet. Each one is about a single place, and the places are in random order, so
+ * the requests don't reveal the phone's route.
  */
 fun requestsOf(visits: Map<Spot, List<Visit>>, sent: Set<Ballot>, thisWeek: Long): List<List<Ballot>> {
     val waiting = ballotsOf(visits).filterValues { it !in sent && it.week >= thisWeek - KEEP_WEEKS }.toMutableMap()
@@ -46,10 +46,10 @@ fun requestsOf(visits: Map<Spot, List<Visit>>, sent: Set<Ballot>, thisWeek: Long
     }
 }
 
-/** What we sent once and no longer have a reason for, because the owner deleted the readings. */
+/** Sent votes that no longer have any readings, because the user deleted them. */
 fun goneFrom(visits: Map<Spot, List<Visit>>, sent: Set<Key>): Set<Key> = sent - ballotsOf(visits).keys
 
-/** Every vote that the readings of one hexagon are part of, also those for its town and its large hexagon. */
+/** All votes that include readings of a hexagon, including those for its town and its large hexagon. */
 fun votesFrom(cell: String, visits: Map<Spot, List<Visit>>): Set<Key> =
     visits.keys.filter { it.place.cell == cell }.flatMap { (place, network) -> place.areas.map { Key(it, network) } }.toSet()
 
@@ -65,20 +65,20 @@ fun votesJson(secret: String, ballots: List<Ballot>): String {
             .put("inside", ballot.inside ?: JSONObject.NULL)
             .put("outside", ballot.outside ?: JSONObject.NULL)
             .put("usual", ballot.usual ?: JSONObject.NULL)
-            .apply { if (ballot.showed5g == true) put("showed5g", true) } // left out otherwise: we never say "no 5G"
+            .apply { if (ballot.showed5g == true) put("showed5g", true) } // left out otherwise, because "no 5G" is never reported
     }
     return JSONObject().put("v", 1).put("consent", CONSENT).put("votes", JSONArray(votes)).toString()
 }
 
-/** What the phone remembers about the server. */
+/** Keeps track of what the server has. */
 interface Outbox {
     /**
-     * Before a request leaves, because the server may save the votes and its answer may still get lost. False means that
-     * the owner has stopped sharing.
+     * Called before a request is sent, because the server can save the votes even if its response is lost. Returns false if the
+     * user has stopped sharing.
      */
     fun sending(ballots: List<Ballot>): Boolean
 
-    /** The server has them, or refused them. Either way they are not sent again until they change. */
+    /** The server has saved or rejected these votes. Either way, they aren't sent again until they change. */
     fun answered(ballots: List<Ballot>, saved: Boolean)
 
     fun forgotten(tokens: List<String>)
@@ -86,10 +86,10 @@ interface Outbox {
 
 enum class Trouble { CLOSED, BUSY, NO_ANSWER, WRONG_ANSWER }
 
-/** How a round of requests ended. trouble is null when all went through. */
+/** Result of a round of requests. `trouble` is null if all succeeded. */
 class Round(val trouble: Trouble?, val waitS: Long? = null)
 
-/** Sends requests one after the other. post gives the server's answer, or null when there was none. */
+/** Sends the requests in order. `post` returns the server's response, or null if there was none. */
 fun send(secret: String, requests: List<List<Ballot>>, outbox: Outbox, post: (path: String, body: String) -> Answer?): Round {
     for (ballots in requests) {
         if (!outbox.sending(ballots)) break
@@ -108,10 +108,10 @@ fun forget(tokens: List<String>, outbox: Outbox, post: (path: String, body: Stri
     return Round(null)
 }
 
-/** Who runs the server, from the website's config.json. */
+/** Operator of the server, from the website's config.json. */
 data class Operator(val server: String, val name: String, val email: String)
 
-/** Null when reports are not open: no server yet, or nobody named as responsible for it. */
+/** Returns null if reports aren't open, because the server or the operator is missing. */
 fun operatorOf(config: String): Operator? {
     val json = JSONObject(config)
     val person = json.optJSONObject("operator") ?: return null
@@ -126,5 +126,5 @@ private fun trouble(answer: Answer?) = when (answer?.status) {
     429 -> Round(Trouble.BUSY, answer.waitS)
     503 -> Round(Trouble.CLOSED, answer.waitS)
     in 500..599 -> Round(Trouble.NO_ANSWER, answer.waitS)
-    else -> Round(Trouble.WRONG_ANSWER) // not a Mobile Signal Map server, or another version of it
+    else -> Round(Trouble.WRONG_ANSWER) // a different server, or an incompatible version
 }

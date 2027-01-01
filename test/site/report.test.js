@@ -1,5 +1,5 @@
-// The report form and "My reports", and the part of a place with what was reported there. They are built in Node, with just enough of a browser to read their
-// words and press their buttons. small-pages.test.js looks at them in Chrome.
+// Tests for the report form, "My reports" and the report results of a place. They run in Node with a minimal DOM.
+// small-pages.test.js covers the same pages in Chrome.
 
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { LEVELS } from '../../core/rules.js';
 import { root } from '../needs.js';
 import { smallSite, square } from './small-data.js';
 
-// Two barangays side by side in Legazpi, and one in Naga, 11 km to the east.
+// Two neighboring barangays in Legazpi, and one in Naga, 11 km to the east.
 const [LEGAZPI, WEST, EAST, NAGA, ISIDRO] = ['0500506000', '0500506001', '0500506002', '0501724000', '0501724001'];
 const barangay = (code, name) => ({ code, name, center: [123, 13] });
 const shapes = (places) => ({
@@ -38,13 +38,13 @@ const DATA = {
   },
 };
 
-// One website that takes reports, one as it goes online on the first day, without a server, and one where nobody is responsible.
+// Sites with reports enabled, as at launch without a server, and without a named operator.
 const open = smallSite({ data: DATA, settings: { server: 'https://reports.example.org', operator: { name: 'Test', email: 'test@example.org' } } });
 const firstDay = smallSite({ data: DATA });
 const nobody = smallSite({ data: DATA, settings: { server: 'https://reports.example.org' } });
 after(() => [open, firstDay, nobody].forEach((one) => one.remove()));
 
-// The browser
+// Minimal browser
 
 class Element extends EventTarget {
   constructor(tag) {
@@ -86,7 +86,7 @@ const phone = { room: true, offline: false, position: null };
 const sent = [];
 let site = open;
 
-mock.timers.enable({ apis: ['setTimeout'] }); // nobody here waits 25 seconds for a position
+mock.timers.enable({ apis: ['setTimeout'] }); // skips the 25 second location timeout
 const browser = {
   document: Object.assign(new EventTarget(), { body, createElement: (tag) => new Element(tag), createElementNS: (_, tag) => new Element(tag) }),
   localStorage: {
@@ -112,17 +112,17 @@ const browser = {
 };
 for (const [name, value] of Object.entries(browser)) Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 
-let form = 0; // each test starts with an empty form
+let form = 0; // gives each test an empty form
 const load = (file) => site.load(`js/${file}`, file === 'report.js' ? `?${form}` : '');
 const words = (element) => element.textContent.replace(/\s+/g, ' ').trim();
 const tick = () => new Promise(setImmediate);
-/** Up to ten seconds, and not a number of ticks: on a slow computer the keys of a report take longer than any. */
+/** Waits up to 10 seconds. Counting ticks isn't reliable, because creating a report's keys can be slow. */
 async function until(isTrue) {
   for (const end = Date.now() + 10_000; !isTrue() && Date.now() < end;) await tick();
   assert.ok(isTrue(), `waited for ${isTrue}`);
 }
 
-/** Shows what report.html shows on one of the websites: 'mine', or 'report' and perhaps the code of a place. */
+/** Renders report.html on one of the sites. `page` is 'mine', or 'report' with an optional place code. */
 async function visit(where, page) {
   site = where;
   await (await load('words.js')).readWords('report');
@@ -153,14 +153,14 @@ function agree() {
 
 const submit = () => body.querySelector('form').dispatchEvent(new Event('submit'));
 
-/** Presses the button that asks for the position, and answers it. */
+/** Presses the location button and returns this position. */
 function locate(label, position) {
   phone.position = position;
   press(label);
   phone.answer();
 }
 
-/** Fills in the rest of the form, sends it, and gives back the areas of the votes. */
+/** Completes and sends the form. Returns the areas of the votes. */
 async function send(brand = 'Globe') {
   const before = sent.length;
   pick('brand', brand);
@@ -179,11 +179,11 @@ beforeEach(() => {
   Object.assign(phone, { room: true, offline: false });
 });
 
-// What was reported at a place
+// Results of a place
 
 const networks = JSON.parse(readFileSync(join(root, 'networks/ph.json'))).networks;
 
-/** Shows what was reported at a place and gives the words of each row, or null when there is nothing. */
+/** Renders the report results of a place and returns the text of each row, or null if there are none. */
 async function rows(code) {
   site = open;
   const { readWords, addWords } = await load('words.js');
@@ -195,7 +195,7 @@ async function rows(code) {
 }
 const tableRows = () => body.querySelector('table').children[0].children;
 
-test('a barangay shows its own answers, in alphabetical order, and "not enough" is never "no signal"', async () => {
+test('a barangay shows its own results, alphabetically, and never shows too few reports as "no signal"', async () => {
   const [dito, globe, smart, ...more] = await rows(WEST);
   assert.equal(more.length, 0);
   assert.equal(dito, 'DITONot enough reports yet');
@@ -207,44 +207,44 @@ test('a barangay shows its own answers, in alphabetical order, and "not enough" 
   assert.equal((await load('answer.js')).reported(null, WEST, networks), null, 'no file: nobody reported in this town');
 });
 
-test('only the four levels have a mark, and each has its own', async () => {
+test('only the four levels have icons, and each is different', async () => {
   await rows(WEST);
   assert.deepEqual(tableRows().map((row) => row.querySelectorAll('.level').length), [0, 1, 0]);
   const { levelMark } = await load('levels.js');
   assert.equal(new Set(LEVELS.map((level) => levelMark(level).querySelector('path').attributes.d)).size, 4);
 });
 
-test('inside and outside: the words of each, and how many phones answered', async () => {
+test('indoor and outdoor results have their own text and phone count', async () => {
   const [, globe] = await rows(WEST);
   assert.match(globe, /Indoors: Mostly no signal \(5 phones\)\.Outdoors: Mostly good signal \(10 phones\)\./);
 });
 
-test('5G: the page says where phones showed it, and never where they did not', async () => {
+test('5G is mentioned where phones detected it, and never as missing', async () => {
   assert.deepEqual((await rows(WEST)).map((row) => /5G detected by at least 5 phones\./.test(row)), [false, true, false]);
   for (const row of await rows(LEGAZPI)) assert.doesNotMatch(row, /5G/);
 });
 
-test('after an outage the sentence counts the other phones, and the page says who was left out', async () => {
+test('after an outage, the sentence counts the other phones and mentions the ones left out', async () => {
   const [, globe] = await rows(LEGAZPI);
   assert.match(globe, /Low confidence\. 9 of 9 phones had good signal/);
   assert.match(globe, /Left out as a likely outage \(no signal, all within two weeks\): 3\./);
   assert.match(globe, /No signal3/, 'and all the numbers still have them');
 });
 
-test('when old reports changed the answer, the page says that they count half', async () => {
+test('says that old reports count half when they affect the result', async () => {
   const [dito, globe, smart] = await rows(LEGAZPI);
   assert.match(dito, /Good signal for most phones.*4 of 8 phones had good signal.*older than 26 weeks count half/);
   for (const other of [globe, smart]) assert.doesNotMatch(other, /count half/);
 });
 
-test('made-up answers are marked', async () => {
+test('test data is labeled', async () => {
   await rows(WEST);
   assert.match(words(body), /These results are made up for testing/);
 });
 
-// The pages around a report
+// Form pages
 
-test('without a server, or with nobody responsible, the form takes no report', async () => {
+test('the form is closed without a server or an operator', async () => {
   for (const closed of [firstDay, nobody]) {
     await visit(closed, `report ${ISIDRO}`);
     assert.match(words(body), /^Reports aren’t open yet/);
@@ -252,17 +252,17 @@ test('without a server, or with nobody responsible, the form takes no report', a
   }
 });
 
-test('the form asks about a SIM, so it does not have the Wi-Fi boxes', async () => {
+test('the form only lists SIM brands, not Wi-Fi brands', async () => {
   await visit(open, 'report');
   const names = body.querySelectorAll('label').filter((one) => one.querySelector('[name=brand]')).map(words);
   assert.deepEqual(names, ['DITO', 'Globe', 'GOMO', 'KiQ', 'Smart', 'Sun', 'TM', 'TNT']);
 });
 
-// What leaves the phone
+// Data that is sent
 
 const exact = { latitude: 13.01, longitude: 123.01, accuracy: 20 }; // in West
 
-test('a report without a position goes to the barangay and the town, and only with consent', async () => {
+test('without a position, votes are for the barangay and the town, and need consent', async () => {
   await visit(open, `report ${WEST}`);
   pick('brand', 'Globe');
   pick('level', 'No signal');
@@ -275,7 +275,7 @@ test('a report without a position goes to the barangay and the town, and only wi
   assert.deepEqual([sent[0][0], sent[0][1].consent, sent[0][1].votes[0].network], ['/v1/votes', 1, 'globe']);
 });
 
-test('the search of the form knows the areas that the map knows: they lead to their city, where the form asks for the barangay', async () => {
+test('search in the form finds well-known areas and selects their city', async () => {
   await visit(open, 'report');
   const input = body.querySelector('[id=search]');
   const type = async (typed) => { input.value = typed; input.dispatchEvent(new Event('input')); await until(() => /Results: |No results/.test(status())); };
@@ -290,7 +290,7 @@ test('the search of the form knows the areas that the map knows: they lead to th
   press('Change place');
   body.querySelector('[id=search]').value = 'long island';
   body.querySelector('[id=search]').dispatchEvent(new Event('input'));
-  await until(() => /No results/.test(status())); // an island with several towns: the form needs one of them
+  await until(() => /No results/.test(status())); // an island with several towns can't be selected
 });
 
 test('a town alone sends one vote', async () => {
@@ -298,7 +298,7 @@ test('a town alone sends one vote', async () => {
   assert.deepEqual(await send(), [`ph:${LEGAZPI}`]);
 });
 
-test('with an exact position the two hexagons around it go along, and the position does not', async () => {
+test('an exact position adds two hexagons, and the position itself is not sent', async () => {
   await visit(open, 'report');
   locate('Use my location', exact);
   await until(() => body.querySelector('.chosen'));
@@ -307,7 +307,7 @@ test('with an exact position the two hexagons around it go along, and the positi
   assert.doesNotMatch(JSON.stringify(sent), /13\.01|123\.01|accuracy/);
 });
 
-test('with a rough position only the names of the places go along', async () => {
+test('an inaccurate position only adds the barangay and town', async () => {
   await visit(open, 'report');
   locate('Use my location', { ...exact, accuracy: 51 });
   await until(() => body.querySelector('.chosen'));
@@ -316,7 +316,7 @@ test('with a rough position only the names of the places go along', async () => 
   assert.deepEqual(await send(), [`ph:${WEST}`, `ph:${LEGAZPI}`]);
 });
 
-test('a position counts for the reports made there, and not for the next one from the page of a place', async () => {
+test('a position is used for reports at that place, but not after opening another one', async () => {
   const located = () => /two map hexagons, about/.test(words(body));
   await visit(open, `report ${WEST}`);
   locate('I’m there now', exact);
@@ -335,7 +335,7 @@ test('a position counts for the reports made there, and not for the next one fro
   assert.deepEqual(await send(), [`ph:${WEST}`, `ph:${LEGAZPI}`], 'later, when the phone may be somewhere else');
 });
 
-test('a position that comes after the reader went on changes nothing', async () => {
+test('a position that arrives after leaving the page is ignored', async () => {
   await visit(open, `report ${ISIDRO}`);
   phone.position = exact;
   press('I’m there now');
@@ -345,7 +345,7 @@ test('a position that comes after the reader went on changes nothing', async () 
   assert.deepEqual(await send(), [`ph:${EAST}`, `ph:${LEGAZPI}`]);
 });
 
-test('the form keeps the SIM and the place while somebody reads another page', async () => {
+test('the form keeps the SIM and place while another page is open', async () => {
   await visit(open, `report ${ISIDRO}`);
   pick('brand', 'TM');
   locate('I’m there now', exact);
@@ -357,11 +357,11 @@ test('the form keeps the SIM and the place while somebody reads another page', a
   pick('level', 'No signal');
   agree();
   submit();
-  await until(() => words(body).startsWith('Thank you')); // the answer has come too: else it comes when the test is over
+  await until(() => words(body).startsWith('Thank you')); // wait for the response, or it arrives after the test has ended
   assert.equal(sent[0][1].votes[0].network, 'globe');
 });
 
-test('the menu of barangays stays after a choice, and the form says what is chosen now', async () => {
+test('the barangay menu stays after a choice, and the selected place is updated', async () => {
   await visit(open, `report ${LEGAZPI}`);
   const menu = body.querySelector('select');
   await until(() => menu.children.length === 3);
@@ -376,7 +376,7 @@ test('the menu of barangays stays after a choice, and the form says what is chos
   assert.deepEqual(await send(), [`ph:${EAST}`, `ph:${LEGAZPI}`]);
 });
 
-test('on a full phone the form says so, and sends the report when there is room again', async () => {
+test('with full storage, the form shows an error and can send the report later', async () => {
   await visit(open, `report ${WEST}`);
   phone.room = false;
   pick('brand', 'Globe');
@@ -390,7 +390,7 @@ test('on a full phone the form says so, and sends the report when there is room 
   assert.equal((await send()).length, 2);
 });
 
-test('a second report says how to correct the first, and "Send now" says what happened', async () => {
+test('a second report explains how to correct the first, and "Send now" shows the result', async () => {
   await visit(open, `report ${WEST}`);
   await send();
   assert.doesNotMatch(words(body), /delete it under My reports/);

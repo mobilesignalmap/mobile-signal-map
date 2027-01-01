@@ -69,8 +69,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-// The look of the website: brand/brand.md, with the colours and sizes of site/css/tokens.css. The website has no dark look, so the
-// colours for the dark are our own. Nothing here has a colour: the marks and the words say what a place has.
+// Matches the website: brand/brand.md, and the colors and sizes of site/css/tokens.css. The website has no dark mode, so the dark
+// colors only exist here. The palette is neutral, and levels are shown with icons and text.
 
 class Colors(val page: Color, val land: Color, val ink: Color, val grey: Color, val edge: Color, val line: Color)
 
@@ -82,7 +82,7 @@ val LocalColors = staticCompositionLocalOf { day }
 
 val corner = RoundedCornerShape(8.dp)
 
-/** One file holds all weights, so Android has to be told which one to take out of it. */
+/** Variable font, so each weight has to be selected explicitly. */
 @OptIn(ExperimentalTextApi::class)
 private val sans = FontFamily(
     listOf(FontWeight.Normal, FontWeight.SemiBold, FontWeight.Bold).map { Font(R.font.public_sans, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight))) },
@@ -97,7 +97,7 @@ fun Look(content: @Composable () -> Unit) {
         primary = colors.ink, onPrimary = colors.page, background = colors.page, onBackground = colors.ink, surface = colors.page,
         onSurface = colors.ink, onSurfaceVariant = colors.grey, outline = colors.edge, error = colors.ink, surfaceContainerHigh = colors.page,
     )
-    // A dialog and a text field of Material bring the look of their words with them.
+    // Material dialogs and text fields use these styles instead of LocalTextStyle.
     val letters = Typography().run {
         copy(
             headlineSmall = headlineSmall.ours(), bodyLarge = bodyLarge.ours(), bodyMedium = bodyMedium.ours(), bodySmall = bodySmall.ours(), labelLarge = labelLarge.ours(),
@@ -115,28 +115,28 @@ fun Look(content: @Composable () -> Unit) {
 
 private fun TextStyle.ours() = copy(fontFamily = sans, letterSpacing = 0.sp)
 
-/** The mark and the name, as at the top of the website. */
+/** Logo and name, like the website's header. */
 @Composable
 fun Brand() = Row(Modifier.padding(bottom = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-    // The drawing of the launcher icon has the mark in the middle, and leaves the half around it free.
+    // The launcher icon has empty space around the logo, so it's drawn larger than its box.
     Box(Modifier.size(32.dp, 28.dp), Alignment.Center) { Icon(painterResource(R.drawable.ic_launcher_monochrome), null, Modifier.requiredSize(69.dp)) }
     Text(stringResource(R.string.full_name), fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 20.sp, letterSpacing = (-0.01).em)
 }
 
-// The marks of the four levels, the same as on the website. Nobody needs a colour to tell them apart.
+// Level icons, the same as on the website. They can be told apart without color.
 
 private val MARKS = listOf(R.drawable.level_none, R.drawable.level_calls, R.drawable.level_weak, R.drawable.level_good)
 
 @Composable
 fun levelPainter(level: Int): Painter = painterResource(MARKS[level])
 
-/** The mark of a level, or its empty place when we do not know the level. Screen readers skip it: the words next to it always say the same. */
+/** Icon of a level, or empty space if it's unknown. Hidden from screen readers, because the text next to it says the same. */
 @Composable
 private fun LevelMark(level: Int?, size: Dp) {
     if (level == null) Spacer(Modifier.size(size)) else Icon(levelPainter(level), null, Modifier.size(size))
 }
 
-// Pages and what is on them
+// Page elements
 
 @Composable
 fun Page(state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) =
@@ -158,7 +158,7 @@ fun Words(text: String, modifier: Modifier = Modifier) = Text(text, modifier, fo
 @Composable
 fun Quiet(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = LocalColors.current.grey, fontSize = 13.sp, lineHeight = 19.sp)
 
-/** Something the owner should know now. With warn it is about something that does not work. */
+/** Notice for the user. `warn` is for problems. */
 @Composable
 fun Note(text: String, warn: Boolean = false) {
     val colors = LocalColors.current
@@ -168,7 +168,6 @@ fun Note(text: String, warn: Boolean = false) {
     }
 }
 
-/** Between things that belong apart. */
 @Composable
 fun Line() = HorizontalDivider(Modifier.padding(vertical = 4.dp), color = LocalColors.current.line)
 
@@ -190,7 +189,7 @@ fun LinkButton(text: String, onClick: () -> Unit) =
         Text(text, fontSize = 15.sp, lineHeight = 22.sp, textDecoration = TextDecoration.Underline)
     }
 
-/** One of several answers, each on its own line. */
+/** Radio button with its own row. */
 @Composable
 fun Option(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = LocalColors.current
@@ -205,7 +204,7 @@ fun Option(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** The choice of a network, as on the website: side by side, and the chosen one is ink. */
+/** Network selection, side by side like on the website. */
 @Composable
 fun Choices(names: List<Pair<String, String>>, chosen: String?, choose: (String) -> Unit) {
     val colors = LocalColors.current
@@ -221,7 +220,7 @@ fun Choices(names: List<Pair<String, String>>, chosen: String?, choose: (String)
     }
 }
 
-/** The mark of a level with words next to it. */
+/** Icon of a level with text next to it. */
 @Composable
 fun LevelRow(level: Int?, size: Dp, words: @Composable ColumnScope.() -> Unit) =
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
@@ -229,13 +228,13 @@ fun LevelRow(level: Int?, size: Dp, words: @Composable ColumnScope.() -> Unit) =
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp), content = words)
     }
 
-/** A question with up to three answers. The last one is always to do nothing. */
+/** Dialog with up to three answers. The last one always cancels. */
 @Composable
 fun Question(title: String, text: String, answers: List<Pair<String, () -> Unit>>, close: () -> Unit) {
     AlertDialog(
         onDismissRequest = close,
         title = { Big(title) },
-        text = { Words(text, Modifier.verticalScroll(rememberScrollState())) }, // with large letters the answers leave it little room
+        text = { Words(text, Modifier.verticalScroll(rememberScrollState())) }, // large fonts leave little room for the text
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((answer, act) in answers) BigButton(answer, Modifier.fillMaxWidth(), second = true) { act(); close() }
@@ -246,7 +245,7 @@ fun Question(title: String, text: String, answers: List<Pair<String, () -> Unit>
     )
 }
 
-/** The page switch at the bottom. The chosen page has bold words and a line above them. */
+/** Tab in the bottom bar. The selected one has bold text and a line above it. */
 @Composable
 fun RowScope.PageTab(text: String, selected: Boolean, onClick: () -> Unit) = Column(
     Modifier.weight(1f).selectable(selected, role = Role.Tab, onClick = onClick).heightIn(min = 64.dp).padding(vertical = 8.dp, horizontal = 2.dp),
@@ -255,7 +254,7 @@ fun RowScope.PageTab(text: String, selected: Boolean, onClick: () -> Unit) = Col
 ) {
     Box(Modifier.size(24.dp, 3.dp).background(if (selected) LocalColors.current.ink else Color.Transparent, corner))
     val weight = if (selected) FontWeight.Bold else FontWeight.SemiBold
-    // With the largest letters a long word would break in the middle, so these stop growing at one and a half times.
+    // At the largest font sizes, long words would break, so scaling stops at 1.5.
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1.5f))) {
         Text(text, color = if (selected) LocalColors.current.ink else LocalColors.current.grey, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = weight, textAlign = TextAlign.Center)

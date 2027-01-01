@@ -1,16 +1,16 @@
-// In which country is a dot of the map? In that of the nearest town, because that is what the panel says of a place. An outline of a country would be wrong at
-// every coast: with it, the map said "Good signal likely" in Lagos where the panel says that we never do.
+// Finds the country of each pixel of the map. It's the country of the nearest town, the same as in the place panel. Country outlines would
+// differ from the panel along every coast. With them, the map showed "Good signal likely" in Lagos, where the panel never does.
 
 import { toEarth } from '../../site/js/projection.js';
 import { kmBetween } from '../../site/js/places.js';
 import { WORLD } from '../lib/tiles.js';
 
-const FIRST = 8; // squares from side to side, to begin with
+const FIRST = 8; // squares on each side at the start
 const RADIUS_KM = 6371;
-const FAR_KM = 500; // farther than this from every town there is only sea and ice
-const ABOUT = 1.02; // a straight line through the Earth and the distance on the map differ by less, as far as the nearest town is on land
+const FAR_KM = 500; // farther than this from every town, there's only sea and ice
+const ABOUT = 1.02; // the straight line through the Earth and the distance on the map differ by less than this, for distances up to the nearest town on land
 
-/** The point of a position on a ball as large as the Earth, in km from its middle. */
+/** A position as a point on a sphere of the Earth's size, in km from its center. */
 function pointOf([lon, lat]) {
   const [x, y] = [(lon * Math.PI) / 180, (lat * Math.PI) / 180];
   return [RADIUS_KM * Math.cos(y) * Math.cos(x), RADIUS_KM * Math.cos(y) * Math.sin(x), RADIUS_KM * Math.sin(y)];
@@ -18,11 +18,11 @@ function pointOf([lon, lat]) {
 const apart = ([x1, y1, z1], [x2, y2, z2]) => Math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2);
 
 /**
- * The dots whose nearest town lies in one of some countries: a Map from row to [first column, last column, first, last, ...], like that of rowsInside() in
- * ../lib/land.js. towns: [{ lat, lon, country }]. width: dots around the world.
+ * The pixels whose nearest town is in one of the countries, as a Map from row to [first column, last column, first, last, ...], like
+ * rowsInside() in ../lib/land.js. towns: [{ lat, lon, country }]. width: pixels around the world.
  *
- * We begin with large squares. Where all towns that can be the nearest one for some place in a square are on the same side, its dots need no look. The others are
- * cut into four.
+ * It starts with large squares. If the towns that can be the nearest one for any point in a square are all in these countries, or none of
+ * them, the whole square is decided. Otherwise it's split into four.
  */
 export function rowsOfCountries(towns, countries, width = WORLD) {
   const wanted = new Set(countries);
@@ -50,7 +50,7 @@ export function rowsOfCountries(towns, countries, width = WORLD) {
   };
   if (all.some(({ isIn }) => isIn)) for (let y = 0; y < FIRST; y++) for (let x = 0; x < FIRST; x++) look((x * width) / FIRST, (y * width) / FIRST, width / FIRST, all);
 
-  // One piece where several touch.
+  // Merge ranges that touch.
   return new Map([...rows].sort(([a], [b]) => a - b).map(([row, some]) => [row, some.sort(([a], [b]) => a - b).reduce((list, [first, last]) => {
     if (first === list.at(-1) + 1) list[list.length - 1] = last;
     else list.push(first, last);

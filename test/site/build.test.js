@@ -1,4 +1,4 @@
-// The built website, the small server that shows it on this computer, and what works without internet.
+// Tests for the website build, the local server and the service worker.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const { dir, text } = site;
 const scripts = ['js', 'core'].flatMap((folder) => readdirSync(join(dir, folder)).map((file) => `${folder}/${file}`));
 const pages = readdirSync(dir).filter((file) => file.endsWith('.html'));
 
-test('site/config.json has every setting, and the address of the website goes into the picture for Facebook', (t) => {
+test('site/config.json has all settings, and the website URL is added to the share image', (t) => {
   const settings = JSON.parse(readFileSync(join(root, 'site/config.json')));
   assert.deepEqual([Object.keys(settings), Object.keys(settings.operator)], [Object.keys(EMPTY), Object.keys(EMPTY.operator)]);
   const pictures = { 'index.html': 'world.png', 'ph.html': 'share.png' };
@@ -33,11 +33,11 @@ test('site/config.json has every setting, and the address of the website goes in
   }
 });
 
-test('the lists of networks and companies come from networks/', () => {
+test('networks and providers are copied from networks/', () => {
   for (const [file, from] of [['networks', 'networks/ph.json'], ['home', 'networks/home/ph.json']]) assert.equal(text(`data/ph/${file}.json`), readFileSync(join(root, from), 'utf8'));
 });
 
-test('a page may load only its own files, the streets of the map, and our own server', () => {
+test('Content-Security-Policy only allows the site, the basemap and the report server', () => {
   assert.match(text('index.html'), /connect-src 'self' https:\/\/reports\.example\.org https:\/\/tiles\.openfreemap\.org;/);
   for (const page of pages) {
     const files = [...text(page).matchAll(/<(?:script|link|img)[^>]* (?:src|href)="([^"]+)"/g)].map(([, address]) => address).filter((address) => !address.startsWith('https://tiles.openfreemap.org/') && !address.startsWith('data/'));
@@ -50,7 +50,7 @@ test('a page may load only its own files, the streets of the map, and our own se
 const [FILES, PAGES] = ['FILES', 'PAGES'].map((name) => JSON.parse(new RegExp(`^const ${name} = (.*);$`, 'm').exec(text('sw.js'))[1]));
 const imports = (file, pattern) => [...text(file).matchAll(pattern)].map(([, path]) => join(file, '..', path));
 
-test('every script finds the files it imports, and every page asks for all of its own at once', () => {
+test('imports exist, and pages preload all their modules', () => {
   for (const file of scripts) for (const path of imports(file, /(?:from|import\()\s*'([^']+)'/g)) assert.ok(existsSync(join(dir, path)), `${file} imports ${path}`);
   for (const page of pages) {
     const needed = new Set([...text(page).matchAll(/<script type="module"[^>]* src="(.+?)">/g)].map(([, file]) => file));
@@ -60,7 +60,7 @@ test('every script finds the files it imports, and every page asks for all of it
   }
 });
 
-test('the page of the Philippines is the front page with another title, description and picture, and nothing else', () => {
+test('ph.html only differs from index.html in its title, description and share image', () => {
   const [front, own] = ['index.html', 'ph.html'].map((page) => text(page).split('\n'));
   assert.equal(front.length, own.length);
   const others = front.flatMap((line, i) => (line === own[i] ? [] : [[line, own[i]]]));
@@ -70,7 +70,7 @@ test('the page of the Philippines is the front page with another title, descript
   assert.doesNotMatch(front.slice(0, 20).join('\n'), /barangay\?|DITO/);
 });
 
-test('every page is in English and has its title from the start, the same one that its words give it later', () => {
+test('pages are in English and have their title in the HTML', () => {
   const words = { 'index.html': 'world', 'ph.html': 'map', 'method.html': 'method', 'privacy.html': 'privacy', 'report.html': 'report' };
   assert.deepEqual(Object.keys(words).sort(), pages);
   for (const [page, part] of Object.entries(words)) {
@@ -79,7 +79,7 @@ test('every page is in English and has its title from the start, the same one th
   }
 });
 
-test('the service worker knows every file with its hash, and what each page needs', () => {
+test('service worker lists all files with hashes, and the files each page needs', () => {
   assert.deepEqual(Object.keys(PAGES), pages.map((page) => (page === 'index.html' ? './' : page)));
   for (const [file, hash] of Object.entries(FILES)) assert.equal(createHash('sha256').update(readFileSync(join(dir, file === './' ? 'index.html' : file))).digest('hex').slice(0, 10), hash, file);
   for (const file of [...scripts, 'config.json', 'vendor/h3-js.js']) assert.ok(FILES[file], file);
@@ -91,7 +91,7 @@ test('the service worker knows every file with its hash, and what each page need
   assert.ok(['vendor/maplibre-gl.mjs', 'vendor/maplibre-gl-worker.mjs', 'vendor/maplibre-gl.css'].every((file) => PAGES['./'].includes(file)));
 });
 
-test('the version changes with any file of ours, and the data has one of its own, which stays when only the reports of a week are new', (t) => {
+test('the version changes with any file, and the data version only with the map data', (t) => {
   const own = smallSite();
   t.after(own.remove);
   const read = () => ['VERSION', 'DATA'].map((name) => new RegExp(`^const ${name} = "(\\w+)";$`, 'm').exec(own.text('sw.js'))[1]);
@@ -115,12 +115,12 @@ test('the version changes with any file of ours, and the data has one of its own
   }
 });
 
-test('the stylesheet of the map library comes without its pictures of buttons', () => {
+test('MapLibre stylesheet has no embedded button images', () => {
   assert.doesNotMatch(text('vendor/maplibre-gl.css'), /data:image/);
   assert.match(text('vendor/maplibre-gl.css'), /\.maplibregl-ctrl-attrib/);
 });
 
-test('an app that somebody puts on the home screen has a name, a first page and its icons', () => {
+test('web app manifest has a name, start URL and icons in the right sizes', () => {
   const { name, short_name, start_url, scope, icons } = JSON.parse(text('manifest.webmanifest'));
   assert.deepEqual([name, short_name, start_url, scope], ['Mobile Signal Map', 'Signal Map', './', './']);
   for (const { src, sizes } of icons) {
@@ -129,18 +129,18 @@ test('an app that somebody puts on the home screen has a name, a first page and 
   }
 });
 
-test('the server of this computer finds the data on Windows too, where the slashes of a path lean the other way', () => {
+test('local server: finds data files on Windows', () => {
   assert.equal(pathOf('/'), '/index.html');
   assert.equal(pathOf('/data/ph/grid.json'), '/data/ph/grid.json');
   assert.equal(win32.join('C:\\map', pathOf('/data/ph/grid.json')), 'C:\\map\\data\\ph\\grid.json');
   for (const path of ['/..%2fsecret.txt', '/..%5csecret.txt', '/data/..%5c..%5csecret.txt']) assert.equal(win32.join('C:\\map', pathOf(path)), 'C:\\map\\secret.txt', path);
 });
 
-test('the server of this computer: a broken address does not stop it, and it gives away no file outside of the folder', async (t) => {
+test('local server: survives malformed URLs and serves no files outside the folder', async (t) => {
   const { server } = await serveSite({ dir, data: site.data, port: 0 });
   t.after(() => server.close().closeAllConnections());
   writeFileSync(join(dir, '../secret.txt'), 'not for visitors');
-  const status = (path) => new Promise((resolve, reject) => { // not with fetch(), which cleans the address first
+  const status = (path) => new Promise((resolve, reject) => { // fetch() would normalize the path
     get({ host: '127.0.0.1', port: server.address().port, path }, (response) => { response.resume(); resolve(response.statusCode); }).on('error', reject);
   });
   for (const [path, expected] of [
@@ -152,9 +152,9 @@ test('the server of this computer: a broken address does not stop it, and it giv
   assert.equal((await fetch(`${address}/config.json`, { headers: { 'if-none-match': first.headers.get('etag') } })).status, 304);
 });
 
-// Slow and full phones
+// Slow connections and full storage
 
-/** What the service worker gives for a file of data, and what it still does after that. wait: its clock. ask() asks for the file once more. */
+/** Runs sw.js for one data file. `wait` replaces setTimeout, `later` has the promises passed to waitUntil(), and ask() requests the file again. */
 function serviceWorker({ copy, put = async () => {}, answer, wait = () => {} }) {
   const listeners = {};
   const later = [];
@@ -175,7 +175,7 @@ function serviceWorker({ copy, put = async () => {}, answer, wait = () => {} }) 
   return { given: ask(), later, ask };
 }
 
-test('the service worker hands a file on at once, keeps a copy, and works on a phone with no room left', async () => {
+test('service worker responds before caching, and still works with full storage', async () => {
   const kept = [];
   const good = serviceWorker({ answer: new Response('names'), put: async (_, answer) => kept.push(await answer.text()) });
   assert.equal(await (await good.given).text(), 'names');
@@ -190,7 +190,7 @@ test('the service worker hands a file on at once, keeps a copy, and works on a p
   await Promise.all(full.later);
 });
 
-test('on a line that brings nothing the copies come after one wait, and not after one for each file', async () => {
+test('after one timeout, the next files come from the cache immediately', async () => {
   let waits = 0;
   const dead = serviceWorker({ copy: new Response('the copy'), answer: new Promise(() => {}), wait: (run) => { waits++; run(); } });
   assert.equal(await (await dead.given).clone().text(), 'the copy');
@@ -198,13 +198,13 @@ test('on a line that brings nothing the copies come after one wait, and not afte
   assert.equal(waits, 1);
 });
 
-test('when the host has trouble, the copy from last time is better than an error, but a file that is gone is gone', async () => {
+test('cached copies are used for server errors, but not for 404', async () => {
   const status = async (status, copy) => (await serviceWorker({ copy, answer: new Response('an answer', { status }) }).given).status;
   for (const trouble of [429, 500, 503]) assert.deepEqual([await status(trouble, new Response('the copy')), await status(trouble)], [200, trouble]);
   assert.equal(await status(404, new Response('the copy')), 404);
 });
 
-test('a file that does not come is given up after 20 seconds, and asked for again the next time', async (t) => {
+test('requests time out after 20 seconds and are retried the next time', async (t) => {
   const { readJson } = await site.load('js/files.js');
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const answers = [(_, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))), async () => Response.json({ name: 'here' })];

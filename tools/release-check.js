@@ -1,8 +1,8 @@
 // Checks a release against the rules in docs/design.md. A public download can't be recalled.
 //   node tools/release-check.js             all folders in build/release
-//   node tools/release-check.js reports     only the folders named here
-// It keeps its own list of what may be in a file. If it took the list from release.js, a mistake there would pass. The real places, the towns of the world and
-// the tests on 5G come from data/, and the networks and the countries that we leave out from networks/.
+//   node tools/release-check.js reports     only the given folders
+// It has its own list of allowed columns and values, because with the list from release.js a mistake there would pass. Valid places, towns
+// and 5G tests are read from data/, and valid networks and the countries to leave out from networks/.
 
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -25,8 +25,8 @@ const oneOf = (...list) => (x) => list.includes(x);
 const orEmpty = (rule) => (x) => x === '' || rule(x);
 
 const count = like(/^\d{1,7}$/);
-const month = like(/^20\d\d-(0[1-9]|1[0-2])$/); // never a day, never a week
-const year = like(/^20([01]\d|2[0-4])$/); // the old sightings end in 2024
+const month = like(/^20\d\d-(0[1-9]|1[0-2])$/); // never a day or a week
+const year = like(/^20([01]\d|2[0-4])$/); // the older sightings end in 2024
 const label = oneOf('good', 'weak', 'calls', 'none', 'mixed', 'once');
 const sure = oneOf('', 'hint', 'likely', 'strong');
 const place = like(new RegExp(`^${COUNTRY}:\\d{10}$`));
@@ -37,7 +37,7 @@ const code = like(/^\d{3}-\d{2,3}$/);
 const mbps = like(/^\d{1,4}(\.\d+)?$/);
 const countries = like(/^[A-Z]{2}( [A-Z]{2})*$/);
 const position = like(/^-?\d{1,3}(\.\d{1,4})?$/);
-// How every table about the towns of the world begins and ends. checkTown looks if the town is one, and if all of this is true.
+// First and last columns of every table with towns outside the Philippines. checkTown compares them with the towns in data/.
 const TOWN = { country: orEmpty(like(/^[A-Z]{2}$/)), region: orEmpty(words), town: words, geonames_id: like(/^\d{1,9}$/) };
 const POSITION = { latitude: position, longitude: position, people: like(/^\d{1,8}$/) };
 const GEONAMES = ['creativecommons.org/licenses/by/4.0', 'GeoNames'];
@@ -47,8 +47,8 @@ const setting = (name) => ({
   [`${name}_none`]: orEmpty(count), [`${name}_calls`]: orEmpty(count), [`${name}_weak`]: orEmpty(count), [`${name}_good`]: orEmpty(count),
 });
 
-// What may be in each folder: the tables with the columns of each and what is allowed in them, other files, and words that must stand in the licence.
-// "row" looks at a whole row and gives what is wrong with it. "keys": so many columns at the beginning say what a row is about. No two rows have the same.
+// Allowed contents of each folder. tables: files with their columns and the allowed values. also: other files. licence: texts that must be in
+// LICENSE. keys: the number of columns at the start that identify a row and must be unique. row: checks a whole row and returns the problem.
 const CONTENTS = {
   boundaries: {
     also: ['barangays.geojson'],
@@ -103,7 +103,7 @@ const CONTENTS = {
       '5g-tests.csv': {
         keys: 2,
         columns: { area: place, network: words, newest_month: month },
-        // A place from the list of a network looks just like one from a test. So every row must be one of the tests.
+        // Places from a network's list look the same as places from tests, so every row has to match a test.
         row: ({ area, network, newest_month }, { tests }) => (tests.has(`${area} ${network} ${newest_month}`) ? null : 'no phone showed that in a test'),
       },
     },
@@ -134,7 +134,7 @@ const CONTENTS = {
           area: (x) => parseArea(x) !== null, network: words, label, sure, outage: oneOf('true', 'false'),
           none: count, calls: count, weak: count, good: count, typed: count, last_month: month,
           ...setting('inside'), ...setting('outside'), power_stays: orEmpty(count), power_goes: orEmpty(count),
-          showed_5g: oneOf('', 'true'), // never "no 5G", and never how many
+          showed_5g: oneOf('', 'true'), // never "no 5G" or a count
         },
         row: checkReport,
       },
@@ -142,8 +142,8 @@ const CONTENTS = {
   },
 };
 
-const AT_WAR = 'a network in a country where we show none because of a war';
-// The masts behind these words were chosen with a yes or no from Ookla, and that has to be said.
+const AT_WAR = 'a network in a country where networks are not shown';
+// These files have to mention that towers were selected with a yes or no from Ookla.
 const SAY_OOKLA = ['estimate-world/LICENSE', 'estimate-world/README.md'];
 
 function checkPhones({ tests, effective_phones: phones }) {
@@ -151,8 +151,8 @@ function checkPhones({ tests, effective_phones: phones }) {
   return +tests < +phones ? 'fewer tests than phones' : null;
 }
 
-/** The town has to be one of GeoNames, with its own name and its own middle. So no position in a table can be that of a phone, and no country stands where the page
- *  says none. */
+/** The town has to be in data/ with the same name, country and position. This keeps the positions of phones out of the tables, and countries
+ *  out of rows where the page doesn't show one. */
 function checkTown(row, { abroad }) {
   const town = abroad.towns.get(row.geonames_id);
   if (!town) return `there is no town ${row.geonames_id}`;
@@ -165,7 +165,7 @@ function checkTownNetwork(row, world) {
   const { ids, left, never, towns } = world.abroad;
   const problem = checkTown(row, world);
   if (problem) return problem;
-  if (!ids.has(row.network) && !(row.newest_month && row.network === 'unknown')) return `there is no network ${row.network} on our list`;
+  if (!ids.has(row.network) && !(row.newest_month && row.network === 'unknown')) return `there is no network ${row.network} on the list`;
   const { really } = towns.get(row.geonames_id);
   if (!really || left.has(really)) return AT_WAR;
   return row.answer === 'good' && never.has(really) ? 'the page never says "good" in this country' : null;
@@ -194,7 +194,7 @@ function checkBarangay({ area, network, answer }, world) {
   return null;
 }
 
-/** With records in less than a fifth of the land of the network that has the most, a network gets no word about its strength. */
+/** A network with estimates for less than a fifth of the hexagons of the widest one may only have the value `mast`. */
 function checkFew({ hexagons, answers }) {
   const most = Math.max(...hexagons.values());
   return [...answers].filter(([network, given]) => (hexagons.get(network) < most / 5 ? given.size > 1 || !given.has('mast') : given.has('mast')))
@@ -216,7 +216,7 @@ function checkReport(row, world) {
   for (const name of ['inside', 'outside']) {
     const some = phones(`${name}_none`, `${name}_calls`, `${name}_weak`, `${name}_good`);
     if ((some || row[`${name}_label`]) && some < MIN_PHONES) return `only ${some} phones ${name}`;
-    // What is left can be worked out, so it must be nobody or enough phones too.
+    // The remaining count can be calculated, so it must be zero or enough phones too.
     if (some && some !== all && all - some < MIN_PHONES) return `only ${all - some} phones are left that are not ${name}`;
   }
   const unplaced = Math.abs(all - phones('inside_none', 'inside_calls', 'inside_weak', 'inside_good', 'outside_none', 'outside_calls', 'outside_weak', 'outside_good'));
@@ -226,8 +226,8 @@ function checkReport(row, world) {
   return null;
 }
 
-// What exists outside of the country. The third value of a region is the country of a town where the page says none, because the place is disputed. Without that too,
-// we do not know if a war is fought there.
+// The valid towns, networks and tests outside the Philippines. In disputed areas, a region has the country as a third value, which the page
+// doesn't show. Towns without any country are treated like those in the countries to leave out.
 function readAbroad(data) {
   const list = readList();
   const packed = (folder) => (existsSync(join(data, folder)) ? readdirSync(join(data, folder)).filter((file) => file.endsWith('.json.gz')).map((file) => readPacked(join(data, folder, file))) : []);
@@ -246,7 +246,7 @@ function readAbroad(data) {
   };
 }
 
-// What exists in the country, from the data of the website. withTowns: and what exists outside of it.
+// The valid places, networks and tests in the Philippines, from the website's data. withTowns: also those outside.
 function readWorld(data, withTowns) {
   const land = readJson(root, 'server/countries.json');
   const names = Object.entries(readJson(data, COUNTRY, 'names.json'));
@@ -257,12 +257,12 @@ function readWorld(data, withTowns) {
     places: new Set(names.flatMap(([code, barangays]) => [code, ...barangays.map(([barangay]) => barangay)]).map((one) => `${COUNTRY}:${one}`)),
     tests: new Set(tests.flatMap(([area, networks]) => Object.entries(networks).map(([network, when]) => `${COUNTRY}:${area} ${network} ${when}`))),
     abroad: withTowns ? readAbroad(data) : null,
-    hexagons: new Map(), // how many each network has in the estimate, and which answers
-    answers: new Map(),
+    hexagons: new Map(), // network -> number of its hexagons in the estimate
+    answers: new Map(), // network -> set of its answers
   };
 }
 
-/** Everything that is wrong with the release in the folder dir, as a list of sentences. An empty list means it may go out. only: the folders to look at. */
+/** Checks the release in the folder `dir` and returns a list of problems. It can be published if the list is empty. only: the folders to check. */
 export function checkRelease({ dir, data, only = Object.keys(CONTENTS) }) {
   const problems = [];
   const world = readWorld(data, only.some((name) => Object.values(CONTENTS[name].tables).some(({ columns }) => columns.geonames_id || columns.cell)));
@@ -271,7 +271,7 @@ export function checkRelease({ dir, data, only = Object.keys(CONTENTS) }) {
   for (const name of only) {
     const { tables, also = [], licence } = CONTENTS[name];
     if (!existsSync(join(dir, name))) {
-      if (name !== 'reports') problems.push(`${name} is missing`); // there may be none yet
+      if (name !== 'reports') problems.push(`${name} is missing`); // there may be no reports yet
       continue;
     }
     const wanted = [...Object.keys(tables), ...also, 'LICENSE', 'README.md'].sort();
@@ -312,7 +312,7 @@ export function checkRelease({ dir, data, only = Object.keys(CONTENTS) }) {
       if (values.length !== header.length) problem = `has ${values.length} values`;
       else if (values.some((value) => /[0-9a-f]{32}/i.test(value))) problem = 'has something that looks like a token';
       else if (bad) problem = `${bad} is "${row[bad]}"`;
-      else if (key <= before) problem = 'is there twice, or not in alphabetical order';
+      else if (key <= before) problem = 'is duplicated, or not in alphabetical order';
       else problem = checkRow(row, world);
       if (problem) problems.push(`${file} line ${line}: ${problem}`);
       before = key;
@@ -321,7 +321,7 @@ export function checkRelease({ dir, data, only = Object.keys(CONTENTS) }) {
   }
 }
 
-// One row at a time, because the older sightings are long. Quotes hold commas, line ends and doubled quotes.
+// Yields one row at a time, because the older sightings are a large file. Quoted values can contain commas, line breaks and doubled quotes.
 function* readCsv(text) {
   let row = [];
   for (const [, quoted, plain, end] of text.matchAll(/(?:"((?:[^"]|"")*)"|([^",\n]*))(,|\n|$)/g)) {

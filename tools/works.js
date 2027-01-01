@@ -1,9 +1,9 @@
-// Draws where mobile internet works in the country, because people ran speed tests there: data/ookla/works/. lib/squares.js has the rule.
+// Writes the map of where mobile data works in the Philippines, based on speed tests: data/ookla/works/. lib/squares.js has the rule.
 //   node tools/works.js
 // Run tools/estimate.js first. Reads four quarters of Ookla's open data and downloads 730 MB the first time.
 //
-// works.bin.gz has one byte for each square: 2 where somebody tested in it or in a square that touches it, 1 up to 2 km away, 0 elsewhere. works.json
-// says where the squares are: in the same frame as the grids of the estimate.
+// works.bin.gz has one byte per square: 2 if there was a test in it or in one that touches it, 1 up to 2 km away, 0 elsewhere. works.json
+// has the position of the squares, which is the same as for the estimate's grids.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +21,7 @@ import { WORLD, spread, testedSquares } from './lib/squares.js';
 if (isStarted(import.meta.url)) {
   const { left, top, width, height } = readJson(root, 'data', COUNTRY, 'grid.json');
   const land = new Set(readLines(estimateFile).map(({ cell }) => cell));
-  // Tests on piers and beaches count, tests in Malaysia and on ships do not.
+  // Includes tests on piers and beaches, but not those in Malaysia or on ships.
   const onLand = ({ lat, lon }) => gridDisk(latLngToCell(lat, lon, RES), 1).some((cell) => land.has(cell));
   const box = readJson(root, 'data/index.json').countries[COUNTRY].bbox.map((degrees, side) => degrees + (side < 2 ? -0.1 : 0.1));
   const squares = (await testedSquares(box)).filter(onLand);

@@ -1,16 +1,16 @@
-// Where Ookla gives out no speed tests any more: build/world/withheld.bin, which speeds.js puts into its files.
+// Finds the areas for which Ookla no longer publishes speed tests. Writes build/world/withheld.bin, which speeds.js adds to its files.
 //   node tools/world/withheld.js
 //
-// Whole countries and regions are no longer in Ookla's open data. "Too few tests" would be wrong there. No list of countries decides where that is, only the
-// data: we compare the newest quarter with the last one of 2025, in squares of about 10 km.
+// Whole countries and regions are no longer in Ookla's open data, and "too few tests" would be wrong there. They're found by comparing the
+// newest quarter with the last one of 2025 in squares of about 10 km, without a list of countries.
 //
-//   GONE     there were tests at the end of 2025 and there is none now, mobile or home. Either in squares that touch each other and had at least LOST small
-//            squares with tests together: one town whose tests stop by chance has fewer. Or in a whole region, of so many squares on each side as REGION says,
-//            that had at least SOME. That finds thin places such as Kamchatka
-//   NEVER    a wide area with at least PEOPLE people in its towns that had no test then and has none now
+//   GONE     had tests at the end of 2025 and has none now, on mobile data or Wi-Fi. Either squares that touch each other and had at least
+//            LOST small squares with tests together (a single town whose tests stop by chance has fewer), or a whole region, REGION squares
+//            in each direction, that had at least SOME. The second rule finds sparse areas such as Kamchatka
+//   NEVER    a wide area with at least PEOPLE people in its towns that had no tests then and has none now
 //
-// Between such squares lies land where nobody tested before either. It belongs to the nearest square that we know something about: one with tests now, or one of
-// the two above. So the edge of such a region is not exact, and no border is needed for it.
+// Land in between that had no tests before either gets the value of the nearest known square, which has tests now or is one of the two above.
+// So the edges of these areas aren't exact, and no borders are needed.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,30 +22,30 @@ import { placeOf, squareAt } from '../lib/tiles.js';
 import { readTowns } from './geonames.js';
 
 export const SIZE = 12;
-/** The bytes that say so in the files. 0 to 11 are taken by the speeds. */
+/** Values in the files. 0 to 11 are used by speeds.js. */
 export const GONE = 12;
 export const NEVER = 13;
 export const withheldFile = join(root, 'build/world/withheld.bin');
 
-const ENOUGH = 5; // small squares with tests at the end of 2025, for a square of about 10 km to count
+const ENOUGH = 5; // minimum number of small squares with tests at the end of 2025 for a square of about 10 km to count
 const LOST = 50;
 const REGION = 10;
 const SOME = 20;
 const PEOPLE = 1_000_000;
-const WIDE = 3; // a wide area is a square and so many more on each side
+const WIDE = 3; // a wide area is a square and this many more in each direction
 
-/** Calls visit(square) for a square and those around it, `reach` of them on each side. The world is round from west to east. */
+/** Calls visit(square) for a square and those around it, `reach` of them in each direction. Columns wrap around at the 180th meridian. */
 function eachAround(at, width, reach, visit) {
   const [column, row] = [at % width, Math.floor(at / width)];
   for (let y = Math.max(0, row - reach); y <= Math.min(width - 1, row + reach); y++) for (let x = column - reach; x <= column + reach; x++) visit(y * width + ((x + width) % width));
 }
 
 /**
- * before, now: a Map from square (row * width + column) to the number of small squares with tests in it. people: the same for people who live in towns. land:
- * rows, as rowsInside gives them. Gives one byte for each square: GONE, NEVER or 0.
+ * before, now: Map from square (row * width + column) to the number of small squares with tests in it. people: the same with the population
+ * of its towns. land: rows from rowsInside. Returns one byte per square: GONE, NEVER or 0.
  */
 export function findWithheld({ before, now, people, land, width = 2 ** SIZE }) {
-  const from = new Uint8Array(width * width); // 1: there are tests. Or GONE, or NEVER
+  const from = new Uint8Array(width * width); // 1 if there are tests, or else GONE, NEVER or 0
   const tested = [...now.keys()];
   for (const at of tested) from[at] = 1;
 
@@ -59,15 +59,15 @@ export function findWithheld({ before, now, people, land, width = 2 ** SIZE }) {
     for (let i = 0; i < group.length; i++) eachAround(group[i], width, 1, (at) => { if (lost.delete(at)) group.push(at); });
     if (group.reduce((all, at) => all + before.get(at), 0) >= LOST) gone.push(...group);
   }
-  // Only on land, because tests come and go with the ships and oil rigs at sea.
+  // Only on land, because tests at sea come and go with ships and oil rigs.
   gone.push(...[...before.keys()].filter((at) => !now.has(at) && isLand(at) && sum(before, at, REGION) >= SOME && !sum(now, at, REGION)));
   for (const at of gone) from[at] = GONE;
 
   const never = [...people.keys()].filter((at) => sum(people, at, WIDE) >= PEOPLE && !sum(before, at, WIDE) && !sum(now, at, WIDE));
   for (const at of never) from[at] = NEVER;
 
-  // From all of them at once, one square farther in each round. Where two meet, squares with tests come first. In every other round only the squares to the
-  // sides count and not those at the corners, or the regions would look like boxes.
+  // Expands all of them at the same time, one square per round. Where two meet, squares with tests take priority. Every other round skips the
+  // diagonal neighbors, or the areas would look like boxes.
   let edge = [...tested, ...gone, ...never];
   for (let round = 0; edge.length; round++) {
     const next = [];
@@ -81,7 +81,7 @@ export function findWithheld({ before, now, people, land, width = 2 ** SIZE }) {
 
   const found = new Uint8Array(width * width);
   for (const [row, all] of land) for (let i = 0; i < all.length; i += 2) for (let at = row * width + all[i]; at <= row * width + all[i + 1]; at++) if (from[at] > 1) found[at] = from[at];
-  for (const at of gone) found[at] = GONE; // also a small island that the outlines do not have
+  for (const at of gone) found[at] = GONE; // also on small islands that are missing in the outlines
   return found;
 }
 

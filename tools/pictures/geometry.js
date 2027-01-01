@@ -1,4 +1,5 @@
-// Exact shapes for the mark: the blocks of a town between its streets, and the part of each block inside a circle, as SVG paths with real arcs.
+// Shapes for the small town images in brand.js: the blocks between the streets, and the part of each block inside a circle, as SVG paths
+// with real arcs.
 
 const n = (v) => +v.toFixed(3);
 
@@ -11,7 +12,8 @@ const cut = (poly, a, b, c) => poly.flatMap((p, i) => {
 });
 export const square = (x, y, size) => [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
 
-/** What the streets leave of the polygons. A street is [x1, y1, x2, y2, width, only]; with a point as "only" it cuts just the side of the first street where the point is. */
+/** Cuts the streets out of the polygons. A street is [x1, y1, x2, y2, width, only]. If `only` is a point, the street only cuts the polygons
+ *  on that point's side of the first street. */
 export function between(streets, polygons) {
   let all = polygons;
   const [fx, fy, gx, gy] = streets[0];
@@ -31,7 +33,7 @@ export const whole = (poly) => `M${poly.map((p) => p.map(n).join(' ')).join('L')
 
 /** The part of a convex polygon inside the circle. */
 export function inside(poly, [cx, cy, r]) {
-  const steps = []; // points on the outline, and whether the way to the next one is an arc
+  const steps = []; // points on the outline, and whether an arc leads to the next one
   poly.forEach((p, i) => {
     const q = poly[(i + 1) % poly.length];
     const d = [q[0] - p[0], q[1] - p[1]], f = [p[0] - cx, p[1] - cy];

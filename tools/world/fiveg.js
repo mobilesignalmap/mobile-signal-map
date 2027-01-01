@@ -1,11 +1,11 @@
-// In which towns of the world phones showed 5G: data/world/5g/<6 figures>.json.gz, { number of the town at GeoNames: [[network, newest month], ...] }.
+// Writes the towns where phones showed 5G: data/world/5g/<6 digits>.json.gz, { GeoNames ID: [[network, newest month], ...] }.
 //   node tools/world/fiveg.js
-// Needs `unzip`, and reads the tables of RTR-Netztest since 2025 the first time (see ../lib/netztest.js).
+// Needs DuckDB and `unzip`, and reads the tables of RTR-Netztest since 2025 the first time (see ../lib/netztest.js).
 //
-// It is a fact and never a gap: people run this test only in some places. We publish the town, the network and the newest month, and never a point, a day, a
-// phone or a number of tests.
+// Towns that aren't listed may still have 5G, because people only run this test in some places. Only the town, network and newest month are
+// published, never a position, day, phone or number of tests.
 //
-// iPhones do not tell the network. A town that has only such tests gets one line, ["unknown", newest month].
+// iPhones don't report the network. A town that only has such tests gets one entry, ["unknown", newest month].
 
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,18 +18,19 @@ import { sizes, squareAt, tileName, writePacked } from '../lib/tiles.js';
 import { readWorld } from '../lib/world.js';
 import { readTowns } from './geonames.js';
 
-export const FILE = 6; // figures of the names of the files
-export const SINCE = '2025-01'; // the page says this month too: world.fiveg.nothing in site/i18n/
-const FAR_M = 1000; // a position less exact than this may be in another town
+export const FILE = 6; // digits in the file names
+export const SINCE = '2025-01'; // this month is also in world.fiveg.nothing in site/i18n/
+const FAR_M = 1000; // less accurate positions may be in another town
 const NEAR_KM = 5; // "in or near" a town
-const UNKNOWN = -1; // in place of the number of a network
+const UNKNOWN = -1; // instead of the index of a network
 
 /**
- * tests: [{ network: '262-01' or null, month, lat, lon }]. world: what readWorld() gives. Gives { name of the file: { town: [[network, month], ...] } }.
+ * tests: [{ network: '262-01' or null, month, lat, lon }]. The last argument is from readWorld().
+ * Returns { file name: { town: [[network, month], ...] } }.
  *
- * A code counts only beside a town of a country that uses it: elsewhere the position is wrong. Where two networks share it, it does not say which of them it
- * was. But AT&T and Liberty share one only on paper: the first uses it in the United States, the other in Puerto Rico. Nothing is said in the countries that
- * we leave out, also not about the networks on the other side of their borders.
+ * A code only counts near a town of a country that uses it. Elsewhere the position is wrong. If two networks share it there, the network is
+ * unknown. AT&T and Liberty share a code, but AT&T uses it in the United States and Liberty in Puerto Rico. The countries in leftOut get no
+ * entries, not even for networks from across their borders.
  */
 export function townsWith5g(tests, towns, { networks, codes, lines, leftOut }) {
   const byCode = Map.groupBy(codes, ({ mcc, mnc }) => `${mcc}-${mnc}`);

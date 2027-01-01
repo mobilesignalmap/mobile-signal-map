@@ -1,4 +1,4 @@
-/* What all pages share: the font, links and buttons, and the name with its mark. Colours, sizes and shadows are in tokens.css. */
+/* Shared by all pages: font, links, buttons and the logo. Colors, sizes and shadows are in tokens.css. */
 @font-face { font-family: 'Public Sans'; src: url(../fonts/public-sans-latin-wght-normal.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
 
 :root {
@@ -28,8 +28,8 @@ a:hover, .link:hover { text-decoration-color: currentcolor; }
 .button.main:hover { background: #2b3843; }
 .button svg { fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; }
 
-/* Buttons side by side, or below each other where the words need more room. */
+/* Buttons side by side, or stacked if the text needs more room. */
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
 
-/* The marks of what people and phones report. The words next to them always say the same. */
+/* Icons of the report levels, always next to text with the same meaning. */
 .level { flex: none; width: 20px; height: 20px; fill: var(--ink); }

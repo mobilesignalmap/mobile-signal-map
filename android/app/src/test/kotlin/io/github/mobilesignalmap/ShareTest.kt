@@ -18,7 +18,7 @@ class ShareTest {
     private val none = listOf(Visit(day, 0, true))
     private val visits = mapOf(Spot(here, "globe") to none, Spot(here, "smart") to good, Spot(there, "globe") to good)
 
-    /** A server that gives these answers one after the other, and what it was asked. */
+    /** Fake server that returns these responses in order and records the requests. */
     private class Server(private vararg val answers: Answer?) : Outbox {
         var sharing = true
         val asked = mutableListOf<Pair<String, JSONObject>>()
@@ -40,7 +40,7 @@ class ShareTest {
         val ballots = ballotsOf(visits)
         assertEquals(here.areas.toSet(), ballots.keys.filter { it.network == "smart" }.map { it.area }.toSet())
         assertEquals(Ballot(Key("ph:0500506012", "globe"), week, 0, 0, null), ballots[Key("ph:0500506012", "globe")])
-        // The town has a visit with signal and one without on the same day. The lower middle is the one without.
+        // The town has one visit with signal and one without on the same day. The lower median is the one without.
         assertEquals(0, ballots.getValue(Key("ph:$town", "globe")).level)
     }
 
@@ -66,7 +66,7 @@ class ShareTest {
 
     @Test
     fun `deleting one place takes back every vote it was part of, and the rest is sent again`() {
-        val globe = visits.filterKeys { it.network == "globe" } // no signal here, good over there, in one town
+        val globe = visits.filterKeys { it.network == "globe" } // no signal here, good signal in another part of the same town
         assertEquals(here.areas.map { Key(it, "globe") }.toSet(), votesFrom(here.cell, globe))
         assertTrue(Key("ph:$town", "globe") in votesFrom(here.cell, globe))
         assertTrue(votesFrom(cellAt(14.6, 121.0), globe).isEmpty())
@@ -82,7 +82,7 @@ class ShareTest {
         val sent = ballotsOf(visits).values.toSet()
         assertTrue(requestsOf(visits, sent, week).isEmpty())
         val later = visits + (Spot(there, "globe") to listOf(Visit(day, 2, null)))
-        // The town and the large hexagon stay at "no signal", because of the other place.
+        // The town and the large hexagon keep "no signal" because of the other place.
         assertEquals(setOf("h8:${there.cell}", "ph:0500506013"), requestsOf(later, sent, week).flatten().map { it.key.area }.toSet())
         assertTrue(requestsOf(visits, emptySet(), week + KEEP_WEEKS + 1).isEmpty())
         assertFalse(requestsOf(visits, emptySet(), week + KEEP_WEEKS).isEmpty())

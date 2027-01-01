@@ -1,15 +1,15 @@
-// Writes the Philippine places: data/ph/towns.json, names.json, town/<code>.json and areas.json, and the LICENSE.txt of data/ph/. What the website does
-// not need goes to build/ph/barangays.json: { "<code>": [people in the census, true when the shape is a guess] }.
+// Writes the Philippine places: data/ph/towns.json, names.json, town/<code>.json, areas.json and LICENSE.txt. Data that the website doesn't
+// need goes to build/ph/barangays.json: { "<code>": [population in the census, true if the shape is approximate] }.
 //   node tools/places.js
-// Needs DuckDB (see lib/duckdb.js) and downloads 200 MB the first time. The other tools need these files, so run it first.
+// Needs DuckDB (see lib/duckdb.js) and downloads 200 MB the first time. Run it before the other tools, which need these files.
 //
-// Three things in the official codes that look like mistakes but are not:
-// - Manila has 14 districts between the city and its 897 barangays. Their codes also end in 000, but they are not towns.
-//   We leave them out and keep their names as other names of Manila, because people say "Tondo" or "Sampaloc".
-// - Manila North Cemetery and Tutuban Mall are drawn like barangays, but the PSA does not count them as barangays. We
-//   leave them out too, so a phone there is in no barangay.
-// - Four barangays made in 2024 have no published border. Our source drew a line for each. That line is just as much a
-//   guess for the barangay on its other side, so all eight are marked.
+// Special cases in the official codes:
+// - Manila has 14 districts between the city and its 897 barangays. Their codes also end in 000, but they aren't towns. They're left out,
+//   and their names become other names of Manila, because people use names like "Tondo" and "Sampaloc".
+// - Manila North Cemetery and Tutuban Mall are drawn like barangays, but the PSA doesn't count them as barangays. They're left out, so a
+//   position there isn't in any barangay.
+// - Four barangays created in 2024 have no published border. The source drew an approximate line for each, which also affects the barangay
+//   on the other side, so all eight are marked.
 
 import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,17 +20,17 @@ import { root, sourceFile } from './lib/sources.js';
 
 const EDITION = '3Q 2026';
 
-// Points are left out of a border when that cuts off less than 10 m x 10 m. Neighbours keep the same border.
+// Border points are dropped if that cuts off less than 10 m x 10 m. Neighbors keep the same border.
 const SIMPLIFY_M = 10;
 
-// How much the area of a barangay may change, counting the rounding too. The smallest barangay is about 50 m x 50 m. 5% of
-// that is one side moved by less than 3 m, and we accept positions that are 50 m off. With 10 m above, the worst barangay
-// changes by 4.05%. With 15 m, six go over the limit.
+// How much a barangay's area may change, including rounding. The smallest barangay is about 50 m x 50 m, where 5% is one side moved by less
+// than 3 m. Positions in signal reports may be 50 m off anyway. With 10 m above, the largest change is 4.05%. With 15 m, six barangays are
+// over the limit.
 const MAX_CHANGE = 0.05;
 
-const COUNT = 42010; // what the PSA counts in this edition
+const COUNT = 42010; // number of barangays in this edition, according to the PSA
 
-// Short names that people use and that no rule below can make. All five are on the Wikipedia page of the city.
+// Common short names that the rules below can't generate. All five are on the cities' Wikipedia pages.
 const SHORT_NAMES = {
   '0301420000': ['SJDM'],
   '1030500000': ['CDO'],
@@ -39,7 +39,7 @@ const SHORT_NAMES = {
   '1381300000': ['QC'],
 };
 
-/** Removes the marks of the PSA's footnotes: "City of Lucenaa/", "Fuentes*". */
+/** Removes the PSA's footnote marks: "City of Lucenaa/", "Fuentes*". */
 export const cleanName = (text) => text.trim().replace(/([a-z]\/|\*)$/, '').trim();
 
 /** Other names people may type for a city or town. */
@@ -52,14 +52,14 @@ export function otherNames(code, name, old = '') {
   return [...new Set(names)].filter((one) => one && one !== name);
 }
 
-/** The province a reader expects. Some cities stand under a code that is not a province. */
+/** The province to show. Some cities are listed under a code that isn't a province. */
 export function provinceName(code, names) {
   if (code.startsWith('13')) return 'Metro Manila';
-  if (code === '0990100000') return 'Basilan'; // the City of Isabela lies there, but belongs to another region
+  if (code === '0990100000') return 'Basilan'; // the City of Isabela is there, but belongs to another region
   return names.get(code);
 }
 
-/** The PSA's table as [{ code, name, level, old, people }]. Some cells hold a comma, a quote or a line end. */
+/** Parses the PSA's table: [{ code, name, level, old, people }]. Some cells contain commas, quotes or line breaks. */
 export function readCodes(csv) {
   const rows = [[]];
   for (const [, quoted, plain, end] of csv.matchAll(/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r?\n|$)/g)) {
@@ -71,7 +71,7 @@ export function readCodes(csv) {
     .filter(({ code }) => /^\d{10}$/.test(code));
 }
 
-/** Positions with 5 decimals, about 1 m. Points and rings that become nothing are left out. */
+/** Rounds positions to 5 decimals, about 1 m, and drops points and rings that collapse. */
 export function roundShape({ type, coordinates }) {
   const ring = (points) => points
     .map((point) => point.map(round))
@@ -85,11 +85,11 @@ export function roundShape({ type, coordinates }) {
 
 const round = (degrees) => Number(degrees.toFixed(5));
 
-/** [west, south, east, north] around boxes. */
+/** The box around several boxes: [west, south, east, north]. */
 const boxAround = (boxes) =>
   [0, 1, 2, 3].map((side) => boxes.map((box) => box[side]).reduce((a, b) => (side < 2 ? Math.min(a, b) : Math.max(a, b))));
 
-/** The box around a town. 3 decimals make towns.json smaller, and it is rounded outwards so that nothing falls out. */
+/** The box around a town, rounded outward to 3 decimals, which makes towns.json smaller. */
 export function boxOf({ features }) {
   const points = features.flatMap(({ geometry: { type, coordinates } }) => coordinates.flat(type === 'Polygon' ? 1 : 2));
   const box = boxAround(points.map(([lon, lat]) => [lon, lat, lon, lat]));
@@ -108,11 +108,11 @@ const simplified = (zip) => rowsOf(`
       st_asgeojson(st_transform(st_pointonsurface(simple.geom), 'EPSG:32651', 'EPSG:4326', always_xy := true))::json->'coordinates' as center
     from shape join simple using (i) where level = 'Bgy' order by code`, `${shapesSql(zip)}
   create table simple as
-    -- "true" simplifies coasts too, not only the borders between two barangays.
+    -- "true" also simplifies coasts, in addition to borders between barangays.
     with part as (select unnest(st_dump(st_coveragesimplify((select list(geom order by i) from shape), ${SIMPLIFY_M}, true))) as d)
     select d.path[1] as i, st_collect(list(d.geom)) as geom from part group by all;`);
 
-/** Compares what we wrote with the full shapes. */
+/** Compares the written shapes with the original ones. */
 const compared = (zip, towns) => rowsOf(`
     with barangay as (select unnest(barangays, recursive := true) from town),
       feature as (select unnest(shapes.features, recursive := true) from town),
@@ -127,7 +127,7 @@ const compared = (zip, towns) => rowsOf(`
   create table town as select * from read_json(${quote(towns)}, maximum_object_size = 100000000,
     columns = { barangays: 'struct(code varchar, center double[])[]', shapes: 'struct(features struct(id varchar, geometry json)[])' });`);
 
-/** Fails when the files do not have every barangay once, with the shape it should have. */
+/** Fails unless the files have every barangay exactly once, with an accurate shape. */
 export function checkShapes(rows, count = COUNT) {
   if (new Set(rows.map(({ code }) => code)).size !== rows.length) throw new Error('duplicate barangay');
   if (rows.length !== count) throw new Error(`found ${rows.length} barangays, expected ${count}`);
@@ -171,10 +171,10 @@ if (isStarted(import.meta.url)) {
     writeJson(join(work, `town/${code}.json`), town);
   }
   writeJson(join(work, 'towns.json'), { edition: EDITION, provinces, towns: rows });
-  const nameRow = ({ code, name }) => [code, name, cleanName(list.get(code).old)].filter(Boolean); // the old name only when there is one
+  const nameRow = ({ code, name }) => [code, name, cleanName(list.get(code).old)].filter(Boolean); // without the old name if there's none
   writeJson(join(work, 'names.json'), Object.fromEntries([...towns].map(([code, { barangays }]) => [code, barangays.map(nameRow)])));
 
-  // Only files that pass the check go to the website. The answers in data/ph/results/ stay where they are.
+  // Files are only moved to data/ if they pass the check. data/ph/results/ isn't touched.
   const changes = compared(zip, join(work, 'town/*.json'));
   checkShapes(changes);
   const data = join(root, 'data');

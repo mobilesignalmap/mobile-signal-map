@@ -58,13 +58,23 @@ export async function renew(before = () => {}) {
  *  next. Gives true when all of them are kept. */
 export async function keep(...more) {
   try {
+    const isFirst = !navigator.serviceWorker.controller;
     await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
     const { active } = await navigator.serviceWorker.ready;
+    const ask = (urls) => new Promise((resolve) => {
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = ({ data }) => resolve(data);
+      active.postMessage(urls, [port2]);
+    });
     const seen = performance.getEntriesByType('resource').map(({ name }) => name);
-    const { port1, port2 } = new MessageChannel();
-    const answer = new Promise((resolve) => { port1.onmessage = ({ data }) => resolve(data); });
-    active.postMessage([location.href, ...seen, ...more.map((file) => new URL(file, document.baseURI).href)], [port2]);
-    return await answer;
+    // On a first visit a file can still be on its way now. It is not in this list, and sw.js sees only what begins after it came. So tell it when that file is here.
+    if (isFirst) {
+      new PerformanceObserver((list) => {
+        const late = list.getEntries().map(({ name }) => name).filter((name) => !seen.includes(name));
+        if (late.length) ask(late);
+      }).observe({ type: 'resource' });
+    }
+    return await ask([location.href, ...seen, ...more.map((file) => new URL(file, document.baseURI).href)]);
   } catch { // this browser cannot do it, or it has no room for us
     return false;
   }

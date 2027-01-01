@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { finishSite } from '../../tools/site.js';
 import { skip } from '../needs.js';
-import { AT_ONCE, SAMBAG, drawn, en, hash, pause, place, press, says, text } from './visit.js';
+import { AT_ONCE, SAMBAG, drawn, en, hasCopies, hash, pause, place, press, says, text } from './visit.js';
 import { answer, website } from './website.js';
 
 /** Every script tells the page of which version it is. */
@@ -40,6 +40,30 @@ describe('without internet, and after a change', { skip, concurrency: AT_ONCE },
     assert.deepEqual(await place(page, 'Sambag I'), before);
     await page.evaluate(() => { location.hash = '#network=globe&town=0401014000'; });
     await says(page, '#message', 'This place did not load.');
+  }));
+
+  test('a file that is still on its way when the first copies are made gets its copy too', () => website(async ({ page, address }) => {
+    const held = [];
+    let isHeld = true;
+    const host = createServer((request, response) => {
+      const go = () => get(`${address}${request.url}`, { headers: request.headers }, (answer) => { response.writeHead(answer.statusCode, answer.headers); answer.pipe(response); });
+      if (isHeld && /\/data\/ookla\/home\/ph\/town\//.test(request.url)) held.push(go);
+      else go();
+    });
+    await new Promise((resolve) => host.listen(0, '127.0.0.1', resolve));
+    try {
+      await page.goto(`http://127.0.0.1:${host.address().port}/ph.html#network=globe${SAMBAG}`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(async () => Boolean(await caches.match(location.pathname)), { polling: 200 });
+      assert.equal(held.length, 1);
+      isHeld = false;
+      held[0]();
+      const said = await place(page, 'Sambag I');
+      assert.match(said['Measured speed at home and on other Wi-Fi'], /Mbps download/);
+      await hasCopies(page);
+    } finally {
+      host.close();
+      host.closeAllConnections();
+    }
   }));
 
   test('a second visit on a line that takes every question and brings no answer: a place is there after one wait, and not after one for each file', () => website(async ({ page, address, kept }) => {

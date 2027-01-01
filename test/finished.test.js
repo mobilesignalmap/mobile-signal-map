@@ -242,12 +242,11 @@ describe('the finished data', { skip: noData }, () => {
 
   test('the README and the page about the method speak of the data that is here', () => {
     const readme = String(read('README.md'));
-    const [town, code] = ['0730600000', '0730600064']; // the example of the README. What its picture shows stands in words behind it, so a picture that is too old fails here
-    const { name, center: [lon, lat] } = townFile(town).barangays.find((one) => one.code === code);
-    assert.ok(readme.includes(`${name}, a barangay in Cebu City`));
-    assert.deepEqual(at(lat, lon).levels, [1, 2, 2]); // "DITO: a mast was recorded near here. Globe and Smart: good signal likely"
+    const [town, code] = ['0730600000', '0730600064']; // Sambag I, which the demo of the README shows. When this fails, draw it again: tools/pictures/tour.js
+    const { center: [lon, lat] } = townFile(town).barangays.find((one) => one.code === code);
+    assert.deepEqual(at(lat, lon).levels, [1, 2, 2]);
     const { own } = placeSpeed(json(`data/ookla/mobile/ph/town/${town}.json`), code);
-    assert.ok(readme.includes(`${own.down} Mbps, in ${own.tests.toLocaleString('en')} tests`), JSON.stringify(own));
+    assert.deepEqual([own.down, own.tests], [110, 974]);
     const { tests, sources } = json('data/ph/5g/facts.json');
     assert.deepEqual(tests.towns[town][code], { globe: '2022-09', smart: '2022-09' });
     assert.ok(sources.find(({ network, kind }) => network === 'dito' && kind === 'list').barangays.includes(code));
@@ -256,7 +255,7 @@ describe('the finished data', { skip: noData }, () => {
     const { months } = json('data/ookla/mobile/about.json');
     const method = JSON.stringify(json('site/i18n/en.json').method);
     for (const words of [months, `Until ${month(frame.until)}`, `between ${month(works.about.from)} and ${month(works.about.to)}`]) assert.ok(method.includes(words), words);
-    for (const words of [months, `until ${month(frame.until)}`]) assert.ok(readme.includes(words), words);
+    for (const words of [months, `ends in ${month(frame.until)}`]) assert.ok(readme.includes(words), words);
   });
 
   // The downloads

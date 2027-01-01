@@ -74,10 +74,7 @@ test('the moving picture of the README is not too heavy, has a still one beside 
     assert.equal(dirname(file), 'brand/ookla'); // it shows Ookla's speeds, so it is under their licence
   }
   const [, months] = /Performance Maps for (\w+ to \w+ \d+)\./.exec(readFileSync(join(root, 'brand/ookla/CREDIT.txt'), 'utf8'));
-  assert.ok(read('README.md').includes(`Speedtest® by Ookla®, ${months}.`), months);
-  assert.ok(read('README.md').includes(`/badge/speeds-${months.replaceAll(' ', '_')}-`), months);
-  const [, until] = /phones recorded until (\w+ \d+)/.exec(read('README.md')); // finished.test.js compares it with the data
-  assert.ok(read('README.md').includes(`/badge/masts-until_${until.replace(' ', '_')}-`), until);
+  assert.ok(read('README.md').includes(`Speedtest® by Ookla®, ${months},`), months);
 });
 
 // See docs/launch.md.

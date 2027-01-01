@@ -208,8 +208,8 @@ ask more often than that.
 ## Make the files yourself
 
 You only need this to change how they are made, or to check us. To try the website, take the ready-made files: `npm run get-data`
-downloads them, checks them and puts them into `data/`. That is about 96 MB in two archives. `npm run get-data -- ph` gets the
-Philippines alone, 21 MB, and `npm run get-data -- world` the rest later. When a download breaks off, run it again: it goes on
+downloads them, checks them and puts them into `data/`. That is about 96 MB in two archives. To get the
+Philippines only (21 MB), use `npm run get-data -- ph`, and `npm run get-data -- world` the rest later. When a download breaks off, run it again: it goes on
 where it stopped.
 
 You need Node, [DuckDB](https://duckdb.org/install) 2.0 or newer, `unzip`, 5 GB of free disk, and patience for the first run.

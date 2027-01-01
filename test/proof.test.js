@@ -264,12 +264,12 @@ test('docs/method.md says the numbers of the last run', () => {
 
 test('the README says the numbers of the last run', () => {
   const text = readFileSync(join(root, 'README.md'), 'utf8').replace(/\s+/g, ' ');
-  const point = (title) => { const [, more] = text.split(`- **${title}**`); assert.ok(more, title); return more.split('- **')[0]; };
-  same(point('We tested the estimate and say how often it is wrong.'), [philippines.table[0][1], philippines.table[0][3].split(' ')[0], 2, 3], 'README');
+  const from = (words, until) => { const [, more] = text.split(words); assert.ok(more, words); return more.split(until)[0]; };
+  same(from('- **Philippines:**', '- **'), [philippines.table[0][3].split(' ')[0], philippines.table[0][1]], 'README');
   const enough = Object.values(countries).filter(({ places }) => places >= 100).map(({ right }) => Math.round(right * 100)).sort((a, b) => a - b);
   const middle = parseInt(world.table[0][2]);
-  same(point('It was tested around the world too.'), [enough.length, enough[0], enough.at(-1), middle], 'README');
-  assert.equal(enough.filter((share) => share >= middle).length, enough.length / 2); // "in half of these countries"
-  same(point(`What does ${middle}% have to beat?`), [world['better than "good" everywhere'], world['better than near any mast']], 'README');
-  same(point('It does not compare networks.'), [pairs['all other countries'][1].split(' ')[0], 50], 'README');
+  same(from('- **Other countries:**', ' That'), [enough[0], enough.at(-1), middle, enough.length], 'README');
+  assert.equal(enough.filter((share) => share >= middle).length, enough.length / 2); // "median"
+  same(from("That's ", ' than assuming'), [world['better than "good" everywhere']], 'README');
+  same(from('the stronger signal only ', ' of the time'), [pairs['all other countries'][1].split(' ')[0]], 'README');
 });

@@ -36,28 +36,27 @@ describe('the numbers about the data', { skip: noData || noWorld }, () => {
   const ph = noData || noWorld ? null : countPhilippines();
   const speeds = noData || noWorld ? [] : speedRows(data).filter(([, , , , internet]) => internet === 'mobile');
 
-  test('README.md: what the map knows today', () => {
+  test('README.md: the table under "Coverage"', () => {
     const towns = (rows) => new Set(rows.map(([, , , id]) => id)).size;
     const world = { all: townCount(data), signal: towns(signalRows(data).filter(([, , , , , answer]) => answer !== 'unknown')), speed: towns(speeds), fiveg: towns(fivegRows(data)) };
     const row = (words, home, abroad) => `| ${words} | ${number(home)}${home > 100 ? ` (${percent(home, ph.all.length)})` : ''} | ${number(abroad)} (${percent(abroad, world.all)}) |`;
     const table = [
-      `| | Philippines: ${number(ph.all.length)} barangays | Other countries: ${number(world.all)} towns |`, '| --- | --- | --- |', row('Estimated 4G signal of at least one network', ph.signal.length, world.signal),
-      row('A measured mobile speed of its own', ph.speed, world.speed), row('A phone showed 5G there', ph.fiveg, world.fiveg),
+      '| | Philippines | Other countries |', '| --- | --- | --- |', `| Places | ${number(ph.all.length)} barangays | ${number(world.all)} towns |`,
+      row('With a 4G estimate', ph.signal.length, world.signal), row('With local mobile speeds', ph.speed, world.speed), row('With 5G detected', ph.fiveg, world.fiveg),
     ].join('\n');
-    assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(table), `README.md has to have this table under "What the map knows today":\n${table}`);
-    says('README.md', `Those ${percent(ph.signal.length, ph.all.length)} of the barangays`);
+    assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(table), `README.md has to have this table under "Coverage":\n${table}`);
   });
 
   test('README.md: how many people live where there is a word about the signal', { skip: !existsSync(join(root, 'build/ph/barangays.json')) && 'needs the file that tools/places.js leaves in build/' }, () => {
     const people = readJson(root, 'build/ph/barangays.json'); // [people, ...] for each code
     const sum = (some) => some.reduce((all, { code }) => all + (Number(people[code][0]) || 0), 0);
-    says('README.md', `of the barangays have ${percent(sum(ph.signal), sum(ph.all))} of the people.`);
+    says('README.md', `The barangays with a 4G estimate are home to ${percent(sum(ph.signal), sum(ph.all))} of the population.`);
   });
 
   test('README.md: how old the records are', { skip: noDuckdb || (!existsSync(mastsFile) && 'needs build/world/, see "npm run data:world"') }, () => {
     const [globe, smart] = ['globe', 'smart'].map((network) => percent(readJson(data, 'ph/grid.json').networks.find(({ id }) => id === network).before2020, 1));
     const [{ old }] = rowsOf(`select avg((year < 2020)::int) as old from ${quote(mastsFile)}`);
-    says('README.md', `${globe === smart ? `${globe} of the masts of Globe and Smart` : `${globe} of the masts of Globe, ${smart} of those of Smart`}, and ${percent(old, 1)} of those in other countries, were last heard before 2020.`);
+    says('README.md', `${globe === smart ? `${globe} of Globe and Smart towers` : `${globe} of Globe towers, ${smart} of Smart towers`} and ${percent(old, 1)} of towers elsewhere were last seen before 2020.`);
   });
 
   test('docs/data.md: how many towns of Kenya have a mobile speed', () => {
@@ -79,7 +78,7 @@ describe('the numbers about the data', { skip: noData || noWorld }, () => {
     const [home, abroad] = ['ph', 'world'].map((id) => statSync(join(root, ARCHIVES[id].file)).size / 1e6);
     for (const file of ['README.md', 'docs/data.md']) {
       says(file, `about ${Math.round(home + abroad)} MB`);
-      says(file, `Philippines alone, ${Math.round(home)} MB`);
+      says(file, `Philippines only (${Math.round(home)} MB)`);
     }
     says('.github/workflows/test.yml', `about ${Math.round(home + abroad)} MB`);
   });

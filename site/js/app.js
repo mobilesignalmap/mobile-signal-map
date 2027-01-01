@@ -988,5 +988,5 @@ function around({ type, coordinates }) {
 }
 
 addEventListener('keydown', ({ key, target }) => {
-  if (key === 'Escape' && target.tagName !== 'INPUT' && !$('panel').hidden) close();
+  if (key === 'Escape' && target.tagName !== 'INPUT' && !$('welcome') && !$('panel').hidden) close(); // the first one closes only the introduction
 });

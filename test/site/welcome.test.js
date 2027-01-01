@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { skip } from '../needs.js';
-import { AT_ONCE, COMPUTER, PHONE, drawn, hash, pause, pick, press, says, visit as anyVisit } from './visit.js';
+import { AT_ONCE, COMPUTER, PHONE, SAMBAG, drawn, hash, pause, pick, place, press, says, visit as anyVisit } from './visit.js';
 
 const TITLE = 'How good is the signal in your barangay?';
 const isOpen = (page) => page.evaluate(() => Boolean(document.querySelector('#welcome')?.open));
@@ -114,4 +114,16 @@ describe('the introduction', { skip, concurrency: AT_ONCE }, () => {
       for (const one of [box, ...ways]) assert.ok(one.left >= 0 && one.top >= 0 && one.right <= width && one.bottom <= height + 1, `${width} x ${height}: ${JSON.stringify(one)}`);
     }
   }));
+
+  test('over a shared place the first Escape closes the introduction, and only the second one the place', () => visit(async (page) => {
+    await drawn(page);
+    await page.waitForSelector('#welcome[open]');
+    await page.keyboard.press('Escape');
+    await place(page, 'Sambag I');
+    await pause(300);
+    assert.equal(await page.$eval('#panel', ({ hidden }) => hidden), false);
+    assert.match(await hash(page), /town=|barangay=|place=/);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.querySelector('#panel').hidden);
+  }, { ...COMPUTER, closed: false, hash: `#network=globe${SAMBAG}` }));
 });
